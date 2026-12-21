@@ -466,6 +466,19 @@ h3.sub{font:600 15px/1.3 Barlow,sans-serif;margin:0 0 6px}
 .p3-why td.o{font-weight:700}.p3-why ul{list-style:none;padding:0;margin:8px 0}.p3-why li{display:flex;gap:7px;padding:4px 0;border-top:1px solid #e3e3df}.p3-why li i{flex:none;width:18px;height:18px;border-radius:50%;background:#1d7a3a;color:#fff;font:700 12px/18px Barlow,sans-serif;text-align:center;font-style:normal}.p3-why li.no i{background:#c8102e}.p3-why li small{display:block;color:#666}
 .p3-why .sw{display:grid;grid-template-columns:1fr 1fr;border:1px solid #000;border-radius:7px;overflow:hidden;margin:4px 0 8px}.p3-why .sw button{border:0;background:#fff;padding:7px;font:600 13px Barlow,sans-serif;cursor:pointer}.p3-why .sw button.on{background:#000;color:#fed34c}
 .p3-why p{margin:6px 0 0;color:#333;line-height:1.4}
+.p3-tag.op{background:#1f5f8b;border-color:#1f5f8b;color:#fff}.p3-tag.op.bad{background:#c8102e;border-color:#c8102e}
+.p3-op .opg{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:8px;margin:0 0 6px}.p3-op .opg>span{font-size:13px;color:#555}
+.p3-why .sw.sw3{grid-template-columns:repeat(auto-fit,minmax(0,1fr));margin:0}.p3-why .sw.sw3 button+button{border-left:1px solid #000}
+.p3-op li.no i{background:#c8102e}.p3-op .opb{display:flex;align-items:center;gap:8px;margin:8px 0 0}.p3-op .opb .btn{width:auto;padding:6px 11px;font-size:13px}.p3-op .opb span{font-size:13px;color:#555}
+.p3-capbar{height:9px;border:1px solid #000;border-radius:5px;background:#eceae4;overflow:hidden;margin:2px 0 4px}.p3-capbar i{display:block;height:100%;background:var(--gold);transition:width .6s ease}
+.p3-capv{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:0 0 6px}.p3-capv span{color:#555}
+.p3-more{position:relative;display:inline-block}.p3-more summary{list-style:none;cursor:pointer;width:auto;padding:6px 11px;font-size:13px;min-height:34px;display:inline-flex;align-items:center;border:1px solid #000;border-radius:8px;background:var(--panel)}.p3-more summary::-webkit-details-marker{display:none}.p3-more summary::after{content:"";width:0;height:0;margin-left:7px;border:4px solid transparent;border-top-color:currentColor;transform:translateY(2px)}
+.p3-menu{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:200px;background:#fff;color:#0d0d0d;border:1px solid #000;border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.p3-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;font:500 14px Barlow,sans-serif;border-radius:5px;cursor:pointer;color:inherit}.p3-menu button:hover,.p3-menu button:focus-visible{background:#f2f0ea}.p3-menu button[aria-pressed=true]{background:var(--gold)}
+.start{border:1px solid #000;background:var(--panel);border-radius:10px;padding:14px 16px;margin:0 0 14px}.start h2{margin:0 0 4px}.start>p{margin:0 0 10px;color:var(--muted,#555)}
+.start ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;counter-reset:st}
+.start li{counter-increment:st;border-top:3px solid var(--gold);padding:8px 0 0}.start li b{display:block;font:700 17px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 3px}.start li b::before{content:counter(st) ". "}
+.start li p{margin:0 0 8px;font-size:14px;line-height:1.4}.start li .btn{width:auto}.start .x{float:right;border:0;background:none;font:500 13px Barlow,sans-serif;text-decoration:underline;cursor:pointer;color:inherit;padding:2px 0}
 @media (max-width:600px){.p3-why{left:8px;right:8px;top:8px;width:auto;max-height:55%}}
 .p3-ch{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 7px}.p3-ch span{font-size:11px;line-height:1;padding:4px 6px;border-radius:4px;background:#eceae4;color:#666}.p3-ch span.done{background:#d8d4c8;color:#333}.p3-ch span.on{background:#000;color:var(--gold);font-weight:600}
 .p3-cap p{margin:6px 0 10px;line-height:1.45;font-size:14px;color:#333}
@@ -564,7 +577,8 @@ dialog.nomen{width:min(880px,94vw);max-width:none;max-height:88vh;overflow:auto}
     <div class="block" id="block" role="alert" hidden></div>
 
     <section class="screen" data-screen="overview" aria-label="Overview">
-      <div class="head"><h1 id="ov-h"></h1></div>
+      <div class="start" id="start" hidden></div>
+      <div class="head"><h1 id="ov-h"></h1><button type="button" class="linkbtn" id="start-show" hidden>How to use this</button></div>
       <div class="grid kpis" id="kpis"></div>
       <div class="grid g21 mt">
         <div class="card"><h2>Heat flow, MW <small id="ov-flowsub"></small></h2><div class="fig sk-ov" id="sk-ov"></div>
@@ -592,8 +606,8 @@ dialog.nomen{width:min(880px,94vw);max-width:none;max-height:88vh;overflow:auto}
           <div class="p3-bar" id="p3-bar">
             <span class="grp" aria-label="Views"><button type="button" class="btn" data-p3view="site">Field to customer</button><button type="button" class="btn" data-p3view="iso">Plant</button><button type="button" class="btn" data-p3view="plan">Plan</button><button type="button" class="btn" data-p3view="front">Elevation</button><button type="button" class="btn" data-p3view="side">Side</button></span>
             <span class="grp" aria-label="Layers"><button type="button" class="btn" data-p3opt="labels">Tags</button><button type="button" class="btn" data-p3opt="flow">Flow</button><button type="button" class="btn" data-p3opt="highlight">New in gold</button><button type="button" class="btn" data-p3opt="temp">Temperature</button></span>
-            <span class="grp" aria-label="Tools"><button type="button" class="btn pri" data-p3tour>Tour</button><button type="button" class="btn" data-p3why>Why S2</button><button type="button" class="btn" data-p3trip>Trip playback</button><button type="button" class="btn" data-p3take>Piping take-off</button></span>
-            <span class="grp" aria-label="Export"><button type="button" class="btn" data-p3img title="PNG with tags and title, 1920 by 1080">Save image</button><button type="button" class="btn" data-p3rec title="Records the guided tour as a video for slides">Record video</button><button type="button" class="btn" data-p3full>Full screen</button></span>
+            <span class="grp" aria-label="Tools"><button type="button" class="btn pri" data-p3tour title="Walks the gas from the Montney wells to the customer">Tour</button><button type="button" class="btn" data-p3why title="Today's plant against the option, with the evidence on the model">Why S2</button><button type="button" class="btn" data-p3build title="Adds each new item in turn with its installed cost">Build S2</button><button type="button" class="btn" data-p3op title="Throughput, season and fouling, rated live on the model">Operating range</button></span>
+            <details class="p3-more"><summary class="btn">More</summary><div class="p3-menu" role="group" aria-label="More tools"><button type="button" data-p3trip>Turbine-trip playback</button><button type="button" data-p3take>Piping take-off</button><button type="button" data-p3img title="PNG with tags and title, 1920 by 1080">Save image</button><button type="button" data-p3rec title="Records the guided tour as a video for slides">Record tour video</button><button type="button" data-p3full>Full screen</button></div></details>
           </div>
           <div class="p3-wrap" id="p3"></div>
           <p class="p3-hint">Drag to rotate, right-drag or two fingers to pan, scroll or pinch to zoom. Click any equipment, line or tag for its duty and temperatures. Field to customer zooms out to the wells, the sulphur unit, the sales meter and the customers; Tour walks the gas from wellhead to customer. Keys: 0 to 4 for views, T for temperature, arrows during the tour, Esc to close. Record video saves the tour for slides. Layout is a representative plot plan, not a surveyed one.</p>
@@ -1036,7 +1050,24 @@ const ring = (pct, col) => { const r = 19, c = 2 * Math.PI * r, p = Math.max(0, 
 const spark = (vals, col) => { const W = 160, H = 36, lo = Math.min(0, ...vals), hi = Math.max(0.01, ...vals), X = i => i / (vals.length - 1) * W, Y = v => 2 + (1 - (v - lo) / (hi - lo)) * (H - 4); return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:36px;display:block" aria-hidden="true"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" vector-effect="non-scaling-stroke"/><polyline fill="none" stroke="${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${vals.map((v, i) => X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}"/></svg>`; };
 const kpi = (label, value, vis, tip) => `<div class="card kpi"${tip ? ` data-tip="${esc(tip)}"` : ""}><small>${esc(label)}</small><strong>${esc(value)}</strong><div class="vis">${vis}</div></div>`;
 
+// First-run guide on the overview: three steps, hidden once dismissed.
+const STARTK = KEY + "-start";
+function startCard() {
+  let off = false; try { off = localStorage.getItem(STARTK) === "off"; } catch (e) { }
+  const el = $("start"), rec = m.recommended.id;
+  el.hidden = off; $("start-show").hidden = !off;
+  $("start-show").onclick = () => { try { localStorage.removeItem(STARTK); } catch (e) { } startCard(); $("main").scrollTop = 0; };
+  if (off) return;
+  el.innerHTML = `<button type="button" class="x" id="start-x">Hide</button><h2>Start here</h2><p>Heat Recovery picks the best way for a gas plant to reuse its waste heat, and shows the evidence.</p>
+    <ol><li><b>Set the plant</b><p>Inputs, at the top right, holds plant size and gas and carbon prices. Its quick cases load typical plants.</p><button type="button" class="btn" id="start-in">Open Inputs</button></li>
+    <li><b>Read the answer</b><p>The headline below and the ranking say what to build. For this plant ${esc(rec)} ranks first. Options compares all four on the criteria.</p><button type="button" class="btn" data-go="options">Compare the options</button></li>
+    <li><b>See it in 3D</b><p>Follow the gas from the Montney wells to the customer, then watch ${esc(rec)} being built and run it through the seasons.</p><button type="button" class="btn pri" id="start-3d">Start the 3D tour</button></li></ol>`;
+  $("start-x").onclick = () => { try { localStorage.setItem(STARTK, "off"); } catch (e) { } startCard(); };
+  $("start-in").onclick = () => setDock(true);
+  $("start-3d").onclick = () => { show("pfd"); pfdView_("3d"); $("main").scrollTop = 0; setTimeout(() => { const b = document.querySelector("[data-p3tour]"); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }, 700); };
+}
 function overview() {
+  startCard();
   const base = sankeyData("A"), cur = sankeyData(sel), fc = firedCost(m.base.qh);
   let html;
   if (sel === "A") {
@@ -1384,6 +1415,53 @@ function whyInfo(id) {
       `${id} moves the reboiler onto exhaust heat. Fired heat drops to ${mw(o.qh)} MW, the exhaust leaves at ${fx(tStack, 0)} °C, and the second-law efficiency rises from ${fx(xa.psi * 100, 0)} to ${fx(xo.psi * 100, 0)} %. It avoids ${fx(o.econ.co2Year1 / 1000, 1)} kt CO₂e a year and returns ${money(o.econ.npv)} after tax.`,
       `${id} ranks ${rank === 1 ? "first" : "number " + rank} of four on the weighted decision matrix and has the highest NPV in ${rob.best} of ${rob.n} cases tested. Against the problem statement: ${maxFired <= target + 1 ? "the fired-heat cut is met at every throughput" : "the fired-heat cut is not met"}, the loop passes its design checks, and the NPV stays at ${money(o.low.npv)} with prices halved.`] };
 }
+// Operating range for the 3D model: the 12 off-design cases from Operate, reduced to what the model shows.
+function opsData(id) {
+  if (!(id === "S1" || id === "S2") || !OM || !OM.analyse) return null;
+  const r = opData().range[id], o = m[id]; if (!r || !o) return null;
+  const cases = {}, P = v => fx(v * 100, 0) + " %";
+  r.cases.forEach(c => {
+    const units = {};
+    c.rows.forEach(x => { if (x.req > 1) units[x.id] = { req: x.req, cap: x.cap, bypass: x.bypass, short: x.short }; });
+    if (c.loop) c.loop.users.forEach(x => { if (x.req > 1) units[x.id] = { req: x.req, cap: x.cap, bypass: x.bypass, short: x.short, loopUser: true }; });
+    const big = Object.entries(units).filter(([, u]) => u.short < 1).sort((a, b) => b[1].bypass - a[1].bypass)[0], L = c.loop, lines = [];
+    lines.push([c.met, c.met ? "Every exchanger carries its duty" : `Exchangers fall ${mw(c.short)} MW short`, c.met ? "" : "The fired heater lights to make up the difference."]);
+    lines.push([true, `Fired heat ${mw(c.fired)} MW for the whole plant`, `${mw(o.qh)} MW at the design point`]);
+    if (L) {
+      lines.push([L.whru.short < 1, L.whru.divert >= 0.02 ? `WHRU diverter sends ${P(L.whru.divert)} of the exhaust around the coil` : "All exhaust goes through the WHRU coil", `Stack ${fx(L.stack, 0)} °C; oil returns at ${fx(L.ret, 0)} °C`]);
+      lines.push([L.maxFlux <= OM.OPS.heatFluxMax + 0.05, `Reboiler peak heat flux ${fx(L.maxFlux, 1)} kW/m²`, `Limit ${fx(OM.OPS.heatFluxMax, 0)} kW/m²`]);
+    }
+    if (big && big[1].bypass >= 0.03) lines.push([true, `Largest bypass: ${big[0]} at ${P(big[1].bypass)}`, "Its control valve holds the outlet temperature."]);
+    lines.push([true, `Air coolers ${mw(c.cooler)} MW`, c.coolerExtra > 1 ? `Includes ${mw(c.coolerExtra)} MW that the idle inlet heater cannot use in summer` : ""]);
+    cases[`${c.f}|${c.season}|${c.clean ? 1 : 0}`] = { units, fired: c.fired, short: c.short, met: c.met, lines,
+      loop: L ? { divert: L.whru.divert, short: L.whru.short, stack: L.stack, ret: L.ret } : null };
+  });
+  return { title: `${id} ${info(id)}`, cases, note: `Each exchanger is rated off-design with ε-NTU on its as-built area. Fouled uses the TEMA allowances. ${r.met ? "All 12 cases meet duty." : "Some cases need fired make-up."}` };
+}
+// Build sequence for the 3D model: every new item with its installed cost, adding up to the option's capital.
+function buildData(id) {
+  if (!(id === "S1" || id === "S2")) return null;
+  const o = m[id]; if (!o || !o.n) return null;
+  const C = SF.COST, L = id === "S2" ? o.loop : null, xs = o.n.exchangers.filter(x => x.type === "recovery"), items = [];
+  if (L) {
+    items.push({ base: L.costs.whru, eq: ["whru"], exhaust: true, focus: "whru", title: "WHRU on the turbine exhaust",
+      text: `A finned-tube coil in one duct fed by both turbine exhausts, with a diverter damper. It cools the exhaust from ${fx(L.exhaustIn, 0)} to ${fx(L.exhaustOut, 0)} °C and heats oil from ${fx(L.ret, 0)} to ${fx(L.supply, 0)} °C, ${mw(L.Q)} MW. The two old turbine stacks come down.` });
+    L.users.forEach((u, i) => items.push({ base: L.costs.users[i], pulse: ["reb"], focus: "reb", title: `${u.id}: oil-heated ${nm(u.cold, true).toLowerCase()}`,
+      text: `A new oil-heated bundle so the exhaust heat replaces fired hot oil: ${mw(u.duty)} MW at ${fx(u.coldIn, 0)} to ${fx(u.coldOut, 0)} °C on the process side.` }));
+    items.push({ base: L.costs.pump, eq: ["pump"], focus: "pump", title: "P-01 hot-oil pump", text: `Moves ${fx(L.m3h, 0)} m³/h of oil around the loop on ${fx(o.pumpKw, 0)} kW of power.` });
+    items.push({ base: L.costs.allowance, eq: ["tank"], tags: ["loopTag"], loop: true, focus: "tank", title: "Hot-oil piping, expansion tank, oil and controls",
+      text: "The supply and return lines on the pipe rack, the TK-01 expansion tank, the oil fill and the loop controls, carried as a 25 % allowance on the loop equipment." });
+  }
+  xs.filter(x => (x.areaNew || 0) > 0 && x.hot !== "H6").forEach(x => { const isNew = /^New/.test(o.status[x.id] || "");
+    items.push(Object.assign({ base: E.exchangerInstalledCost(x.areaNew, C).cost, focus: "ex:" + x.id, title: `${x.id}: ${isNew ? "new exchanger" : "existing exchanger enlarged"}`,
+      text: `${nm(x.hot)} heats ${nm(x.cold).toLowerCase()}, ${mw(x.duty)} MW. ${isNew ? `${fx(x.areaNew, 0)} m² of new area and its tie-ins.` : `${fx(x.areaNew, 0)} m² added to the existing shell; the tie-ins are already there.`}` },
+      isNew ? { eq: ["ex:" + x.id], unit: x.id } : { pulse: ["ex:" + x.id] })); });
+  const sum = items.reduce((a, it) => a + it.base, 0), k = sum > 0 ? o.capex / sum : 0;
+  items.forEach(it => { it.cost = it.base * k; delete it.base; });
+  return { id, total: o.capex, items,
+    start: `Today's plant with the ${id} equipment taken out. Each step adds one item at its installed cost, and the bar adds up the capital as it goes.`,
+    end: `${id} is built: ${money(o.capex)} installed, including ×1.3 for installation and ×1.2 contingency (Class 5 estimate). It cuts fired heat from ${mw(m.base.qh)} to ${mw(o.qh)} MW${o.econ ? ` and returns ${money(o.econ.npv)} after tax` : ""}.` };
+}
 function plant3dData(id) {
   const o = opt(id), d = netData(id), fired = {}, firedTag = {}, dutyMap = {}, names = {};
   d.streams.forEach(x => { dutyMap[x.id] = duty(x); names[x.id] = nm(x.id, true); });
@@ -1398,7 +1476,7 @@ function plant3dData(id) {
   if (id === "S2" && L && OM && OM.trip) { trip = {}; Object.keys(OM.TRIP_MODES).forEach(k => { const r = OM.trip(m, k); if (r) trip[k] = r; }); if (!Object.keys(trip).length) trip = null; }
   const why = id !== "A" && !plant3dData.inner ? whyInfo(id) : null;
   let todayData = null; if (why) { plant3dData.inner = true; try { todayData = plant3dData("A"); } finally { plant3dData.inner = false; } }
-  return { why, today: todayData, exergy: { stack: exergy(id).parts.stack }, id, title: info(id), caption: `${id === "A" ? "Today's plant" : id + " " + info(id)}  ·  Heat Recovery ${APP_VERSION}`, heater: !!inp.inletHeater, s2: id === "S2", units: d.units, fired, firedTag, firedHot, firedBase: m.base.qh, firedTotal: o ? o.qh : m.base.qh, duty: dutyMap, names, temps, summary,
+  return { why, today: todayData, ops: plant3dData.inner ? null : opsData(id), build: plant3dData.inner ? null : buildData(id), exergy: { stack: exergy(id).parts.stack }, id, title: info(id), caption: `${id === "A" ? "Today's plant" : id + " " + info(id)}  ·  Heat Recovery ${APP_VERSION}`, heater: !!inp.inletHeater, s2: id === "S2", units: d.units, fired, firedTag, firedHot, firedBase: m.base.qh, firedTotal: o ? o.qh : m.base.qh, duty: dutyMap, names, temps, summary,
     capacity: inp.capacity, vol: volFmt(inp.capacity), volDay: isBoe() ? `about ${fx(inp.capacity * 1000 / BOE, 0)} barrels of oil equivalent` : `about ${fx(inp.capacity * 0.0283, 1)} million cubic metres of gas`, acid: inp.acidGasPct, acidKmolH: m.derived.acidKmolH,
     loop: L ? { exOut: L.exhaustOut, pumpKw: o.pumpKw, supply: L.supply, ret: L.ret, m3h: L.m3h, dp: OM.OPS.loopDp, eff: OM.OPS.pumpEff, rho: OM.OPS.oilRho, allowance: L.costs ? L.costs.allowance : 0 } : null, trip };
 }
@@ -1424,6 +1502,7 @@ function p3Draw() {
   const dd = dz ? designData() : null;
   $("p3-title").textContent = dz ? `${dd.title}: 3-D model from the Designer` : `${name}: 3-D plant model`;
   document.querySelectorAll("[data-p3why]").forEach(b => { b.textContent = `Why ${id === "A" ? m.recommended.id : id}`; });
+  document.querySelectorAll("[data-p3build]").forEach(b => { b.textContent = `Build ${id === "S1" || id === "S2" ? id : m.recommended.id}`; });
   Plant3D.hooks({ say: t => toast(t), save: p3Save });
   if (dz && !dd.blocks.length) { Plant3D.hide(); $("p3").querySelectorAll(".p3-msg").forEach(x => x.remove()); }
   const err = Plant3D.show($("p3"), $("p3-bar"), dz ? dd : plant3dData(id));
@@ -1615,6 +1694,8 @@ const GUIDE = [
   ["Tags and the 3-D model", "E-01, E-02 … are heat recovery exchangers, F-01 … the fired heat still needed and AC-01 … the air coolers. H1 to H6 are hot streams and C1 to C5 cold streams. Open Nomenclature for every tag and term. PFD, 3D model shows the plant built to plot-plan scale: drag to rotate, click any equipment for its duty, and switch options at the top to see which equipment is new."],
   ["Exergy and the WHRU coil", "Pinch shows where each option loses exergy (useful work potential): fired heaters, the exhaust stack, air coolers, exchangers and the hot-oil loop, with the second-law efficiency ψ. Operate sizes the WHRU finned coil (rows, finned surface, gas-side pressure drop) for S2."],
   ["3-D from the Designer", "In PFD, 3D model, choose My Designer drawing, or press View in 3D in the Designer. Each unit you drew becomes equipment and each stream a pipe, laid out as on the page; tour, take-off and image export work on it too."],
+  ["Start here", "The Overview opens with three steps: set the plant in Inputs, read the answer and the ranking, then see the option in 3D. Hide it once you know your way around; How to use this, next to the headline, brings it back."],
+  ["Build S2 and Operating range (3D)", "Build S2 starts from today's plant and adds each new item in turn (the WHRU, the oil-heated reboiler bundle, the pump, the loop piping, then each new or enlarged exchanger) with its installed cost, so the bar adds up to the option's capital. Operating range sets throughput (100, 75 or 50 %), season and fouling and shows the result on the model: bypass valves opening, the WHRU diverter, fired make-up and the reboiler heat flux. Play all 12 cases steps through every combination rated in Operate."],
   ["3-D tools", "Why S2 lays the evidence over the model: grey CO₂ clouds over the fired heaters, red plumes for hot exhaust and heat thrown to air, a switch between today's plant and the option, and a check against the problem statement. Field to customer shows the whole chain: Montney multi-well pads with their horizontal wells drawn in the formation below, gathering lines, the plant, the sulphur unit, the sales meter, the transmission pipeline and the customers. Tour follows the gas from the wellhead to the customer in six chapters, with the heat recovery in the middle; Record video saves that tour as a video for slides, and Save image gives a 1920 by 1080 picture with tags. Temperature fades the equipment and colours every line by its temperature. Piping take-off lists the new lines by service and sizes the hot-oil loop, with its friction loss against the 300 kPa the model allows. Trip playback, in S2, replays the 30 minutes after both turbines trip for each backup burner mode."],
   ["Drawing a process flow", "Open PFD, then Designer. Add units with the buttons, drag them into place, press Connect and tap two units to join them. Feeds cannot receive streams, products cannot send them, and recovered heat must pass between two process units. Save designs by name or download them as PNG, SVG or a design file."],
   ["How far to trust the numbers", "This is a screening model: stream data come from rules of thumb, exchanger costs from the Turton correlation with a Class 5 range of −30 % to +50 %. Use it to rank options, then confirm the chosen one with a process simulation."],
