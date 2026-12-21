@@ -10,11 +10,11 @@ Trevor van den Heuvel, University of Waterloo. Advisor: Prof. N. M. Abukhdeir.
 
 | Version | Runs on | How to get it |
 |---|---|---|
-| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 1.10.0.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
+| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 1.10.1.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
 | Phone and tablet app | iPhone, iPad, Android (also Mac and Chromebook) | Put the `web/` folder online once (steps below), open the address on the phone, then add it to the home screen. After the first visit it opens from its own icon, full screen, and works offline. |
 | Single file | Any computer with Edge or Chrome | Double-click `app/Heat Recovery.html`. Nothing to install. |
 
-All three are the same app (version 1.10.0) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build with Claude, which are optional.
+All three are the same app (version 1.10.1) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build with Claude, which are optional.
 
 ## What the app shows
 

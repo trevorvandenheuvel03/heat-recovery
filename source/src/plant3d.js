@@ -241,7 +241,7 @@
     // priority when labels collide: network tags first (bigger duty first), then plant equipment, then small items
     const m = /^(E|F|AC|X)-\d/.exec(text), duty = parseFloat((/([\d.]+) MW/.exec(text) || [0, 0])[1]) || 0;
     const pri = /\b(op|why)\b/.test(cls || "") ? 60 : m ? 20 + duty : cls === "end" ? 4 : /^(P|TK)-/.test(text) ? 2 : 8;
-    st.labels.push({ el, p: anchor.clone(), data, pri, w: 0, h: 0 });
+    st.labels.push({ el, p: anchor.clone(), data, pri, w: 0, h: 0, mw: / MW\b/.test(text) && !/\b(op|why)\b/.test(cls || "") });
   }
 
   /* ---------- model build ---------- */
@@ -466,19 +466,33 @@
     const coldPt = { C1: P.amrFeed, C2: P.reb, C3: P.glrFeed, C4: P.glr, C5: P.inh || P.k1in };
     const hotPt = { H1: P.k1out, H2: P.k2out, H3: P.amrBot, H4: P.amrTop, H5: P.glr, H6: V(-27, 3, -27) };
     const used = {};
+    let loopBuilt = false;
     D.units.filter(u => u.type === "recovery").forEach(u => {
       const isNew = /New|enlarged/i.test(u.status || ""), col = isNew ? NEWC : COL.vessel;
       const data = info(u.id, `Heat recovery exchanger: ${u.hs} → ${u.cs}.`, [["Duty", MW(u.duty) + " MW"], ["Hot side", isFinite(u.hi) && isFinite(u.ho) ? `${Math.round(u.hi)} → ${Math.round(u.ho)} °C` : "–"], ["Cold side", isFinite(u.ci) && isFinite(u.co) ? `${Math.round(u.ci)} → ${Math.round(u.co)} °C` : "–"], ["Area", u.area > 0 ? Math.round(u.area) + " m²" : "–"], ["Status", u.status || "–"]], { tag: u.id });
-      if (u.hot === "H6") {     // exhaust heat reaches its user through the hot-oil loop
-        data.key = "loopTag";
-        const tgt = coldPt[u.cold] || P.reb, pumpAt = V(-21, 0, 24);
-        place(pump(NEWC), pumpAt.x, pumpAt.z, info("P-01 hot-oil pump", "Circulates oil around the loop.", [["Power", (D.loop && D.loop.pumpKw ? Math.round(D.loop.pumpKw) : "–") + " kW"]], { key: "pump" }), "P-01", hl ? "new" : "");
-        place(drum(0.8, 4, NEWC, { elev: 5 }), -28, 26, info("TK-01 expansion tank", "Takes up oil expansion and sets the loop pressure.", [], { key: "tank" }), "TK-01", hl ? "new" : "");
-        const sup = D.loop ? D.loop.supply : 165, ret = D.loop ? D.loop.ret : 135;
-        add([V(-27, 6, -27), V(-27, 6, -22), V(-27, RACK.lv[1] + 0.7, -22), V(-27, RACK.lv[1] + 0.7, 26), V(-15, RACK.lv[1] + 0.7, 26), V(-15, 3, 26), V(-15, 3, 17.6)], COL.oil, 0.22, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil supply, WHRU to amine reboiler", t0: sup, t1: sup, isNew: true, mw: u.duty, loop: "sup" } });
-        add([V(-12, 1.2, 18.6), V(-12, 0.7, 24), V(pumpAt.x + 0.6, 0.7, 24)], COL.oil, 0.2, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil return, reboiler to pump", t0: ret, t1: ret, isNew: true, mw: u.duty, loop: "ret" } });
-        add([V(pumpAt.x - 1, 0.7, 24), V(-31, 0.7, 24), V(-31, RACK.lv[0] + 0.6, 24), V(-31, RACK.lv[0] + 0.6, -24), V(-31, 3, -27), V(-30, 3, -27)], COL.oil, 0.2, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil return, pump to WHRU", t0: ret, t1: ret, isNew: true, mw: u.duty, loop: "ret" } });
-        addLabel(st, `${u.id} → ${D.names[u.cold] || u.cold}`, V(-15, RACK.lv[1] + 2.6, 22), hl ? "new" : "", data);
+      if (u.hot === "H6") {
+        const inLoop = !(D.loopIds && D.loopIds.length) || D.loopIds.includes(u.id), tgt = coldPt[u.cold] || P.reb;
+        if (inLoop) {     // exhaust heat reaches this user through the hot-oil loop; pump, tank and main lines are shared
+          data.key = "loop:" + u.id;
+          const sup = D.loop ? D.loop.supply : 165, ret = D.loop ? D.loop.ret : 135, pumpAt = V(-21, 0, 24);
+          if (!loopBuilt) {
+            loopBuilt = true;
+            place(pump(NEWC), pumpAt.x, pumpAt.z, info("P-01 hot-oil pump", "Circulates oil around the loop.", [["Power", (D.loop && D.loop.pumpKw ? Math.round(D.loop.pumpKw) : "–") + " kW"]], { key: "pump" }), "P-01", hl ? "new" : "");
+            place(drum(0.8, 4, NEWC, { elev: 5 }), -28, 26, info("TK-01 expansion tank", "Takes up oil expansion and sets the loop pressure.", [], { key: "tank" }), "TK-01", hl ? "new" : "");
+            const lq = D.loop && D.loop.q ? D.loop.q : u.duty;
+            add([V(-27, 6, -27), V(-27, 6, -22), V(-27, RACK.lv[1] + 0.7, -22), V(-27, RACK.lv[1] + 0.7, 26), V(-15, RACK.lv[1] + 0.7, 26), V(-15, 3, 26), V(-15, 3, 17.6)], COL.oil, 0.22, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil supply, WHRU to the users", t0: sup, t1: sup, isNew: true, mw: lq, loop: "sup" } });
+            add([V(-12, 1.2, 18.6), V(-12, 0.7, 24), V(pumpAt.x + 0.6, 0.7, 24)], COL.oil, 0.2, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil return to the pump", t0: ret, t1: ret, isNew: true, mw: lq, loop: "ret" } });
+            add([V(pumpAt.x - 1, 0.7, 24), V(-31, 0.7, 24), V(-31, RACK.lv[0] + 0.6, 24), V(-31, RACK.lv[0] + 0.6, -24), V(-31, 3, -27), V(-30, 3, -27)], COL.oil, 0.2, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil return, pump to WHRU", t0: ret, t1: ret, isNew: true, mw: lq, loop: "ret" } });
+          }
+          if (u.cold !== "C2" && tgt) add(direct(V(-15, RACK.lv[1] + 0.7, 26), V(tgt.x, tgt.y + 0.6, tgt.z), RACK.lv[1] + 0.7), COL.oil, 0.15, { flow: true, meta: { svc: "Hot oil", name: `Hot-oil branch to ${D.names[u.cold] || u.cold}`, t0: sup, t1: sup, isNew: true, mw: u.duty, loop: "sup", unit: u.id } });
+          const at_ = u.cold === "C2" || !tgt ? V(-15, RACK.lv[1] + 2.6, 22) : V(tgt.x, RACK.lv[1] + 2.6, tgt.z);
+          addLabel(st, `${u.id} → ${D.names[u.cold] || u.cold}`, at_, hl ? "new" : "", data);
+        } else {          // a coil in the exhaust duct that heats its process stream directly
+          data.key = "ex:" + u.id; data.what = `Direct exhaust coil: turbine exhaust heats ${u.cs} without the oil loop.`;
+          const cx = -20.5, cz = -31, coil = new T.Group(); coil.add(at(box(3.2, 6, 3.6, NEWC), 0, 3, 0)); coil.add(at(cyl(0.5, 5, COL.vesselDark), 0, 8.5, 0)); coil.userData.top = 11;
+          place(coil, cx, cz, data, `${u.id} · ${MW(u.duty)} MW`, isNew && hl ? "new" : "");
+          if (tgt) add(viaRack(V(cx, 6.2, cz + 1.8), V(tgt.x, tgt.y + 0.6, tgt.z), 1 + (lane++ % 5)), COL.rec, 0.15, { flow: true, glow: true, meta: { svc: "Recovery tie-in", name: `${u.id} to ${u.cs}`, t0: u.hi, t1: u.hi, isNew, mw: u.duty, unit: u.id } });
+        }
         return;
       }
       const k = u.cold, n = used[k] = (used[k] || 0) + 1, base = spot[k] || V(0, 0, 8), x = base.x + (n - 1) * 4.2 * (k === "C5" ? 1 : -1), z = base.z;
@@ -563,7 +577,7 @@
   }
   function whyToggle(st, on) {
     if (on && !(st.data && st.data.why) && !st.whyRef) { st.say(st.data && st.data.mode === "design" ? "Why S2 compares an option with today. Switch the 3D view to Selected option." : "Pick S1, S2 or S4 at the top to compare it with today."); return; }
-    if (on) { if (st.opts.op) opToggle(st, false); st.whyRef = st.data.why ? st.data : st.whyRef; st.whyWhich = "opt"; st.opts.why = true; }
+    if (on) { if (st.tour && st.tour.kind === "build") tourEnd(st); if (st.trip && st.trip.on) tripStop(st); if (st.opts.op) opToggle(st, false); st.whyRef = st.data.why ? st.data : st.whyRef; st.whyWhich = "opt"; st.opts.why = true; }
     else { st.opts.why = false; if (st.whyRef) st.data = st.whyRef; st.whyWhich = "opt"; }
     mark(st, "[data-p3why]", !!st.opts.why); st.keepView = true; rebuild(st); st.keepView = false; whyPanel(st); if (on && !st.tour) view(st, (st.host.clientWidth || 0) > 640 ? "why" : "iso", 900);
   }
@@ -576,10 +590,14 @@
     const top = key => { const d = st.eq[key]; if (!d || !d.obj || !d.obj.visible) return null; const b = new T.Box3().setFromObject(d.obj); return V((b.min.x + b.max.x) / 2, b.max.y + 2.6, (b.min.z + b.max.z) / 2); };
     const tag = (text, p, bad, d) => { if (p) addLabel(st, text, p, "op" + (bad ? " bad" : ""), Object.assign({ name: text, what: "Off-design rating for the case set in the Operating range panel.", rows: [] }, d || {})); };
     const pc = v => Math.round(v * 100) + " %", MWs = v => (v / 1000).toFixed(2);
-    Object.keys(c.units).forEach(id => { const u = c.units[id], p = top("ex:" + id) || (u.loopUser ? top("reb") : null);
-      const rows = [["Required", MWs(u.req) + " MW"], ["Capability", MWs(u.cap) + " MW"], ["Bypass", pc(u.bypass)]];
-      if (u.short > 1) tag(`${id} short ${MWs(u.short)} MW`, p, true, { name: `${id}: short of duty`, what: "The exchanger cannot carry the duty in this case; the fired heater makes up the rest.", rows });
-      else if (u.bypass >= 0.03) tag(`${id} bypass ${pc(u.bypass)}`, p, false, { name: `${id}: bypass open`, what: "The exchanger has more area than this case needs, so its bypass valve opens to hold the outlet temperature.", rows }); });
+    const loopKey = id => { const lu = (D.units || []).find(x => x.id === id); return lu ? ({ C1: "amr", C2: "reb", C3: "glr", C4: "glr", C5: "inh" })[lu.cold] || "reb" : "reb"; };
+    Object.keys(c.units).forEach(id => { const u = c.units[id], p = top("ex:" + id) || (u.loopUser ? top(loopKey(id)) : null);
+      st.labels.forEach(l => { if (l.data && l.data.key === "ex:" + id) l.data.opHide = true; });
+      if (u.idle) (st.pipes || []).forEach(q => { if ((q.userData.meta || {}).unit === id) q.userData.idle = true; });
+      const rows = [["This case", MWs(u.req) + " MW"], ["Capability", MWs(u.cap) + " MW"], ["Bypass", u.idle ? "–" : pc(u.bypass)]];
+      if (u.idle) tag(`${id} idle`, p, false, { name: `${id}: no duty in this case`, what: "Its process stream needs no heat in this case (the inlet heater is off in summer), so the exchanger and its tie-in carry nothing.", rows });
+      else if (u.short > 1) tag(`${id} ${MWs(u.req)} MW · short ${MWs(u.short)}`, p, true, { name: `${id}: short of duty`, what: "The exchanger cannot carry the duty in this case; the fired heater makes up the rest.", rows });
+      else tag(`${id} ${MWs(u.req)} MW${u.bypass >= 0.03 ? ` · bypass ${pc(u.bypass)}` : ""}`, p, false, { name: `${id} in this case`, what: u.bypass >= 0.03 ? "The exchanger has more area than this case needs, so its bypass valve opens to hold the outlet temperature." : "The exchanger carries this case's duty with its bypass closed.", rows }); });
     if (c.loop) tag(c.loop.divert >= 0.02 ? `Diverter ${pc(c.loop.divert)} around the coil` : "All exhaust through the coil", top("whru"), c.loop.short > 1,
       { name: "WHRU diverter damper", what: "Sends exhaust around the coil so the oil leaves at its set point.", rows: [["Diverted", pc(c.loop.divert)], ["Stack", Math.round(c.loop.stack) + " °C"], ["Oil return", Math.round(c.loop.ret) + " °C"]] });
     tag(`Plant fired heat ${MWs(c.fired)} MW`, top("hoh"), c.short > 1, { name: "Fired heat in this case", what: "All fired heaters together, including any make-up for exchangers that fall short.", rows: [["Fired", MWs(c.fired) + " MW"]] });
@@ -594,7 +612,7 @@
       <div class="opg"><span>Season</span>${seg("season", [["winter", "Winter"], ["summer", "Summer"]])}</div>
       <div class="opg"><span>Exchangers</span>${seg("clean", [[false, "Fouled"], [true, "Clean"]])}</div>
       ${c ? `<ul>${c.lines.map(l => `<li class="${l[0] ? "" : "no"}"><i>${l[0] ? "✓" : "!"}</i><span>${esc(l[1])}${l[2] ? `<small>${esc(l[2])}</small>` : ""}</span></li>`).join("")}</ul>` : ""}
-      <div class="opb"><button type="button" class="btn" data-o="play">${st.opPlay ? "Stop" : "Play all 12 cases"}</button><span>${st.opPlay ? `Case ${st.opPlay.i + 1} of 12` : ""}</span></div>
+      <div class="opb"><button type="button" class="btn" data-o="play">${st.opPlay ? "Stop" : "Play all 12 cases"}</button><span>${st.opPlay ? `Case ${Math.max(1, st.opPlay.i)} of 12` : ""}</span></div>
       <p>${esc(O.note)}</p>`;
     el.querySelector(".p3-x").onclick = () => opToggle(st, false);
     el.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { const k = b.dataset.o;
@@ -605,12 +623,12 @@
   function opTick(st, now) {
     const P_ = st.opPlay; if (!P_ || !st.opts.op) return;
     if (now < P_.next) return;
-    const c = OPORDER[P_.i % OPORDER.length]; Object.assign(st.op, c); P_.next = now + 2600; opApply(st); P_.i++;
-    if (P_.i > OPORDER.length) { st.opPlay = null; opPanel(st); }
+    if (P_.i >= OPORDER.length) { st.opPlay = null; opPanel(st); return; }   // stop on the last case shown
+    Object.assign(st.op, OPORDER[P_.i]); P_.i++; P_.next = now + 2600; opApply(st);
   }
   function opToggle(st, on) {
     if (on && !(st.data && st.data.ops)) { st.say(st.data && st.data.mode === "design" ? "The operating range is rated for the options, not for a Designer drawing." : "The operating range is rated for S1 and S2, the options that add exchangers. Pick one at the top."); return; }
-    if (on && st.opts.why) whyToggle(st, false);
+    if (on) { if (st.tour) tourEnd(st); if (st.trip && st.trip.on) tripStop(st); if (st.opts.why) whyToggle(st, false); }
     st.opts.op = on; st.opPlay = null; if (!on) Object.assign(st.op, { f: 1, season: "winter", clean: false });
     mark(st, "[data-p3op]", on); opApply(st); if (on && !st.tour) view(st, (st.host.clientWidth || 0) > 640 ? "why" : "iso", 900);
   }
@@ -618,7 +636,7 @@
   /* ---------- build sequence: each new item appears with its installed cost ---------- */
   function buildStops(st) {
     const B = st.data.build, out = [];
-    out.push({ bstep: 0, view: "iso", title: `Building ${B.id}: today's plant`, text: B.start });
+    out.push({ bstep: 0, view: "iso", title: `Building ${B.id}: the existing plant`, text: B.start });
     B.items.forEach((it, i) => out.push({ bstep: i + 1, d: st.eq[it.focus] || null, view: "iso", title: it.title, text: it.text }));
     out.push({ bstep: B.items.length + 1, view: "iso", title: `${B.id} built`, text: B.end });
     return out;
@@ -853,7 +871,7 @@
   }
   function tripStart(st) {
     const T_ = st.data.trip; if (!T_) { st.say(st.data.mode === "design" ? "Trip playback runs on the S2 option. Switch the 3D view to the option to use it." : "Trip playback applies to S2, the option with the hot-oil loop."); return; }
-    if (st.tour) tourEnd(st);
+    if (st.tour) tourEnd(st); if (st.opts.op) opToggle(st, false); if (st.opts.why) whyToggle(st, false);
     st.trip = { on: true, mode: st.trip && st.trip.mode || "pilot", t: -20, playing: true, last: performance.now() };
     st.tripBar.hidden = false; mark(st, "[data-p3trip]", true); st.opts.tempWas = st.opts.temp; st.opts.temp = true; syncBtns(st); tripUI(st); view(st, "iso");
   }
@@ -902,7 +920,8 @@
     if (!data) { st.info.hidden = true; return; }
     if (data.obj) { st.selObj = data.obj; data.obj.traverse(o => { if (o.isMesh) { o.userData.orig = o.material; o.material = mat(COL.sel, { e: COL.sel, ei: 0.35 }); } }); }
     st.info.hidden = false;
-    st.info.innerHTML = `<button type="button" class="p3-x" aria-label="Close">×</button><b>${esc(data.name)}</b><p>${esc(data.what)}</p>${data.rows.length ? `<table>${data.rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>` : ""}`;
+    const midBuild = st.build && st.data.build && st.build.k <= st.data.build.n, designNote = st.opts.op && data.key && /^(ex:|loop:|reb$|hoh$|inh$)/.test(data.key);
+    st.info.innerHTML = `<button type="button" class="p3-x" aria-label="Close">×</button><b>${esc(data.name)}</b><p>${esc(data.what)}</p>${midBuild ? `<p class="q">Readings appear when the build is complete.</p>` : `${designNote ? `<p class="q">Design values. The blue tag shows the case set in Operating range.</p>` : ""}${data.rows.length ? `<table>${data.rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>` : ""}`}`;
     st.info.querySelector(".p3-x").onclick = () => select(st, null);
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
@@ -965,10 +984,10 @@
       st.flows.forEach(p => { const a = p.userData.anim; if (!a) return; const mt = p.userData.meta || {}, n = st.trip && st.trip.on ? st.trip.now : null;
         const sp = n && n.t > 0 ? (mt.exhaust ? 0 : mt.loop ? n.qLoop / Math.max(n.loopQ, 1) : mt.fired ? 1 + 2 * n.qBackup / Math.max(n.Qdem, 1) : 1) : 1;
         a.ph = (a.ph || 0) + dtf * 5 * sp * (st.opts.op && st.data && st.data.ops ? st.op.f : 1);
-        a.dots.forEach((d, i) => { d.visible = st.opts.flow && sp > 0.02 && p.visible; if (!d.visible) return; let s = ((a.ph + i * a.L / a.dots.length) % a.L); for (const [p0, p1, s0, l] of a.segs) { if (s <= s0 + l) { d.position.lerpVectors(p0, p1, (s - s0) / l); break; } } }); });
+        a.dots.forEach((d, i) => { d.visible = st.opts.flow && sp > 0.02 && p.visible && !(st.opts.op && p.userData.idle); if (!d.visible) return; let s = ((a.ph + i * a.L / a.dots.length) % a.L); for (const [p0, p1, s0, l] of a.segs) { if (s <= s0 + l) { d.position.lerpVectors(p0, p1, (s - s0) / l); break; } } }); });
       r.render(scene, cam);
       const W = r.domElement.clientWidth, H = r.domElement.clientHeight, placed = [];
-      st.labels.forEach(l => { tmp.copy(l.p).project(cam); l.on = st.opts.labels && !(l.data && l.data.hidden) && tmp.z < 1 && Math.abs(tmp.x) < 1.02 && Math.abs(tmp.y) < 1.02; l.sx = (tmp.x + 1) / 2 * W; l.sy = (1 - tmp.y) / 2 * H; });
+      st.labels.forEach(l => { tmp.copy(l.p).project(cam); l.on = st.opts.labels && !(l.data && (l.data.hidden || l.data.opHide)) && !(l.mw && st.build && st.build.k <= (st.data.build ? st.data.build.n : 0)) && tmp.z < 1 && Math.abs(tmp.x) < 1.02 && Math.abs(tmp.y) < 1.02; l.sx = (tmp.x + 1) / 2 * W; l.sy = (1 - tmp.y) / 2 * H; });
       st.labels.slice().sort((a, b) => (b.data === st.selData) - (a.data === st.selData) || b.pri - a.pri).forEach(l => {
         if (l.on && !l.w) { l.el.style.display = ""; l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
         let ok = l.on;
@@ -987,7 +1006,14 @@
     on("[data-p3why]", () => whyToggle(st, !st.opts.why));
     on("[data-p3op]", () => opToggle(st, !st.opts.op));
     on("[data-p3build]", () => st.tour && st.tour.kind === "build" ? tourEnd(st) : buildStart(st));
-    ui.querySelectorAll(".p3-more").forEach(m_ => m_.addEventListener("click", e => { if (e.target.closest("button")) m_.removeAttribute("open"); }));
+    ui.querySelectorAll(".p3-more").forEach(m_ => {
+      const mn = m_.querySelector(".p3-menu"), place_ = () => { const b_ = m_.querySelector("summary").getBoundingClientRect(), w_ = mn.offsetWidth || 200, h_ = mn.offsetHeight || 220, vw = window.innerWidth, vh = window.innerHeight;
+        mn.style.left = Math.max(8, Math.min(vw - w_ - 8, b_.right - w_)) + "px"; mn.style.top = (b_.bottom + 4 + h_ > vh - 8 ? Math.max(8, b_.top - h_ - 4) : b_.bottom + 4) + "px"; };
+      m_.addEventListener("toggle", () => { if (m_.open) place_(); });
+      m_.addEventListener("click", e => { if (e.target.closest(".p3-menu button")) m_.removeAttribute("open"); });
+      document.addEventListener("pointerdown", e => { if (m_.open && !m_.contains(e.target)) m_.removeAttribute("open"); });
+      window.addEventListener("scroll", () => { if (m_.open) m_.removeAttribute("open"); }, true);
+      window.addEventListener("resize", () => { if (m_.open) place_(); }); });
     on("[data-p3trip]", () => st.trip && st.trip.on ? tripStop(st) : tripStart(st));
     on("[data-p3take]", () => { st.take.hidden = !st.take.hidden; mark(st, "[data-p3take]", !st.take.hidden); if (!st.take.hidden) { st.take.innerHTML = `<button type="button" class="p3-x" aria-label="Close">×</button><b>${st.data && st.data.mode === "design" ? "Piping take-off, your design" : "Piping take-off, new lines"}</b>${takeoffHtml(takeoff(st))}`; st.take.querySelector(".p3-x").onclick = () => { st.take.hidden = true; mark(st, "[data-p3take]", false); }; } });
     on("[data-p3img]", () => snapshotBlob(st, 1920, 1080).then(b => b && st.save(`Heat Recovery ${st.data.id} 3D view.png`, b)));
