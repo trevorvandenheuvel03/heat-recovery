@@ -1,0 +1,271 @@
+{
+ "tags": [
+  [
+   "E-01, E-02 …",
+   "Heat recovery exchanger",
+   "Moves heat from a hot process stream to a cold one, so neither the fired heater nor the air coolers have to. In S2, E-01 is the exhaust heat recovered through the hot-oil loop."
+  ],
+  [
+   "F-01, F-02 …",
+   "Fired-heat duty",
+   "Heat that still has to come from burning fuel gas: hot oil from the fired heater, or the direct-fired reboilers. The number shows which cold stream it serves."
+  ],
+  [
+   "AC-01, AC-02 …",
+   "Air cooler",
+   "A fan-driven finned-tube bank that dumps a hot stream's leftover heat to air. Every MW here is heat thrown away."
+  ],
+  [
+   "X-01, X-02 …",
+   "Existing exchanger",
+   "An exchanger already in today's plant (Today and S4 views). Numbering is separate from the E- tags of the redesigned networks."
+  ],
+  [
+   "WHRU",
+   "Waste-heat recovery unit",
+   "Finned coil in the gas-turbine exhaust duct that heats hot oil. Has a bypass damper so the turbine can run with the coil out of service."
+  ],
+  [
+   "Hot-oil loop",
+   "Heat-transfer oil circuit",
+   "Closed loop: WHRU heats the oil, the amine reboiler cools it, a pump returns it. An expansion tank takes up thermal growth."
+  ],
+  [
+   "P-01",
+   "Hot-oil circulation pump",
+   "Pumps the oil around the loop (3-D model only)."
+  ],
+  [
+   "TK-01",
+   "Hot-oil expansion tank",
+   "Nitrogen-blanketed tank that absorbs oil expansion and sets loop pressure (3-D model only)."
+  ]
+ ],
+ "streams_note": "H = hot stream that must be cooled; C = cold stream that must be heated. Numbers are the order used in the stream table.",
+ "options": [
+  [
+   "Today (A)",
+   "No change",
+   "The plant as it runs now: direct-fired reboilers and heaters, air coolers on every hot stream."
+  ],
+  [
+   "S4",
+   "Amine steam-ratio trim",
+   "Cuts the amine reboiler duty by lowering the stripping steam ratio. Cheapest; no new exchangers."
+  ],
+  [
+   "S1",
+   "Process heat recovery",
+   "A new exchanger network that matches process streams only (no turbine exhaust)."
+  ],
+  [
+   "S2",
+   "Exhaust heat + hot-oil loop",
+   "S1 plus a WHRU on the turbine exhaust feeding the amine reboiler through a hot-oil loop."
+  ],
+  [
+   "S3",
+   "Exhaust heat to power (ORC)",
+   "Screened out: makes electricity but does not cut fired heat."
+  ]
+ ],
+ "terms": [
+  [
+   "ΔTmin",
+   "Minimum approach temperature",
+   "Smallest allowed temperature difference between the hot and cold sides of any exchanger. Smaller ΔTmin recovers more heat but needs more area."
+  ],
+  [
+   "Pinch",
+   "Pinch point",
+   "The temperature where the hot and cold composite curves come closest (equal to ΔTmin). No heat should cross it."
+  ],
+  [
+   "Composite curves",
+   "Composite curves",
+   "All hot streams lumped into one curve and all cold streams into another, on a temperature–enthalpy plot. Their overlap is the heat that can be recovered."
+  ],
+  [
+   "GCC",
+   "Grand composite curve",
+   "Net heat surplus or deficit at each shifted temperature. Shows where utilities must be added or removed."
+  ],
+  [
+   "Problem table",
+   "Problem table algorithm",
+   "Interval-by-interval heat balance that gives the minimum fired heat and cooling targets."
+  ],
+  [
+   "CP",
+   "Heat-capacity flowrate",
+   "Mass flow × specific heat, kW/K. Duty = CP × temperature change."
+  ],
+  [
+   "Duty, Q",
+   "Heat duty",
+   "Heat transferred, in kW or MW."
+  ],
+  [
+   "LMTD",
+   "Log-mean temperature difference",
+   "Average driving force across a counter-current exchanger."
+  ],
+  [
+   "U",
+   "Overall heat-transfer coefficient",
+   "W/m²K. Area = Q / (U × LMTD)."
+  ],
+  [
+   "ε-NTU",
+   "Effectiveness–number of transfer units",
+   "Rating method for an exchanger of fixed area at a new flow or temperature (used for turndown cases)."
+  ],
+  [
+   "Rf",
+   "Fouling resistance",
+   "Extra thermal resistance from deposits (TEMA values). Design area includes it."
+  ],
+  [
+   "Heat flux",
+   "Reboiler heat flux",
+   "Heat per tube area, kW/m². Above about 25 kW/m² (8,000 Btu/h·ft²) amine degrades at the tube wall."
+  ],
+  [
+   "Skin temperature",
+   "Tube-wall temperature",
+   "Amine-side wall must stay at or below 149 °C to limit degradation."
+  ],
+  [
+   "Turndown",
+   "Operating range",
+   "Running at 50–75 % of design throughput, winter and summer."
+  ],
+  [
+   "API 521 10/13",
+   "Tube-rupture rule",
+   "If the low-pressure side's design pressure is below 10/13 of the high-pressure side, a tube rupture needs relief."
+  ],
+  [
+   "TAC",
+   "Total annualised cost",
+   "Annualised capital plus yearly energy cost; used to choose ΔTmin."
+  ],
+  [
+   "Reboiler",
+   "Reboiler",
+   "Heats the bottom of a regenerator column to boil off acid gas (amine) or water (glycol)."
+  ],
+  [
+   "Contactor",
+   "Absorber column",
+   "Gas meets amine (removes H₂S and CO₂) or TEG (removes water)."
+  ],
+  [
+   "Regenerator",
+   "Stripper column",
+   "Heats rich solvent to release what it absorbed so it can be reused."
+  ],
+  [
+   "Rich / lean",
+   "Solvent loading",
+   "Rich solvent has picked up acid gas or water; lean solvent has been regenerated."
+  ],
+  [
+   "TEG",
+   "Triethylene glycol",
+   "Dehydration solvent; reboiler limited to 204 °C to avoid degradation."
+  ],
+  [
+   "MMscf/d",
+   "Million standard cubic feet per day",
+   "Gas plant capacity."
+  ],
+  [
+   "Exergy",
+   "Useful work potential",
+   "The part of energy that could still do work against a 15 °C surroundings. Heat at 480 °C holds far more exergy than the same heat at 60 °C."
+  ],
+  [
+   "ψ",
+   "Second-law efficiency",
+   "Exergy the process takes up divided by exergy supplied (fuel, electricity, exhaust and hot process streams)."
+  ],
+  [
+   "G",
+   "Gas mass velocity",
+   "Exhaust mass flow divided by the free flow area between the coil tubes, kg/m²·s. Higher G means a smaller coil and more pressure drop."
+  ],
+  [
+   "Finned coil",
+   "Extended-surface WHRU coil",
+   "Tubes with helical fins that carry the hot oil across the exhaust; fins add surface on the low-coefficient gas side."
+  ]
+ ],
+ "money": [
+  [
+   "NPV",
+   "Net present value",
+   "Discounted after-tax cash flow minus capital. Positive means the project beats the discount rate."
+  ],
+  [
+   "IRR",
+   "Internal rate of return",
+   "Discount rate at which NPV is zero."
+  ],
+  [
+   "XNPV / XIRR",
+   "Dated NPV and IRR",
+   "Same, with each cash flow on its calendar date (Excel model)."
+  ],
+  [
+   "Payback",
+   "Simple payback",
+   "Years until cumulative cash turns positive. Discounted payback uses discounted cash."
+  ],
+  [
+   "PI",
+   "Profitability index",
+   "Present value of inflows divided by capital."
+  ],
+  [
+   "MOIC",
+   "Cash-on-cash multiple",
+   "Total positive cash divided by capital."
+  ],
+  [
+   "Hurdle rate",
+   "Minimum acceptable IRR",
+   "Set on Toggles in the Excel model."
+  ],
+  [
+   "TIER",
+   "Technology Innovation and Emissions Reduction",
+   "Alberta's industrial carbon pricing system. Avoided emissions earn credits valued at a share of the TIER price."
+  ],
+  [
+   "AECO",
+   "Alberta gas price hub",
+   "Reference price for the fuel gas saved, $/GJ."
+  ],
+  [
+   "CO₂e",
+   "Carbon dioxide equivalent",
+   "Emissions avoided, tonnes per year."
+  ],
+  [
+   "CCA Class 43.1",
+   "Capital cost allowance",
+   "Canadian tax depreciation class for heat recovery equipment (30 % declining balance)."
+  ],
+  [
+   "AACE Class 5",
+   "Estimate class",
+   "Screening estimate, accuracy about −30 % / +50 %."
+  ],
+  [
+   "P10 / P50 / P90",
+   "Monte Carlo percentiles",
+   "10 % of runs fall below P10, half below P50, 90 % below P90."
+  ]
+ ]
+}

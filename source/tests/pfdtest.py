@@ -1,0 +1,47 @@
+from playwright.sync_api import sync_playwright
+url = "file:///home/claude/capstone/app3/index.html"
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    errs = []
+    ctx = b.new_context(viewport={"width": 1440, "height": 900}); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda mm: errs.append(mm.text) if mm.type == "error" else None)
+    pg.goto(url); pg.wait_for_timeout(1200)
+    pg.click('.rail [data-go="pfd"]'); pg.wait_for_timeout(400)
+    for sid in ["S2", "A", "S1"]:
+        pg.click(f'.seg [data-sel="{sid}"]'); pg.wait_for_timeout(300)
+        print(sid, "|", pg.inner_text("#pfd-h"), "| heat edges:", pg.eval_on_selector_all("#pfd-plant-wrap .ed.heat", "e=>e.length"))
+        pg.screenshot(path=f"shots/pfd_{sid}.png")
+    pg.click('.seg [data-sel="S2"]'); pg.wait_for_timeout(300)
+    pg.click("#pfd-edit"); pg.wait_for_timeout(400)
+    print("designer blocks:", pg.eval_on_selector_all("#d-wrap .pb", "e=>e.length"), "| msg:", pg.inner_text("#d-msg"))
+    # drag a block
+    box = pg.query_selector('#d-wrap [data-bid="gt"] rect.bx').bounding_box()
+    pg.mouse.move(box["x"] + 20, box["y"] + 20); pg.mouse.down(); pg.mouse.move(box["x"] + 120, box["y"] - 30, steps=6); pg.mouse.up(); pg.wait_for_timeout(200)
+    nb = pg.query_selector('#d-wrap [data-bid="gt"] rect.bx').bounding_box()
+    print("dragged by", round(nb["x"] - box["x"]), round(nb["y"] - box["y"]))
+    # blank, add units, connect
+    pg.select_option("#d-tpl", "blank"); pg.wait_for_timeout(200)
+    pg.click('[data-add="feed"]'); pg.click('[data-add="compressor"]'); pg.click('[data-add="cooler"]'); pg.wait_for_timeout(200)
+    print("after adds:", pg.eval_on_selector_all("#d-wrap .pb", "e=>e.length"), "edges", pg.eval_on_selector_all("#d-wrap .ed", "e=>e.length"))
+    pg.fill("#pp-label", "Aftercooler AC-101"); pg.fill("#pp-note", "duty 2.4 MW\nfans 2 x 30 kW"); pg.wait_for_timeout(200)
+    pg.click("#d-connect"); 
+    pg.click('#d-wrap [data-bid] >> nth=2'); pg.click('#d-wrap [data-bid] >> nth=0'); pg.wait_for_timeout(200)
+    print("connect edges:", pg.eval_on_selector_all("#d-wrap .ed", "e=>e.length"), "| props:", pg.inner_text("#d-props")[:40].replace("\n"," "))
+    pg.click("#d-connect")
+    pg.click("#d-undo"); pg.wait_for_timeout(150)
+    print("after undo edges:", pg.eval_on_selector_all("#d-wrap .ed", "e=>e.length"))
+    pg.fill("#d-name", "Test loop"); pg.click("#d-save"); pg.wait_for_timeout(150)
+    print("saved:", pg.inner_text("#d-msg"), "| options:", pg.eval_on_selector_all("#d-saved option", "e=>e.map(x=>x.textContent)"))
+    pg.click('[data-dexp="svg"]'); pg.wait_for_timeout(500); print("svg export:", pg.inner_text("#d-msg"))
+    pg.click('[data-dexp="png"]'); pg.wait_for_timeout(800); print("png export:", pg.inner_text("#d-msg"))
+    pg.screenshot(path="shots/pfd_designer.png")
+    pg.reload(); pg.wait_for_timeout(1000)
+    print("after reload: view", pg.eval_on_selector("#pfd-designer", "e=>!e.hidden"), "blocks", pg.eval_on_selector_all("#d-wrap .pb", "e=>e.length"))
+    ctx.close()
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True); pg = ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(url); pg.wait_for_timeout(1000)
+    pg.tap('.rail [data-go="pfd"]'); pg.wait_for_timeout(300); pg.tap('[data-pfdview="plant"]'); pg.wait_for_timeout(300)
+    pg.screenshot(path="shots/pfd_phone.png")
+    print("phone rail labels:", pg.inner_text(".rail").replace("\n", " "))
+    print("errors", errs)
+    b.close()

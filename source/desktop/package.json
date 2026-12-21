@@ -1,0 +1,42 @@
+{
+  "name": "heat-recovery",
+  "productName": "Heat Recovery",
+  "version": "1.9.2",
+  "description": "Gas plant heat recovery design tool (CHE 482 capstone, University of Waterloo)",
+  "author": "Trevor van den Heuvel",
+  "main": "main.js",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0",
+    "resedit": "3.1.1"
+  },
+  "build": {
+    "appId": "ca.uwaterloo.che482.heatrecovery",
+    "productName": "Heat Recovery",
+    "copyright": "Trevor van den Heuvel, 2026",
+    "files": ["main.js", "preload.js", "app/**/*", "build/icon.png"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "afterPack": "scripts/afterPack.js",
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Heat Recovery",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "Heat-Recovery-Setup-${version}.exe"
+    }
+  }
+}
