@@ -236,7 +236,7 @@ block("Capital cost", [
     ("k3", "Turton K3, heat exchanger", C["k3"], "", TURTON, "n4"),
     ("aMin", "Correlation minimum area", C["aMin"], "m²", TURTON, "n0"),
     ("aMax", "Largest shell", C["aMax"], "m²", TURTON + "; larger duties use parallel shells", "n0"),
-    ("fbm", "Bare-module factor, exchanger", C["fbm"], "", TURTON + ", carbon steel, moderate pressure", "n2"),
+    ("fbm", "Bare-module factor, WHRU coil", C["fbm"], "", TURTON + ", carbon steel, moderate pressure; shell-and-tube units use B1 + B2·F_P below", "n2"),
     ("cepciBase", "CEPCI, correlation basis", C["cepciBase"], "", "Turton (2001 = 397)", "n0"),
     ("cepciNow", "CEPCI, estimate basis", C["cepciNow"], "", "Chemical Engineering Plant Cost Index, 2025 to 2026 level", "n0"),
     ("fx", "CAD per USD", C["fx"], "", "Bank of Canada, 2026 average", "n2"),
@@ -248,6 +248,20 @@ block("Capital cost", [
     ("pk2", "Turton K2, centrifugal pump", K["PUMP"]["k2"], "", TURTON, "n4"),
     ("pk3", "Turton K3, centrifugal pump", K["PUMP"]["k3"], "", TURTON, "n4"),
     ("pfbm", "Bare-module factor, pump", K["PUMP"]["fbm"], "", TURTON, "n2"),
+])
+block("Shell-and-tube design basis", [
+    ("tubeOd", "Tube outside diameter", 0.01905, "m", "3/4 in. OD, 14 BWG; Kern (1950) Table 9", "n5"),
+    ("tubeL", "Tube length", 6.096, "m", "20 ft standard length", "n3"),
+    ("fMin", "Lowest F correction accepted", 0.8, "", "Kern (1950); below this, add shells in series", "n2"),
+    ("fpLim", "Pressure factor applies above", 5, "barg", TURTON + ", Table A.2", "n0"),
+    ("fpH1", "Pressure factor C1, both sides above the limit", 0.03881, "", TURTON + ", Table A.2", "n5"),
+    ("fpH2", "Pressure factor C2, both sides above the limit", -0.11272, "", TURTON + ", Table A.2", "n5"),
+    ("fpH3", "Pressure factor C3, both sides above the limit", 0.08183, "", TURTON + ", Table A.2", "n5"),
+    ("fpT1", "Pressure factor C1, tube side only", -0.00164, "", TURTON + ", Table A.2; high-pressure fluid in the tubes", "n5"),
+    ("fpT2", "Pressure factor C2, tube side only", -0.00627, "", TURTON + ", Table A.2", "n5"),
+    ("fpT3", "Pressure factor C3, tube side only", 0.0123, "", TURTON + ", Table A.2", "n5"),
+    ("bmB1", "Bare-module B1, shell and tube", 1.63, "", TURTON + ", Table A.4", "n2"),
+    ("bmB2", "Bare-module B2, shell and tube", 1.66, "", TURTON + ", Table A.4, carbon steel (F_M = 1)", "n2"),
 ])
 block("Hot-oil loop and operability", [
     ("fluxMax", "Amine reboiler heat-flux limit", OPS["heatFluxMax"], "kW/m²", "8,000 Btu/h·ft², the conservative limit most authorities recommend (Bryan Research & Engineering; Lieberman)", "n1"),
@@ -677,59 +691,112 @@ tt.ws.freeze_panes = "B8"
 # ====================================================================================== Network
 nw = S["Network"]
 NCOLS = ["ID", "Type", "Hot", "Cold", "Duty, kW", "Hot in", "Hot out", "Cold in", "Cold out", "Area clean (app), m²", "U (app)", "Status (app)", "Loop",
-         "h hot", "h cold", "U clean", "U − app", "R_f hot", "R_f cold", "Design area, m²", "U design", "LMTD, °C", "Pair", "Existing area, m²",
-         "Existing credit, m²", "Costed area, m²", "Shells", "Area per shell", "Installed cost, $", "Status (Excel)", "New unit", "Status matches"]
-for i, w in enumerate([8, 9, 6, 6, 10, 8, 8, 8, 8, 11, 8, 15, 6, 7, 7, 8, 8, 8, 8, 10, 8, 8, 8, 10, 10, 10, 7, 9, 12, 15, 7, 8]):
+         "h hot", "h cold", "U clean", "U − app", "R_f hot", "R_f cold", "U design", "ΔT hot end", "ΔT cold end", "Approach needed", "Approach met",
+         "LMTD, °C", "Shells in series (app)", "R", "P", "P per shell", "F", "F ≥ min", "Area required, m²", "Area required (app)", "Shells (app)",
+         "Shell ID, in (app)", "Tubes per shell (app)", "Area installed, m²", "Installed ≥ required", "Pair", "Existing area, m²", "Credit used, m²",
+         "Status (Excel)", "Costed area, m²", "Costed shells", "HP side, kPag", "LP side, kPag", "F_P", "F_BM", "Area per shell, m²", "Installed cost, $",
+         "Cost (app), $", "New unit", "Status matches", "Cost matches"]
+NW = [8, 9, 6, 6, 10, 8, 8, 8, 8, 11, 8, 15, 6, 7, 7, 8, 8, 8, 8, 8, 8, 8, 9, 8, 8, 9, 7, 7, 8, 7, 7, 10, 10, 8, 9, 9, 10, 9, 8, 10, 10, 15, 10, 8, 9, 9, 7, 7, 10, 12, 12, 7, 8, 8]
+for i, w in enumerate(NW):
     nw.ws.column_dimensions[CL(2 + i)].width = w
-nw.title("Exchanger networks", "Units as synthesised by the app; Excel adds the fouling allowance, credits existing area and prices every shell with the Turton correlation.", 33, units="kW, °C, m², CAD $")
+nw.title("Exchanger networks", "Units as synthesised by the app. Excel rebuilds each one: approach at both ends, F correction, required area, standard shells, pressure factor and Turton cost.", 1 + len(NCOLS), units="kW, °C, m², CAD $")
 NET = {}
 NBLK = 24
+NC = {h: CL(2 + i) for i, h in enumerate(NCOLS)}
+ATUBE = f"PI()*{I['tubeOd']}*{I['tubeL']}"
 for b, opt in enumerate(["S1", "S2"]):
-    r0 = 6 + b * (NBLK + 16)
-    nw.section(r0 - 1, f"{opt}: {'process heat recovery' if opt == 'S1' else 'exhaust heat with hot-oil loop, plus compressor heat'}", 2, 33)
-    nw.heads(r0, 2, NCOLS, height=36)
+    r0 = 6 + b * (NBLK + 22)
+    nw.section(r0 - 1, f"{opt}: {'process heat recovery' if opt == 'S1' else 'exhaust heat with hot-oil loop, plus compressor heat'}", 2, 1 + len(NCOLS))
+    nw.heads(r0, 2, NCOLS, height=48)
     d0 = r0 + 1
     for i in range(NBLK):
         rr = d0 + i
         for j in range(13):
             nw.put(rr, 2 + j, "=" + AT("net" + opt, i, j) + ("&\"\"" if j in (0, 1, 2, 3, 11) else ""), "link", ["gen", "gen", "gen", "gen", "n0", "n1", "n1", "n1", "n1", "n1", "n4", "gen", "flag"][j])
         rec = f'$C{rr}="recovery"'
-        nw.put(rr, 15, f'=IF({rec},INDEX({SC["h"]},MATCH($D{rr},{SC["id"]},0)),"")', "calc", "n2")
-        nw.put(rr, 16, f'=IF({rec},INDEX({SC["h"]},MATCH($E{rr},{SC["id"]},0)),"")', "calc", "n2")
-        nw.put(rr, 17, f'=IF({rec},1/(1/O{rr}+1/P{rr}),"")', "calc", "n4")
-        nw.put(rr, 18, f'=IF({rec},Q{rr}-L{rr},"")', "calc", "n5")
-        nw.put(rr, 19, f'=IF({rec},INDEX({SC["rf"]},MATCH($D{rr},{SC["id"]},0)),"")', "calc", "n3")
-        nw.put(rr, 20, f'=IF({rec},INDEX({SC["rf"]},MATCH($E{rr},{SC["id"]},0)),"")', "calc", "n3")
-        nw.put(rr, 21, f'=IF({rec},K{rr}*(1+Sw_Fouling*Q{rr}*(S{rr}+T{rr})),0)', "calc", "n1")
-        nw.put(rr, 22, f'=IF({rec},1/(1/Q{rr}+Sw_Fouling*(S{rr}+T{rr})),"")', "calc", "n4")
-        nw.put(rr, 23, f'=IF({rec},IFERROR(IF(ABS((G{rr}-J{rr})-(H{rr}-I{rr}))<0.000001,G{rr}-J{rr},((G{rr}-J{rr})-(H{rr}-I{rr}))/LN((G{rr}-J{rr})/(H{rr}-I{rr}))),""),"")', "calc", "n1")
-        nw.put(rr, 24, f'=IF({rec},D{rr}&"|"&E{rr},"")', "calc")
-        nw.put(rr, 25, f'=IF({rec},SUMIFS({ATcol("base", 3)},{ATcol("base", 0)},D{rr},{ATcol("base", 1)},E{rr}),0)', "calc", "n1")
-        nw.put(rr, 26, f'=IF(AND({rec},N{rr}=0,Y{rr}>0),MAX(0,MIN(U{rr},Y{rr}-SUMIFS(Z${r0}:Z{rr - 1},X${r0}:X{rr - 1},X{rr}))),0)', "calc", "n1")
-        nw.put(rr, 27, f'=IF(AND({rec},N{rr}=0),IF(Y{rr}>0,IF(U{rr}-Z{rr}>MAX(1,0.05*U{rr}),U{rr}-Z{rr},0),U{rr}),0)', "calc", "n1")
-        nw.put(rr, 28, f'=IF(AA{rr}>0,ROUNDUP(AA{rr}/{I["aMax"]},0),0)', "calc", "int")
-        nw.put(rr, 29, f'=IF(AB{rr}>0,MAX(AA{rr}/AB{rr},{I["aMin"]}),"")', "calc", "n1")
-        nw.put(rr, 30, f'=IF(AB{rr}>0,10^({I["k1"]}+{I["k2"]}*LOG10(AC{rr})+{I["k3"]}*LOG10(AC{rr})^2)*{I["fbm"]}*{I["cepciNow"]}/{I["cepciBase"]}*{I["fx"]}*AB{rr},0)', "calc", "usd")
-        nw.put(rr, 31, f'=IF({rec},IF(N{rr}=1,"New (hot-oil loop)",IF(Y{rr}>0,IF(AA{rr}>0,"Existing, enlarged","Existing"),"New")),"")', "calc")
-        nw.put(rr, 32, f'=IF(AA{rr}>0,1,0)', "calc", "flag")
-        nw.put(rr, 33, f'=IF({rec},IF(AE{rr}=M{rr},1,0),"")', "calc", "flag")
+        dz = f'AND($C{rr}="recovery",$N{rr}=0)'
+        app = lambda j: AT("net" + opt, i, j)
+        X = lambda col: f"{col}{rr}"
+        put = lambda h, f_, fmt, role="calc": nw.put(rr, 2 + NCOLS.index(h), f_, role, fmt)
+        put("h hot", f'=IF({rec},INDEX({SC["h"]},MATCH($D{rr},{SC["id"]},0)),"")', "n2")
+        put("h cold", f'=IF({rec},INDEX({SC["h"]},MATCH($E{rr},{SC["id"]},0)),"")', "n2")
+        put("U clean", f'=IF({rec},1/(1/O{rr}+1/P{rr}),"")', "n4")
+        put("U − app", f'=IF({rec},Q{rr}-L{rr},"")', "n5")
+        put("R_f hot", f'=IF({rec},INDEX({SC["rf"]},MATCH($D{rr},{SC["id"]},0)),"")', "n3")
+        put("R_f cold", f'=IF({rec},INDEX({SC["rf"]},MATCH($E{rr},{SC["id"]},0)),"")', "n3")
+        put("U design", f'=IF({rec},1/(1/Q{rr}+Sw_Fouling*(S{rr}+T{rr})),"")', "n4")
+        put("ΔT hot end", f'=IF({rec},G{rr}-J{rr},"")', "n1")
+        put("ΔT cold end", f'=IF({rec},H{rr}-I{rr},"")', "n1")
+        put("Approach needed", f'=IF({rec},' + A("dTmin") + f'+IF(INDEX({SC["soft"]},MATCH($D{rr},{SC["id"]},0))=1,{I["whruDt"]},0),"")', "n1")
+        c = NC
+        put("Approach met", f'=IF({rec},IF(MIN({c["ΔT hot end"]}{rr},{c["ΔT cold end"]}{rr})>={c["Approach needed"]}{rr}-0.05,1,0),"")', "flag")
+        V_, W_ = f'{c["ΔT hot end"]}{rr}', f'{c["ΔT cold end"]}{rr}'
+        put("LMTD, °C", f'=IF({rec},IFERROR(IF(ABS({V_}-{W_})<0.000001,{V_},({V_}-{W_})/LN({V_}/{W_})),""),"")', "n2")
+        put("Shells in series (app)", f'=IF({dz},{app(16)},"")', "int", "link")
+        put("R", f'=IF(AND({dz},{app(15)}=0),IFERROR((G{rr}-H{rr})/(J{rr}-I{rr}),""),"")', "n4")
+        put("P", f'=IF(AND({dz},{app(15)}=0),IFERROR((J{rr}-I{rr})/(G{rr}-I{rr}),""),"")', "n4")
+        R_, P_, n_ = f'{c["R"]}{rr}', f'{c["P"]}{rr}', f'{c["Shells in series (app)"]}{rr}'
+        put("P per shell", f'=IF(ISNUMBER({P_}),IFERROR(IF(ABS({R_}-1)<0.000001,{P_}/({n_}-({n_}-1)*{P_}),((((1-{P_}*{R_})/(1-{P_}))^(1/{n_}))-1)/((((1-{P_}*{R_})/(1-{P_}))^(1/{n_}))-{R_})),""),"")', "n4")
+        p1 = f'{c["P per shell"]}{rr}'
+        fR1 = f'({p1}*SQRT(2)/(1-{p1}))/LN((2-{p1}*(2-SQRT(2)))/(2-{p1}*(2+SQRT(2))))'
+        fRn = f'SQRT({R_}^2+1)*LN((1-{p1})/(1-{R_}*{p1}))/(({R_}-1)*LN((2-{p1}*({R_}+1-SQRT({R_}^2+1)))/(2-{p1}*({R_}+1+SQRT({R_}^2+1)))))'
+        put("F", f'=IF({dz},IF(ISNUMBER({p1}),IFERROR(MAX(0,IF(ABS({R_}-1)<0.000001,{fR1},{fRn})),1),1),"")', "n4")
+        F_ = f'{c["F"]}{rr}'
+        put("F ≥ min", f'=IF({dz},IF(OR({app(15)}=1,{F_}>={I["fMin"]}-0.0005),1,0),"")', "flag")
+        put("Area required, m²", f'=IF({dz},F{rr}/(U{rr}*{F_}*{c["LMTD, °C"]}{rr}),"")', "n1")
+        put("Area required (app)", f'=IF({dz},{app(21)},"")', "n1", "link")
+        put("Shells (app)", f'=IF({dz},{app(17)},"")', "int", "link")
+        put("Shell ID, in (app)", f'=IF({dz},{app(18)},"")', "n2", "link")
+        put("Tubes per shell (app)", f'=IF({dz},{app(19)},"")', "int", "link")
+        put("Area installed, m²", f'=IF({dz},{c["Shells (app)"]}{rr}*{c["Tubes per shell (app)"]}{rr}*{ATUBE},"")', "n1")
+        AREQ, AINST = f'{c["Area required, m²"]}{rr}', f'{c["Area installed, m²"]}{rr}'
+        put("Installed ≥ required", f'=IF({dz},IF({AINST}>={AREQ}-0.05,1,0),"")', "flag")
+        put("Pair", f'=IF({rec},D{rr}&"|"&E{rr},"")', None)
+        put("Existing area, m²", f'=IF({dz},SUMIFS({ATcol("base", 4)},{ATcol("base", 0)},D{rr},{ATcol("base", 1)},E{rr}),0)', "n1")
+        PR, EX, CR = c["Pair"], c["Existing area, m²"], c["Credit used, m²"]
+        put("Credit used, m²", f'=IF(AND({dz},{EX}{rr}>0),MAX(0,MIN({AREQ},{EX}{rr}-SUMIFS({CR}${r0}:{CR}{rr - 1},{PR}${r0}:{PR}{rr - 1},{PR}{rr}))),0)', "n1")
+        put("Status (Excel)", f'=IF({rec},IF(N{rr}=1,"New (hot-oil loop)",IF({EX}{rr}>0,IF({AREQ}-{CR}{rr}>MAX(1,0.05*{AREQ}),"Existing, enlarged","Existing"),"New")),"")', None)
+        ST = f'{c["Status (Excel)"]}{rr}'
+        put("Costed area, m²", f'=IF({ST}="New",{AINST},IF({ST}="Existing, enlarged",{app(14)},0))', "n1")
+        put("Costed shells", f'=IF({ST}="New",{c["Shells (app)"]}{rr},IF({ST}="Existing, enlarged",{app(23)},0))', "int")
+        pr_ = lambda s_: f"INDEX({SC['p']},MATCH({s_},{SC['id']},0))"
+        put("HP side, kPag", f'=IF({dz},MAX({pr_(f"$D{rr}")},{pr_(f"$E{rr}")}),"")', "n0")
+        put("LP side, kPag", f'=IF({dz},MIN({pr_(f"$D{rr}")},{pr_(f"$E{rr}")}),"")', "n0")
+        hp, lp = f'{c["HP side, kPag"]}{rr}/100', f'{c["LP side, kPag"]}{rr}/100'
+        put("F_P", f'=IF({dz},IF({lp}>{I["fpLim"]},10^({I["fpH1"]}+{I["fpH2"]}*LOG10({hp})+{I["fpH3"]}*LOG10({hp})^2),IF({hp}>{I["fpLim"]},10^({I["fpT1"]}+{I["fpT2"]}*LOG10({hp})+{I["fpT3"]}*LOG10({hp})^2),1)),"")', "n4")
+        put("F_BM", f'=IF({dz},{I["bmB1"]}+{I["bmB2"]}*{c["F_P"]}{rr},"")', "n3")
+        CA, CS = f'{c["Costed area, m²"]}{rr}', f'{c["Costed shells"]}{rr}'
+        put("Area per shell, m²", f'=IF(N({CS})>0,MIN({I["aMax"]},MAX({I["aMin"]},{CA}/{CS})),"")', "n1")
+        APS = f'{c["Area per shell, m²"]}{rr}'
+        put("Installed cost, $", f'=IF(N({CS})>0,10^({I["k1"]}+{I["k2"]}*LOG10({APS})+{I["k3"]}*LOG10({APS})^2)*{c["F_BM"]}{rr}*{I["cepciNow"]}/{I["cepciBase"]}*{I["fx"]}*{CS},0)', "usd")
+        put("Cost (app), $", f'=IF({dz},N({app(24)}),0)', "usd", "link")
+        put("New unit", f'=IF(N({CS})>0,1,0)', "flag")
+        put("Status matches", f'=IF({rec},IF({ST}=M{rr},1,0),"")', "flag")
+        put("Cost matches", f'=IF({dz},IF(ABS({c["Installed cost, $"]}{rr}-{c["Cost (app), $"]}{rr})<=MAX(1,0.000001*{c["Cost (app), $"]}{rr}),1,0),"")', "flag")
     d1 = d0 + NBLK - 1
     t0 = d1 + 2
+    rngc = lambda h: f"{NC[h]}{d0}:{NC[h]}{d1}"
     rows_ = [("Recovery duty, kW", f'=SUMIFS(F{d0}:F{d1},C{d0}:C{d1},"recovery")', "n0"),
              ("Fired heat (heaters), kW", f'=SUMIFS(F{d0}:F{d1},C{d0}:C{d1},"heater")', "n0"),
              ("Air cooling (coolers), kW", f'=SUMIFS(F{d0}:F{d1},C{d0}:C{d1},"cooler")', "n0"),
              ("Fired heat on C5 (winter only), kW", f'=SUMIFS(F{d0}:F{d1},C{d0}:C{d1},"heater",E{d0}:E{d1},"C5")', "n0"),
-             ("Exchanger equipment, installed, $", f"=SUM(AD{d0}:AD{d1})", "usd"),
+             ("Exchanger equipment, installed, $", f"=SUM({rngc('Installed cost, $')})", "usd"),
              ("Exchanger capital incl. installation and contingency, $", f"=F{t0 + 4}*{I['install']}*{I['contingency']}", "usd"),
-             ("New or enlarged exchangers (excl. loop)", f"=SUM(AF{d0}:AF{d1})", "int"),
+             ("New or enlarged exchangers (excl. loop)", f"=SUM({rngc('New unit')})", "int"),
              ("Heat balance: recovery + heaters − cold-stream duty, kW", f"=F{t0}+F{t0 + 1}-" + (f"SUMPRODUCT({SC['inP']}*({SC['type']}=\"cold\")*{SC['duty']})" if opt == "S1" else f"SUMPRODUCT({SC['inF']}*({SC['type']}=\"cold\")*{SC['duty']})"), "n3"),
              ("Largest U difference against the app", f"=MAX(ABS(MAX(R{d0}:R{d1})),ABS(MIN(R{d0}:R{d1})))", "n5"),
-             ("Status rows that differ from the app", f'=COUNTIF(AG{d0}:AG{d1},0)', "int")]
+             ("Status rows that differ from the app", f'=COUNTIF({rngc("Status matches")},0)', "int"),
+             ("Recovery into the inlet heater (C5), kW", f'=SUMIFS(F{d0}:F{d1},C{d0}:C{d1},"recovery",E{d0}:E{d1},"C5")', "n0"),
+             ("Exchangers below the approach they need", f'=COUNTIF({rngc("Approach met")},0)', "int"),
+             ("Exchangers with F below the minimum", f'=COUNTIF({rngc("F ≥ min")},0)', "int"),
+             ("Exchangers whose shells are smaller than the required area", f'=COUNTIF({rngc("Installed ≥ required")},0)', "int"),
+             ("Cost rows that differ from the app", f'=COUNTIF({rngc("Cost matches")},0)', "int")]
     for i, (lab, f_, fmt) in enumerate(rows_):
         nw.put(t0 + i, 2, lab, "label", bold=i in (4, 5))
         nw.put(t0 + i, 6, f_, "calc", fmt, bold=i in (4, 5))
     NET[opt] = {"d0": d0, "d1": d1, "rec": nw.ref(t0, 6), "heat": nw.ref(t0 + 1, 6), "cool": nw.ref(t0 + 2, 6), "c5heat": nw.ref(t0 + 3, 6),
-                "equip": nw.ref(t0 + 4, 6), "capital": nw.ref(t0 + 5, 6), "units": nw.ref(t0 + 6, 6), "balance": nw.ref(t0 + 7, 6), "udiff": nw.ref(t0 + 8, 6), "status": nw.ref(t0 + 9, 6)}
+                "equip": nw.ref(t0 + 4, 6), "capital": nw.ref(t0 + 5, 6), "units": nw.ref(t0 + 6, 6), "balance": nw.ref(t0 + 7, 6), "udiff": nw.ref(t0 + 8, 6), "status": nw.ref(t0 + 9, 6),
+                "c5rec": nw.ref(t0 + 10, 6), "approach": nw.ref(t0 + 11, 6), "fmin": nw.ref(t0 + 12, 6), "short": nw.ref(t0 + 13, 6), "cost": nw.ref(t0 + 14, 6)}
 nw.ws.freeze_panes = "C7"
 
 # ====================================================================================== HotOil
@@ -764,7 +831,7 @@ for i, (k_, lab, unit, f_, role, fmt) in enumerate(items):
     if f_:
         ho.put(rr, 4, f_, role, fmt)
 # users by cold stream
-U0 = 21
+U0 = 24
 ho.section(U0 - 2, "Loop exchangers (one per process stream; network matches merged)", 2, 16)
 ho.heads(U0 - 1, 2, ["Cold stream", "Network duty, kW", "Cold in, °C", "Cold out, °C", "Duty, kW", "h cold", "U clean", "R_f", "U design", "ΔT hot end", "ΔT cold end", "LMTD", "Area, m²", "Area clean, m²", "Peak flux, kW/m²"], height=30)
 COLD = ["C1", "C2", "C3", "C4", "C5"]
@@ -835,13 +902,24 @@ turton = lambda a: f"10^({I['k1']}+{I['k2']}*LOG10({a})+{I['k3']}*LOG10({a})^2)*
 shellcost = lambda area: f"IF({area}>0,ROUNDUP({area}/{I['aMax']},0)*{turton(f"MAX({area}/ROUNDUP({area}/{I['aMax']},0),{I['aMin']})")},0)"
 ho.put(pos["cW"], 4, "=" + shellcost(HO["aW"]), "calc", "usd")
 # per user cost column
-ho.heads(U0 - 1, 17, ["Installed cost, $", "Wall, °C"], height=30)
-ho.ws.column_dimensions["Q"].width = 13
-ho.ws.column_dimensions["R"].width = 10
+ho.heads(U0 - 1, 17, ["Installed cost, $", "Wall, °C", "Shells (app)", "Shell ID, in (app)", "Tubes per shell (app)", "Area installed, m²", "Installed ≥ required", "F_P", "Cost (app), $"], height=30)
+for c_, w_ in zip("QRSTUVWXY", [13, 10, 8, 9, 9, 10, 9, 8, 12]):
+    ho.ws.column_dimensions[c_].width = w_
 for i in range(len(COLD)):
     rr = U0 + i
-    ho.put(rr, 17, "=" + shellcost(f"N{rr}"), "calc", "usd")
+    lu = lambda j: f"SUMIFS({ATcol('loopUsers', j)},{ATcol('loopUsers', 1)},B{rr})"
+    ho.put(rr, 19, f'=IF(F{rr}>0,{lu(12)},0)', "link", "int")
+    ho.put(rr, 20, f'=IF(F{rr}>0,{lu(13)},"")', "link", "n2")
+    ho.put(rr, 21, f'=IF(F{rr}>0,{lu(14)},"")', "link", "int")
+    ho.put(rr, 22, f'=IF(F{rr}>0,S{rr}*U{rr}*PI()*{I["tubeOd"]}*{I["tubeL"]},0)', "calc", "n1")
+    ho.put(rr, 23, f'=IF(F{rr}>0,IF(V{rr}>=N{rr}-0.05,1,0),1)', "calc", "flag")
+    pc = f"INDEX({SC['p']},MATCH(B{rr},{SC['id']},0))"
+    hp_, lp_ = f"MAX({I['p_OIL']},{pc})/100", f"MIN({I['p_OIL']},{pc})/100"
+    ho.put(rr, 24, f'=IF(F{rr}>0,IF({lp_}>{I["fpLim"]},10^({I["fpH1"]}+{I["fpH2"]}*LOG10({hp_})+{I["fpH3"]}*LOG10({hp_})^2),IF({hp_}>{I["fpLim"]},10^({I["fpT1"]}+{I["fpT2"]}*LOG10({hp_})+{I["fpT3"]}*LOG10({hp_})^2),1)),"")', "calc", "n4")
+    aps = f"MIN({I['aMax']},MAX({I['aMin']},V{rr}/S{rr}))"
+    ho.put(rr, 17, f'=IF(S{rr}>0,S{rr}*10^({I["k1"]}+{I["k2"]}*LOG10({aps})+{I["k3"]}*LOG10({aps})^2)*({I["bmB1"]}+{I["bmB2"]}*X{rr})*{I["cepciNow"]}/{I["cepciBase"]}*{I["fx"]},0)', "calc", "usd")
     ho.put(rr, 18, f'=IF(F{rr}>0,E{rr}+P{rr}/G{rr},"")', "calc", "n1")
+    ho.put(rr, 25, f'=IF(F{rr}>0,{lu(16)},0)', "link", "usd")
 ho.put(U1 + 1, 17, f"=SUM(Q{U0}:Q{U1})", "calc", "usd", bold=True)
 ho.put(pos["cU"], 4, f"=Q{U1 + 1}", "calc", "usd")
 pw = f"MIN(300,MAX(1,{HO['pumpKw']}))"
@@ -860,7 +938,8 @@ chk = [("WHRU cold-end approach at least ΔTmin + 20 °C", f"=MIN({HO['dW1']},{H
        ("Oil at least ΔTmin above every loop exchanger, °C", f'=IF(COUNTIF(F{U0}:F{U1},">0")=0,"",MIN(MIN(K{U0}:K{U1}),MIN(L{U0}:L{U1})))', f"={HO['dTmin']}", ">=", 0.5),
        ("Amine reboiler (C2) peak heat flux, kW/m²", f'=IF(F{U0 + 1}>0,P{U0 + 1},0)', f"={I['fluxMax']}", "<=", 0.05),
        ("TEG reboiler (C4) peak heat flux, kW/m²", f'=IF(F{U0 + 3}>0,P{U0 + 3},0)', f"={I['fluxMax']}", "<=", 0.05),
-       ("Amine-side wall temperature, C1 and C2, °C", f'=MAX(IF(F{U0}>0,R{U0},0),IF(F{U0 + 1}>0,R{U0 + 1},0))', f"={I['skinMax']}", "<=", 0.05)]
+       ("Amine-side wall temperature, C1 and C2, °C", f'=MAX(IF(F{U0}>0,R{U0},0),IF(F{U0 + 1}>0,R{U0 + 1},0))', f"={I['skinMax']}", "<=", 0.05),
+       ("Loop exchangers: standard shells cover the required area (1 = yes)", f"=MIN(W{U0}:W{U1})", "=1", ">=", 0)]
 for i, (lab, v, lim, op, tol) in enumerate(chk):
     rr = C0 + 1 + i
     ho.put(rr, 2, lab, "label")
@@ -1025,13 +1104,14 @@ def cf_sheet(opt):
     else:
         qh = "=" + R("S4.qh")
         qc = "=" + R("S4.qc")
+    c5adj = f"-(1-{A('inletPct')}/100)*{NET[opt]['c5rec']}" if opt in ("S1", "S2") else ""
     drv = [("cap", "Capital, live case", "$", "=" + CAPEX[opt], "usd"),
            ("qhBase", "Fired heat today", "kW", "=" + R("base.qh"), "n0"),
            ("qh", "Fired heat with the option", "kW", qh, "n0"),
-           ("dqh", "Fired heat saved", "kW", "=D7-D8", "n0"),
+           ("dqh", "Fired heat saved, inlet heater counted in the heating season only", "kW", "=D7-D8" + c5adj, "n0"),
            ("qcBase", "Air cooling today", "kW", "=" + R("base.qc"), "n0"),
            ("qc", "Air cooling with the option", "kW", qc, "n0"),
-           ("dqc", "Air cooling saved", "kW", "=D10-D11", "n0"),
+           ("dqc", "Air cooling saved, same basis", "kW", "=D10-D11" + c5adj, "n0"),
            ("pump", "Added pump power", "kW", f"=Sw_Pump*'HotOil'!{HO['pumpKw']}" if opt == "S2" else "=0", "n1"),
            ("tax", "Tax rate applied", "", f"={I['tax']}*Sw_Tax", "pct")]
     R_ = {}
@@ -1841,6 +1921,10 @@ chk("S1 network heat balance on the cold side, kW", "=" + NET["S1"]["balance"], 
 chk("S2 network heat balance on the cold side, kW", "=" + NET["S2"]["balance"], "=0", 0.5, recon=False)
 chk("Exchanger U from film coefficients matches the app (S1 and S2)", f"=MAX({NET['S1']['udiff']},{NET['S2']['udiff']})", "=0", 1e-6, fmt="n5", recon=False)
 chk("Exchanger status matches the app (rows that differ)", f"={NET['S1']['status']}+{NET['S2']['status']}", "=0", 0, fmt="int", recon=True)
+chk("Every exchanger meets its approach at both ends, boiling taken as isothermal (rows below)", f"={NET['S1']['approach']}+{NET['S2']['approach']}", "=0", 0, fmt="int", recon=False)
+chk("Every multi-pass exchanger has F of at least 0.8 (rows below)", f"={NET['S1']['fmin']}+{NET['S2']['fmin']}", "=0", 0, fmt="int", recon=False)
+chk("Standard shells cover the required area (rows short)", f"={NET['S1']['short']}+{NET['S2']['short']}", "=0", 0, fmt="int", recon=False)
+chk("Exchanger cost by unit matches the app (rows that differ)", f"={NET['S1']['cost']}+{NET['S2']['cost']}", "=0", 0, fmt="int", recon=True)
 chk("S1 exchanger capital, $", f"={NET['S1']['capital']}*" + A("capexFactor"), "=" + R("S1.capexHx"), 1, fmt="usd", recon=True)
 chk("S2 exchanger capital (excl. loop), $", f"={NET['S2']['capital']}*" + A("capexFactor"), "=" + R("S2.capexHx"), 1, fmt="usd", recon=True)
 chk("S2 hot-oil loop capital, $", f"='HotOil'!{HO['capital']}*" + A("capexFactor"), "=" + R("S2.capexLoop"), 1, fmt="usd", recon=True)

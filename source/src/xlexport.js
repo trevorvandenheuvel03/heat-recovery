@@ -22,7 +22,7 @@
 
     kv("case", "Case inputs (Inputs panel in the app)", [
       ["capacity", "Plant size", inp.capacity, "MMscf/d"], ["acidGasPct", "Acid gas, H2S + CO2", inp.acidGasPct, "%"], ["utilPct", "Utilisation", inp.utilPct, "%"],
-      ["inletHeater", "Winter inlet heater (1 = on)", inp.inletHeater ? 1 : 0, "switch"], ["dTmin", "ΔTmin", inp.dTmin, "°C"], ["gasPrice", "Gas price, AECO", inp.gasPrice, "$/GJ"],
+      ["inletHeater", "Winter inlet heater (1 = on)", inp.inletHeater ? 1 : 0, "switch"], ["inletPct", "Heating season, share of operating hours", Number.isFinite(Number(inp.inletPct)) ? Number(inp.inletPct) : 58, "%"], ["dTmin", "ΔTmin", inp.dTmin, "°C"], ["gasPrice", "Gas price, AECO", inp.gasPrice, "$/GJ"],
       ["carbonPct", "Carbon value, share of TIER", inp.carbonPct, "%"], ["discountPct", "Discount rate", inp.discountPct, "%"], ["s4CutPct", "S4 steam-ratio cut", inp.s4CutPct, "%"],
       ["stackT", "Exhaust stack limit", m.basis.stackT, "°C"], ["capexFactor", "Capital estimate factor", inp.capexFactor, "x"], ["life", "Project life", m.utilization.length, "yr"],
       ["fouling", "Fouling allowance (1 = on)", inp.fouling === false ? 0 : 1, "switch"], ["oilSupply", "Hot-oil supply temperature", inp.oilSupply, "°C"], ["units", "Volume units (0 = Mscf, 1 = BOE)", inp.units === "boe" ? 1 : 0, "switch"],
@@ -36,11 +36,16 @@
     kv("derived", "Derived plant quantities (app)", [["gasKmolH", "Gas molar flow", d.gasKmolH, "kmol/h"], ["cpGas", "Gas CP", d.cpGas, "kW/K"], ["acidKmolH", "Acid gas", d.acidKmolH, "kmol/h"],
       ["amineM3H", "Amine circulation", d.amineM3H, "m³/h"], ["cpAmine", "Amine CP", d.cpAmine, "kW/K"], ["reboilerKw", "Amine reboiler duty", d.reboilerKw, "kW"], ["condenserKw", "Regenerator condenser", d.condenserKw, "kW"],
       ["tegKgS", "TEG circulation", d.tegKgS, "kg/s"], ["tegReboilerKw", "TEG reboiler duty", d.tegReboilerKw, "kW"], ["compKw", "Compression power", d.compKw, "kW"], ["exhaustKgS", "Turbine exhaust", d.exhaustKgS, "kg/s"]]);
-    tab("base", "Existing exchangers (option A)", ["Hot", "Cold", "Duty, kW", "Area, m²"], m.base.matches.filter(x => x.q > 0).map(x => [x.hot, x.cold, x.q, x.area]), SIZES.base);
+    const baseInst = (h, c) => { const o = m.S1.n.baseDesign || m.S2.n.baseDesign || {}; return Number.isFinite(o[`${h}|${c}`]) ? o[`${h}|${c}`] : ""; };
+    tab("base", "Existing exchangers (option A)", ["Hot", "Cold", "Duty, kW", "Area, m²", "Installed area, standard shells, m²"], m.base.matches.filter(x => x.q > 0).map(x => [x.hot, x.cold, x.q, x.area, baseInst(x.hot, x.cold)]), SIZES.base);
     ["S1", "S2"].forEach(id => {
       const o = m[id], served = new Set(o.loop ? o.loop.users.flatMap(r => r.ids) : []);
-      tab("net" + id, `Network ${id} as synthesised by the app`, ["ID", "Type", "Hot", "Cold", "Duty, kW", "Hot in, °C", "Hot out, °C", "Cold in, °C", "Cold out, °C", "Area, clean, m²", "U clean, kW/m²K", "Status", "Hot-oil loop (1/0)", "Area, design, m²", "New area, m²"],
-        o.n.exchangers.map(x => [x.id, x.type, x.hot, x.cold, x.duty, num(x.hotIn), num(x.hotOut), num(x.coldIn), num(x.coldOut), x.area, x.u, o.status[x.id] || "", served.has(x.id) ? 1 : 0, num(x.areaDesign), num(x.areaNew)]), SIZES.net);
+      tab("net" + id, `Network ${id} as synthesised and designed by the app`, ["ID", "Type", "Hot", "Cold", "Duty, kW", "Hot in, °C", "Hot out, °C", "Cold in, °C", "Cold out, °C", "Area, clean, m²", "U clean, kW/m²K", "Status", "Hot-oil loop (1/0)", "Area, design, m²", "New area, m²",
+        "Boiling (1/0)", "Shells in series", "Shells", "Shell ID, in", "Tubes per shell", "F", "Area required, m²", "Area installed, m²", "Shells, new or added", "Cost before factors, $", "Smallest approach, °C"],
+        o.n.exchangers.map(x => { const d = x.type === "recovery" && !served.has(x.id) ? x.design : null;
+          return [x.id, x.type, x.hot, x.cold, x.duty, num(x.hotIn), num(x.hotOut), num(x.coldIn), num(x.coldOut), x.area, x.u, o.status[x.id] || "", served.has(x.id) ? 1 : 0, num(x.areaDesign), num(x.areaNew),
+            x.type === "recovery" ? (x.boiling ? 1 : 0) : "", d ? d.nSeries : "", d ? d.shells : "", d ? d.shellIn : "", d ? d.tubes : "", d ? d.F : "", d ? d.aReq : "", d ? d.aInst : "",
+            d ? (x.shellsNew || 0) : "", d ? (x.costNew || 0) : "", x.type === "recovery" ? num(x.minApproach) : ""]; }), SIZES.net);
     });
     const R = [];
     ["A", "S4", "S1", "S2"].forEach(id => {
@@ -81,8 +86,9 @@
     kv("results", "App results used for the reconciliation checks", R);
     tab("exergy", "Exergy by unit, every option (app)", ["Option", "Place", "Unit", "Kind", "Heat or power, kW", "Hot in, °C", "Hot out, °C", "Cold in, °C", "Cold out, °C", "CP, kW/K", "Exergy lost, kW"],
       XS.flatMap(x => x.rows.map(r => [x.id, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9]])), SIZES.exergy);
-    tab("loopUsers", "Hot-oil loop exchangers (app)", ["ID", "Cold stream", "Duty, kW", "Cold in, °C", "Cold out, °C", "U clean, kW/m²K", "U design, kW/m²K", "LMTD, °C", "Area, design, m²", "Area, clean, m²", "Peak flux, kW/m²", "Wall, °C"],
-      L ? L.users.map(r => [r.id, r.cold, r.duty, r.coldIn, r.coldOut, r.u, r.uf, r.lm, r.area, r.areaClean, r.flux, r.wall]) : [], SIZES.loopUsers);
+    tab("loopUsers", "Hot-oil loop exchangers (app)", ["ID", "Cold stream", "Duty, kW", "Cold in, °C", "Cold out, °C", "U clean, kW/m²K", "U design, kW/m²K", "LMTD, °C", "Area, design, m²", "Area, clean, m²", "Peak flux, kW/m²", "Wall, °C", "Shells", "Shell ID, in", "Tubes per shell", "Area installed, m²", "Cost before factors, $"],
+      L ? L.users.map((r, i) => [r.id, r.cold, r.duty, r.coldIn, r.coldOut, r.u, r.uf, r.lm, r.area, r.areaClean, r.flux, r.wall,
+        r.design ? r.design.shells : "", r.design ? r.design.shellIn : "", r.design ? r.design.tubes : "", r.design ? r.design.aInst : "", L.costs.users[i]]) : [], SIZES.loopUsers);
     if (A) {
       ["S1", "S2"].forEach(id => {
         const r = A.range[id];
@@ -115,7 +121,7 @@
   function mcSpec(m) { const u = m.inp.utilPct / 100; return [["gas", 0.6, 1, 1.6], ["carbon", 0.2, 0.8, 1], ["capex", 0.7, 1, 1.5], ["util", Math.max(0.4, u - 0.15), u, Math.min(1, u + 0.05)]]; }
   function mcRuns(m, id, E, n = SIZES.mc) {
     const o = m[id]; if (!o || id === "A") return { none: true };
-    const r = rng(482), spec = mcSpec(m), life = m.utilization.length, base = { deltaQh: m.base.qh - o.qh, deltaQc: m.base.qc - o.qc, econ: m.econIn, extraPowerKw: o.pumpKw || 0 };
+    const r = rng(482), spec = mcSpec(m), life = m.utilization.length, base = { deltaQh: o.dQh ?? m.base.qh - o.qh, deltaQc: o.dQc ?? m.base.qc - o.qc, econ: m.econIn, extraPowerKw: o.pumpKw || 0 };
     const runs = [];
     for (let i = 0; i < n; i++) {
       const v = {}; spec.forEach(([k, lo, ml, hi]) => { v[k] = tri(r, lo, ml, hi); });
