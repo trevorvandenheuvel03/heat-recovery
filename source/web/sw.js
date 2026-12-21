@@ -1,5 +1,5 @@
 /* Heat Recovery offline cache. The app is one page, so the whole app works without a connection once installed. */
-const CACHE = "heat-recovery-1.9.2-d07d6328d1";
+const CACHE = "heat-recovery-1.10.1-2ea4bba546";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener("activate", e => {

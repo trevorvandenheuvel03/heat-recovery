@@ -240,8 +240,8 @@
     st.labelBox.appendChild(el);
     // priority when labels collide: network tags first (bigger duty first), then plant equipment, then small items
     const m = /^(E|F|AC|X)-\d/.exec(text), duty = parseFloat((/([\d.]+) MW/.exec(text) || [0, 0])[1]) || 0;
-    const pri = m ? 20 + duty : cls === "end" ? 4 : /^(P|TK)-/.test(text) ? 2 : 8;
-    st.labels.push({ el, p: anchor.clone(), data, pri, w: 0, h: 0 });
+    const pri = /\b(op|why)\b/.test(cls || "") ? 60 : m ? 20 + duty : cls === "end" ? 4 : /^(P|TK)-/.test(text) ? 2 : 8;
+    st.labels.push({ el, p: anchor.clone(), data, pri, w: 0, h: 0, mw: / MW\b/.test(text) && !/\b(op|why)\b/.test(cls || "") });
   }
 
   /* ---------- model build ---------- */
@@ -347,9 +347,10 @@
     // --- north side: inlet, compression, contactors
     place(drum(1.3, 10, COL.vessel), -58, -13, info("Inlet separator", "Knocks out liquids before the gas is heated and compressed.", [], { key: "sep" }), "Inlet separator");
     P.sep = V(-53, 2, -13);
-    if (D.heater) { place(firedHeater(1.8, 6, D.fired.C5 || 0), -47, -15, info("Inlet gas heater", "Warms raw gas in winter for hydrate control (stream C5).", [["Fired duty", (D.fired.C5 || 0) / 1000 > 0 ? MW(D.fired.C5) + " MW" : "none"]]), "Inlet gas heater"); P.inh = V(-47, 3, -13); }
+    if (D.heater) { place(firedHeater(1.8, 6, D.fired.C5 || 0), -47, -15, info("Inlet gas heater", "Warms raw gas in winter for hydrate control (stream C5).", [["Fired duty", (D.fired.C5 || 0) / 1000 > 0 ? MW(D.fired.C5) + " MW" : "none"]], { key: "inh" }), "Inlet gas heater"); P.inh = V(-47, 3, -13); }
     place(compressorPackage(12, { noStack: D.s2 }), -36, -16, info("Inlet compressor", "Gas-turbine driven. Hot discharge gas is stream H1.", [["Duty to cool", MW(D.duty.H1 || 0) + " MW"]], { key: "k1" }), "Inlet compressor");
     place(compressorPackage(12, { noStack: D.s2 }), -18, -16, info("Sales compressor", "Gas-turbine driven. Hot discharge gas is stream H2.", [["Duty to cool", MW(D.duty.H2 || 0) + " MW"]], { key: "k2" }), "Sales compressor");
+    if (D.s2 && st.build) { const os = new T.Group(); [[-43, -16], [-25, -16]].forEach(([x, z]) => os.add(at(cyl(1, 10, COL.exhaust), x, 5, z))); root.add(os); st.oldStacks = os; } else st.oldStacks = null;
     P.k1in = V(-30, 2.5, -14); P.k1out = V(-30, 3, -13.5); P.k2in = V(-12, 2.5, -14); P.k2out = V(-12, 3, -13.5);
     place(column(1.25, 20, COL.vessel), -2, -12, info("Amine contactor", "Gas meets lean amine, which removes H₂S and CO₂.", [], { key: "amc" }), "Amine contactor");
     place(column(0.85, 13, COL.vessel), 12, -12, info("Glycol contactor", "Gas meets lean TEG, which removes water.", [], { key: "glc" }), "Glycol contactor");
@@ -465,18 +466,33 @@
     const coldPt = { C1: P.amrFeed, C2: P.reb, C3: P.glrFeed, C4: P.glr, C5: P.inh || P.k1in };
     const hotPt = { H1: P.k1out, H2: P.k2out, H3: P.amrBot, H4: P.amrTop, H5: P.glr, H6: V(-27, 3, -27) };
     const used = {};
+    let loopBuilt = false;
     D.units.filter(u => u.type === "recovery").forEach(u => {
       const isNew = /New|enlarged/i.test(u.status || ""), col = isNew ? NEWC : COL.vessel;
       const data = info(u.id, `Heat recovery exchanger: ${u.hs} → ${u.cs}.`, [["Duty", MW(u.duty) + " MW"], ["Hot side", isFinite(u.hi) && isFinite(u.ho) ? `${Math.round(u.hi)} → ${Math.round(u.ho)} °C` : "–"], ["Cold side", isFinite(u.ci) && isFinite(u.co) ? `${Math.round(u.ci)} → ${Math.round(u.co)} °C` : "–"], ["Area", u.area > 0 ? Math.round(u.area) + " m²" : "–"], ["Status", u.status || "–"]], { tag: u.id });
-      if (u.hot === "H6") {     // exhaust heat reaches its user through the hot-oil loop
-        const tgt = coldPt[u.cold] || P.reb, pumpAt = V(-21, 0, 24);
-        place(pump(NEWC), pumpAt.x, pumpAt.z, info("P-01 hot-oil pump", "Circulates oil around the loop.", [["Power", (D.loop && D.loop.pumpKw ? Math.round(D.loop.pumpKw) : "–") + " kW"]], { key: "pump" }), "P-01", hl ? "new" : "");
-        place(drum(0.8, 4, NEWC, { elev: 5 }), -28, 26, info("TK-01 expansion tank", "Takes up oil expansion and sets the loop pressure."), "TK-01", hl ? "new" : "");
-        const sup = D.loop ? D.loop.supply : 165, ret = D.loop ? D.loop.ret : 135;
-        add([V(-27, 6, -27), V(-27, 6, -22), V(-27, RACK.lv[1] + 0.7, -22), V(-27, RACK.lv[1] + 0.7, 26), V(-15, RACK.lv[1] + 0.7, 26), V(-15, 3, 26), V(-15, 3, 17.6)], COL.oil, 0.22, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil supply, WHRU to amine reboiler", t0: sup, t1: sup, isNew: true, mw: u.duty, loop: "sup" } });
-        add([V(-12, 1.2, 18.6), V(-12, 0.7, 24), V(pumpAt.x + 0.6, 0.7, 24)], COL.oil, 0.2, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil return, reboiler to pump", t0: ret, t1: ret, isNew: true, mw: u.duty, loop: "ret" } });
-        add([V(pumpAt.x - 1, 0.7, 24), V(-31, 0.7, 24), V(-31, RACK.lv[0] + 0.6, 24), V(-31, RACK.lv[0] + 0.6, -24), V(-31, 3, -27), V(-30, 3, -27)], COL.oil, 0.2, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil return, pump to WHRU", t0: ret, t1: ret, isNew: true, mw: u.duty, loop: "ret" } });
-        addLabel(st, `${u.id} → ${D.names[u.cold] || u.cold}`, V(-15, RACK.lv[1] + 2.6, 22), hl ? "new" : "", data);
+      if (u.hot === "H6") {
+        const inLoop = !(D.loopIds && D.loopIds.length) || D.loopIds.includes(u.id), tgt = coldPt[u.cold] || P.reb;
+        if (inLoop) {     // exhaust heat reaches this user through the hot-oil loop; pump, tank and main lines are shared
+          data.key = "loop:" + u.id;
+          const sup = D.loop ? D.loop.supply : 165, ret = D.loop ? D.loop.ret : 135, pumpAt = V(-21, 0, 24);
+          if (!loopBuilt) {
+            loopBuilt = true;
+            place(pump(NEWC), pumpAt.x, pumpAt.z, info("P-01 hot-oil pump", "Circulates oil around the loop.", [["Power", (D.loop && D.loop.pumpKw ? Math.round(D.loop.pumpKw) : "–") + " kW"]], { key: "pump" }), "P-01", hl ? "new" : "");
+            place(drum(0.8, 4, NEWC, { elev: 5 }), -28, 26, info("TK-01 expansion tank", "Takes up oil expansion and sets the loop pressure.", [], { key: "tank" }), "TK-01", hl ? "new" : "");
+            const lq = D.loop && D.loop.q ? D.loop.q : u.duty;
+            add([V(-27, 6, -27), V(-27, 6, -22), V(-27, RACK.lv[1] + 0.7, -22), V(-27, RACK.lv[1] + 0.7, 26), V(-15, RACK.lv[1] + 0.7, 26), V(-15, 3, 26), V(-15, 3, 17.6)], COL.oil, 0.22, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil supply, WHRU to the users", t0: sup, t1: sup, isNew: true, mw: lq, loop: "sup" } });
+            add([V(-12, 1.2, 18.6), V(-12, 0.7, 24), V(pumpAt.x + 0.6, 0.7, 24)], COL.oil, 0.2, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil return to the pump", t0: ret, t1: ret, isNew: true, mw: lq, loop: "ret" } });
+            add([V(pumpAt.x - 1, 0.7, 24), V(-31, 0.7, 24), V(-31, RACK.lv[0] + 0.6, 24), V(-31, RACK.lv[0] + 0.6, -24), V(-31, 3, -27), V(-30, 3, -27)], COL.oil, 0.2, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil return, pump to WHRU", t0: ret, t1: ret, isNew: true, mw: lq, loop: "ret" } });
+          }
+          if (u.cold !== "C2" && tgt) add(direct(V(-15, RACK.lv[1] + 0.7, 26), V(tgt.x, tgt.y + 0.6, tgt.z), RACK.lv[1] + 0.7), COL.oil, 0.15, { flow: true, meta: { svc: "Hot oil", name: `Hot-oil branch to ${D.names[u.cold] || u.cold}`, t0: sup, t1: sup, isNew: true, mw: u.duty, loop: "sup", unit: u.id } });
+          const at_ = u.cold === "C2" || !tgt ? V(-15, RACK.lv[1] + 2.6, 22) : V(tgt.x, RACK.lv[1] + 2.6, tgt.z);
+          addLabel(st, `${u.id} → ${D.names[u.cold] || u.cold}`, at_, hl ? "new" : "", data);
+        } else {          // a coil in the exhaust duct that heats its process stream directly
+          data.key = "ex:" + u.id; data.what = `Direct exhaust coil: turbine exhaust heats ${u.cs} without the oil loop.`;
+          const cx = -20.5, cz = -31, coil = new T.Group(); coil.add(at(box(3.2, 6, 3.6, NEWC), 0, 3, 0)); coil.add(at(cyl(0.5, 5, COL.vesselDark), 0, 8.5, 0)); coil.userData.top = 11;
+          place(coil, cx, cz, data, `${u.id} · ${MW(u.duty)} MW`, isNew && hl ? "new" : "");
+          if (tgt) add(viaRack(V(cx, 6.2, cz + 1.8), V(tgt.x, tgt.y + 0.6, tgt.z), 1 + (lane++ % 5)), COL.rec, 0.15, { flow: true, glow: true, meta: { svc: "Recovery tie-in", name: `${u.id} to ${u.cs}`, t0: u.hi, t1: u.hi, isNew, mw: u.duty, unit: u.id } });
+        }
         return;
       }
       const k = u.cold, n = used[k] = (used[k] || 0) + 1, base = spot[k] || V(0, 0, 8), x = base.x + (n - 1) * 4.2 * (k === "C5" ? 1 : -1), z = base.z;
@@ -506,7 +522,9 @@
     });
     flowDots(st, root);
     if (st.opts.why && st.whyRef) whyOverlay(st, D, root);
+    if (st.opts.op && D.ops) opOverlay(st, D, root);
     st.scene.add(root);
+    if (st.build) buildApply(st, st.build.k, false);
   }
 
 
@@ -559,10 +577,98 @@
   }
   function whyToggle(st, on) {
     if (on && !(st.data && st.data.why) && !st.whyRef) { st.say(st.data && st.data.mode === "design" ? "Why S2 compares an option with today. Switch the 3D view to Selected option." : "Pick S1, S2 or S4 at the top to compare it with today."); return; }
-    if (on) { st.whyRef = st.data.why ? st.data : st.whyRef; st.whyWhich = "opt"; st.opts.why = true; }
+    if (on) { if (st.tour && st.tour.kind === "build") tourEnd(st); if (st.trip && st.trip.on) tripStop(st); if (st.opts.op) opToggle(st, false); st.whyRef = st.data.why ? st.data : st.whyRef; st.whyWhich = "opt"; st.opts.why = true; }
     else { st.opts.why = false; if (st.whyRef) st.data = st.whyRef; st.whyWhich = "opt"; }
     mark(st, "[data-p3why]", !!st.opts.why); st.keepView = true; rebuild(st); st.keepView = false; whyPanel(st); if (on && !st.tour) view(st, (st.host.clientWidth || 0) > 640 ? "why" : "iso", 900);
   }
+
+  /* ---------- operating range: the off-design rating shown on the model ---------- */
+  const OPORDER = []; ["winter", "summer"].forEach(se => [1, 0.75, 0.5].forEach(f => [false, true].forEach(c => OPORDER.push({ f, season: se, clean: c }))));
+  function opCase(st) { const O = st.data && st.data.ops; if (!O) return null; const s = st.op; return O.cases[`${s.f}|${s.season}|${s.clean ? 1 : 0}`] || null; }
+  function opOverlay(st, D, root) {
+    const c = opCase(st); if (!c) return;
+    const top = key => { const d = st.eq[key]; if (!d || !d.obj || !d.obj.visible) return null; const b = new T.Box3().setFromObject(d.obj); return V((b.min.x + b.max.x) / 2, b.max.y + 2.6, (b.min.z + b.max.z) / 2); };
+    const tag = (text, p, bad, d) => { if (p) addLabel(st, text, p, "op" + (bad ? " bad" : ""), Object.assign({ name: text, what: "Off-design rating for the case set in the Operating range panel.", rows: [] }, d || {})); };
+    const pc = v => Math.round(v * 100) + " %", MWs = v => (v / 1000).toFixed(2);
+    const loopKey = id => { const lu = (D.units || []).find(x => x.id === id); return lu ? ({ C1: "amr", C2: "reb", C3: "glr", C4: "glr", C5: "inh" })[lu.cold] || "reb" : "reb"; };
+    Object.keys(c.units).forEach(id => { const u = c.units[id], p = top("ex:" + id) || (u.loopUser ? top(loopKey(id)) : null);
+      st.labels.forEach(l => { if (l.data && l.data.key === "ex:" + id) l.data.opHide = true; });
+      if (u.idle) (st.pipes || []).forEach(q => { if ((q.userData.meta || {}).unit === id) q.userData.idle = true; });
+      const rows = [["This case", MWs(u.req) + " MW"], ["Capability", MWs(u.cap) + " MW"], ["Bypass", u.idle ? "–" : pc(u.bypass)]];
+      if (u.idle) tag(`${id} idle`, p, false, { name: `${id}: no duty in this case`, what: "Its process stream needs no heat in this case (the inlet heater is off in summer), so the exchanger and its tie-in carry nothing.", rows });
+      else if (u.short > 1) tag(`${id} ${MWs(u.req)} MW · short ${MWs(u.short)}`, p, true, { name: `${id}: short of duty`, what: "The exchanger cannot carry the duty in this case; the fired heater makes up the rest.", rows });
+      else tag(`${id} ${MWs(u.req)} MW${u.bypass >= 0.03 ? ` · bypass ${pc(u.bypass)}` : ""}`, p, false, { name: `${id} in this case`, what: u.bypass >= 0.03 ? "The exchanger has more area than this case needs, so its bypass valve opens to hold the outlet temperature." : "The exchanger carries this case's duty with its bypass closed.", rows }); });
+    if (c.loop) tag(c.loop.divert >= 0.02 ? `Diverter ${pc(c.loop.divert)} around the coil` : "All exhaust through the coil", top("whru"), c.loop.short > 1,
+      { name: "WHRU diverter damper", what: "Sends exhaust around the coil so the oil leaves at its set point.", rows: [["Diverted", pc(c.loop.divert)], ["Stack", Math.round(c.loop.stack) + " °C"], ["Oil return", Math.round(c.loop.ret) + " °C"]] });
+    tag(`Plant fired heat ${MWs(c.fired)} MW`, top("hoh"), c.short > 1, { name: "Fired heat in this case", what: "All fired heaters together, including any make-up for exchangers that fall short.", rows: [["Fired", MWs(c.fired) + " MW"]] });
+    if (D.heater && st.op.season === "summer") tag("Off in summer", top("inh"), false, { name: "Inlet gas heater", what: "No hydrate risk in summer, so the heater and its recovery duty are idle." });
+  }
+  function opPanel(st) {
+    const el = st.opEl, O = st.data && st.data.ops; if (!O || !st.opts.op) { el.hidden = true; return; }
+    const c = opCase(st), s = st.op; el.hidden = false;
+    const seg = (k, opts) => `<div class="sw sw3" role="group" aria-label="${k}">${opts.map(([v, t]) => `<button type="button" data-o="${k}" data-v="${v}" class="${String(s[k]) === String(v) ? "on" : ""}">${t}</button>`).join("")}</div>`;
+    el.innerHTML = `<button type="button" class="p3-x" aria-label="Close">×</button><b class="t">Operating range: ${esc(O.title)}</b>
+      <div class="opg"><span>Throughput</span>${seg("f", [[1, "100 %"], [0.75, "75 %"], [0.5, "50 %"]])}</div>
+      <div class="opg"><span>Season</span>${seg("season", [["winter", "Winter"], ["summer", "Summer"]])}</div>
+      <div class="opg"><span>Exchangers</span>${seg("clean", [[false, "Fouled"], [true, "Clean"]])}</div>
+      ${c ? `<ul>${c.lines.map(l => `<li class="${l[0] ? "" : "no"}"><i>${l[0] ? "✓" : "!"}</i><span>${esc(l[1])}${l[2] ? `<small>${esc(l[2])}</small>` : ""}</span></li>`).join("")}</ul>` : ""}
+      <div class="opb"><button type="button" class="btn" data-o="play">${st.opPlay ? "Stop" : "Play all 12 cases"}</button><span>${st.opPlay ? `Case ${Math.max(1, st.opPlay.i)} of 12` : ""}</span></div>
+      <p>${esc(O.note)}</p>`;
+    el.querySelector(".p3-x").onclick = () => opToggle(st, false);
+    el.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { const k = b.dataset.o;
+      if (k === "play") { if (st.opPlay) st.opPlay = null; else { st.opPlay = { i: 0, next: 0 }; } opPanel(st); return; }
+      st.opPlay = null; st.op[k] = k === "f" ? Number(b.dataset.v) : k === "clean" ? b.dataset.v === "true" : b.dataset.v; opApply(st); });
+  }
+  function opApply(st) { st.keepView = true; st.keepTour = true; rebuild(st); st.keepView = false; st.keepTour = false; opPanel(st); }
+  function opTick(st, now) {
+    const P_ = st.opPlay; if (!P_ || !st.opts.op) return;
+    if (now < P_.next) return;
+    if (P_.i >= OPORDER.length) { st.opPlay = null; opPanel(st); return; }   // stop on the last case shown
+    Object.assign(st.op, OPORDER[P_.i]); P_.i++; P_.next = now + 2600; opApply(st);
+  }
+  function opToggle(st, on) {
+    if (on && !(st.data && st.data.ops)) { st.say(st.data && st.data.mode === "design" ? "The operating range is rated for the options, not for a Designer drawing." : "The operating range is rated for S1 and S2, the options that add exchangers. Pick one at the top."); return; }
+    if (on) { if (st.tour) tourEnd(st); if (st.trip && st.trip.on) tripStop(st); if (st.opts.why) whyToggle(st, false); }
+    st.opts.op = on; st.opPlay = null; if (!on) Object.assign(st.op, { f: 1, season: "winter", clean: false });
+    mark(st, "[data-p3op]", on); opApply(st); if (on && !st.tour) view(st, (st.host.clientWidth || 0) > 640 ? "why" : "iso", 900);
+  }
+
+  /* ---------- build sequence: each new item appears with its installed cost ---------- */
+  function buildStops(st) {
+    const B = st.data.build, out = [];
+    out.push({ bstep: 0, view: "iso", title: `Building ${B.id}: the existing plant`, text: B.start });
+    B.items.forEach((it, i) => out.push({ bstep: i + 1, d: st.eq[it.focus] || null, view: "iso", title: it.title, text: it.text }));
+    out.push({ bstep: B.items.length + 1, view: "iso", title: `${B.id} built`, text: B.end });
+    return out;
+  }
+  function buildBar(st, s) {
+    const B = st.data.build, k = Math.min(s.bstep, B.items.length), spent = B.items.slice(0, k).reduce((a, it) => a + it.cost, 0), it = s.bstep >= 1 && s.bstep <= B.items.length ? B.items[s.bstep - 1] : null;
+    const M = v => "$" + (v / 1e6).toFixed(2) + "M";
+    return `<div class="p3-capbar" role="img" aria-label="Capital so far ${M(spent)} of ${M(B.total)}"><i style="width:${(spent / B.total * 100).toFixed(1)}%"></i></div><div class="p3-capv"><span>${it ? `+${M(it.cost)}` : ""}</span><b>${M(spent)} of ${M(B.total)}</b></div>`;
+  }
+  function pipeIn(p, it) { const mt = p.userData.meta || {}; return (it.exhaust && mt.exhaust) || (it.loop && mt.loop) || (it.unit && mt.unit === it.unit); }
+  function grow(st, obj) { const t0 = performance.now(); obj.scale.setScalar(0.01); st.fx.push(now => { const f = Math.min(1, (now - t0) / 750), e = 1 - Math.pow(1 - f, 3); obj.scale.setScalar(Math.max(0.01, e * (1 + 0.08 * Math.sin(f * Math.PI)))); return f < 1; }); }
+  function pulse(st, obj) { const t0 = performance.now(), s0 = obj.scale.x || 1; st.fx.push(now => { const f = Math.min(1, (now - t0) / 1200); obj.scale.setScalar(s0 * (1 + 0.14 * Math.sin(f * Math.PI * 2) * (1 - f))); return f < 1; }); }
+  function layPipe(st, p) { const ms = p.userData.meshes || [], t0 = performance.now(); ms.forEach(m_ => { m_.visible = false; }); st.fx.push(now => { const f = Math.min(1, (now - t0) / 1100); ms.forEach(m_ => { m_.visible = (m_.userData.f || 0) <= f; }); return f < 1; }); }
+  function buildApply(st, k, anim) {
+    const B = st.data && st.data.build; if (!B || !st.root) return;
+    st.build.k = k; const hidden = new Set();
+    B.items.forEach((it, i) => { const step = i + 1, on = step <= k, fresh = anim && step === k;
+      (it.eq || []).forEach(key => { const d = st.eq[key]; if (!on) hidden.add(key); if (!d || !d.obj) return; d.obj.visible = on; if (fresh) grow(st, d.obj); });
+      (it.tags || []).forEach(key => { if (!on) hidden.add(key); });
+      if (fresh) (it.pulse || []).forEach(key => { const d = st.eq[key]; if (d && d.obj) pulse(st, d.obj); });
+      (st.pipes || []).forEach(p => { if (!pipeIn(p, it)) return; p.visible = on; if (fresh) layPipe(st, p); else (p.userData.meshes || []).forEach(m_ => { m_.visible = true; }); }); });
+    st.labels.forEach(l => { if (l.data && l.data.key != null) l.data.hidden = hidden.has(l.data.key); });
+    if (st.oldStacks) st.oldStacks.visible = k < 1;
+  }
+  function buildStart(st) {
+    const D = st.data;
+    if (!(D && D.build)) { st.say(D && D.mode === "design" ? "The build sequence is for the options. Switch the 3D view to Selected option." : D && D.id === "S4" ? "S4 changes the amine steam ratio; it adds no equipment to build." : "Pick S1 or S2 at the top to watch it being built."); return; }
+    if (st.tour) tourEnd(st); if (st.opts.why) whyToggle(st, false); if (st.opts.op) opToggle(st, false); tripStop(st);
+    st.build = { k: 0 }; st.keepView = true; rebuild(st); st.keepView = false;
+    st.tour = { stops: buildStops(st), i: 0, playing: true, rec: false, kind: "build" }; mark(st, "[data-p3build]", true); tourGo(st, 0);
+  }
+  function buildEnd(st) { if (!st.build) return; st.build = null; mark(st, "[data-p3build]", false); st.keepView = true; st.keepTour = true; rebuild(st); st.keepView = false; st.keepTour = false; }
 
   /* ---------- temperature view ---------- */
   const TSTOP = [[15, 0x2c5aa0], [70, 0x3fb0c9], [130, 0xf2d13a], [220, 0xf08a24], [480, 0xc8102e]];
@@ -673,14 +779,15 @@
     if (s.act) { st.keepTour = true; if (s.act === "off") { if (st.opts.why && st.tourWhy) whyToggle(st, false); st.tourWhy = false; } else { if (!st.opts.why) { whyToggle(st, true); st.tourWhy = true; } if (st.opts.why) whyShow(st, s.act); } st.keepTour = false; }
     select(st, null); st.selData = s.d || null; st.labels.forEach(l => l.el.classList.toggle("on", !!s.d && (l.data === s.d || !!(l.data && l.data.key && l.data.key === s.d.key))));
     if (s.d && s.d.cam) camTo(st, s.d.cam, 1600); else if (s.d) focusOn(st, s.d, 1400); else view(st, s.view || "iso", 1400);
+    if (s.bstep != null) buildApply(st, s.bstep, true);   // after the camera move, so focus uses the full-size item
     tr.next = performance.now() + Math.max(5200, Math.min(9000, 2600 + (s.text || "").length * 32));
     st.cap.hidden = false;
-    const chips = st.data.mode === "design" ? "" : `<div class="p3-ch">${CHAPTERS.map((c, i) => `<span${i === s.ch ? ' class="on"' : i < s.ch ? ' class="done"' : ""}>${c}</span>`).join("")}</div>`;
+    const chips = tr.kind === "build" ? buildBar(st, s) : st.data.mode === "design" ? "" : `<div class="p3-ch">${CHAPTERS.map((c, i) => `<span${i === s.ch ? ' class="on"' : i < s.ch ? ' class="done"' : ""}>${c}</span>`).join("")}</div>`;
     st.cap.innerHTML = `${chips}<div class="p3-cap-t">${esc(s.title)}</div><p>${esc(s.text)}</p><div class="p3-cap-b"><span>${tr.i + 1} / ${tr.stops.length}</span>${tr.rec ? `<span class="rec">Recording</span>` : `<button type="button" data-t="prev">Back</button><button type="button" data-t="pause">${tr.playing ? "Pause" : "Play"}</button><button type="button" data-t="next">Next</button><button type="button" data-t="end">End tour</button>`}</div>`;
     st.cap.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const k = b.dataset.t; if (k === "prev") tourGo(st, tr.i - 1); else if (k === "next") tourGo(st, tr.i + 1); else if (k === "end") tourEnd(st); else { tr.playing = !tr.playing; tr.next = performance.now() + 3000; b.textContent = tr.playing ? "Pause" : "Play"; } });
   }
-  function tourStart(st, rec) { tripStop(st); st.tour = { stops: tourStops(st), i: 0, playing: true, rec: !!rec }; mark(st, "[data-p3tour]", true); tourGo(st, 0); }
-  function tourEnd(st) { const tr = st.tour; st.tour = null; st.cap.hidden = true; select(st, null); mark(st, "[data-p3tour]", false); if (st.tourWhy) { st.tourWhy = false; whyToggle(st, false); } if (tr && tr.rec) recStop(st); }
+  function tourStart(st, rec) { if (st.build) buildEnd(st); tripStop(st); st.tour = { stops: tourStops(st), i: 0, playing: true, rec: !!rec }; mark(st, "[data-p3tour]", true); tourGo(st, 0); }
+  function tourEnd(st) { const tr = st.tour; st.tour = null; st.cap.hidden = true; select(st, null); mark(st, "[data-p3tour]", false); if (tr && tr.kind === "build") buildEnd(st); if (st.tourWhy) { st.tourWhy = false; whyToggle(st, false); } if (tr && tr.rec) recStop(st); }
   function mark(st, sel, on) { st.ui.querySelectorAll(sel).forEach(b => b.setAttribute("aria-pressed", String(on))); }
 
   /* ---------- image and video export ---------- */
@@ -764,7 +871,7 @@
   }
   function tripStart(st) {
     const T_ = st.data.trip; if (!T_) { st.say(st.data.mode === "design" ? "Trip playback runs on the S2 option. Switch the 3D view to the option to use it." : "Trip playback applies to S2, the option with the hot-oil loop."); return; }
-    if (st.tour) tourEnd(st);
+    if (st.tour) tourEnd(st); if (st.opts.op) opToggle(st, false); if (st.opts.why) whyToggle(st, false);
     st.trip = { on: true, mode: st.trip && st.trip.mode || "pilot", t: -20, playing: true, last: performance.now() };
     st.tripBar.hidden = false; mark(st, "[data-p3trip]", true); st.opts.tempWas = st.opts.temp; st.opts.temp = true; syncBtns(st); tripUI(st); view(st, "iso");
   }
@@ -813,7 +920,8 @@
     if (!data) { st.info.hidden = true; return; }
     if (data.obj) { st.selObj = data.obj; data.obj.traverse(o => { if (o.isMesh) { o.userData.orig = o.material; o.material = mat(COL.sel, { e: COL.sel, ei: 0.35 }); } }); }
     st.info.hidden = false;
-    st.info.innerHTML = `<button type="button" class="p3-x" aria-label="Close">×</button><b>${esc(data.name)}</b><p>${esc(data.what)}</p>${data.rows.length ? `<table>${data.rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>` : ""}`;
+    const midBuild = st.build && st.data.build && st.build.k <= st.data.build.n, designNote = st.opts.op && data.key && /^(ex:|loop:|reb$|hoh$|inh$)/.test(data.key);
+    st.info.innerHTML = `<button type="button" class="p3-x" aria-label="Close">×</button><b>${esc(data.name)}</b><p>${esc(data.what)}</p>${midBuild ? `<p class="q">Readings appear when the build is complete.</p>` : `${designNote ? `<p class="q">Design values. The blue tag shows the case set in Operating range.</p>` : ""}${data.rows.length ? `<table>${data.rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>` : ""}`}`;
     st.info.querySelector(".p3-x").onclick = () => select(st, null);
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
@@ -831,7 +939,7 @@
 
   /* ---------- lifecycle ---------- */
   function init(host, ui) {
-    const st = { host, ui, labels: [], pick: [], spin: [], flows: [], pipes: [], eq: {}, opts: { labels: true, flow: true, highlight: true, temp: false }, visible: true, say: () => {}, save: () => {} };
+    const st = { host, ui, labels: [], pick: [], spin: [], flows: [], pipes: [], eq: {}, opts: { labels: true, flow: true, highlight: true, temp: false, op: false }, op: { f: 1, season: "winter", clean: false }, fx: [], visible: true, say: () => {}, save: () => {} };
     const w = host.clientWidth || 800, h = host.clientHeight || 520, rich = w > 900 && !matchMedia("(pointer:coarse)").matches;
     const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, rich ? 2 : 1.5)); r.setSize(w, h);
@@ -847,9 +955,9 @@
     const labelBox = document.createElement("div"); labelBox.className = "p3-labels"; host.appendChild(labelBox);
     const infoEl = document.createElement("div"); infoEl.className = "p3-info"; infoEl.hidden = true; host.appendChild(infoEl);
     const mk = (cls) => { const d = document.createElement("div"); d.className = cls; d.hidden = true; host.appendChild(d); return d; };
-    const cap = mk("p3-cap"), legend = mk("p3-legend"), take = mk("p3-take"), tripBar = mk("p3-trip"), whyEl = mk("p3-why");
+    const cap = mk("p3-cap"), legend = mk("p3-legend"), take = mk("p3-take"), tripBar = mk("p3-trip"), whyEl = mk("p3-why"), opEl = mk("p3-why p3-op");
     legend.innerHTML = `<span>Line temperature</span><i></i><span><b>15</b><b>130</b><b>480 °C</b></span>`;
-    Object.assign(st, { renderer: r, scene, camera: cam, controls: ctl, labelBox, info: infoEl, cap, legend, take, tripBar, whyEl });
+    Object.assign(st, { renderer: r, scene, camera: cam, controls: ctl, labelBox, info: infoEl, cap, legend, take, tripBar, whyEl, opEl });
     ctl.addEventListener("start", () => { if (st.tour && !st.tour.rec) { st.tour.playing = false; const b = cap.querySelector('[data-t="pause"]'); if (b) b.textContent = "Play"; } });
     cam.position.set(...VIEWS.iso[0]); ctl.target.set(...VIEWS.iso[1]); cam.position.sub(ctl.target).multiplyScalar(fit(st)).add(ctl.target);
     // picking
@@ -858,7 +966,7 @@
     r.domElement.addEventListener("pointerup", e => {
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
       const b = r.domElement.getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1);
-      ray.setFromCamera(ndc, cam); const hit = ray.intersectObjects(st.pick, false)[0];
+      ray.setFromCamera(ndc, cam); const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; }; const hit = ray.intersectObjects(st.pick, false).find(h => shown(h.object));
       select(st, hit ? hit.object.userData.eq : null);
     });
     const ro = new ResizeObserver(() => resize(st)); ro.observe(host); st.ro = ro;
@@ -870,16 +978,16 @@
       ctl.update();
       const t = now / 1000;
       st.spin.forEach((f, i) => { f.rotation.y = t * 3.2 + i; });
-      tripTick(st, now); (st.ovAnim || []).forEach(f => f(t));
+      tripTick(st, now); (st.ovAnim || []).forEach(f => f(t)); if (st.fx.length) st.fx = st.fx.filter(f => f(now) !== false); opTick(st, now);
       if (st.tour && st.tour.playing && now > st.tour.next) tourGo(st, st.tour.i + 1);
       const dtf = st.lastT ? Math.min(0.1, t - st.lastT) : 0; st.lastT = t;
       st.flows.forEach(p => { const a = p.userData.anim; if (!a) return; const mt = p.userData.meta || {}, n = st.trip && st.trip.on ? st.trip.now : null;
         const sp = n && n.t > 0 ? (mt.exhaust ? 0 : mt.loop ? n.qLoop / Math.max(n.loopQ, 1) : mt.fired ? 1 + 2 * n.qBackup / Math.max(n.Qdem, 1) : 1) : 1;
-        a.ph = (a.ph || 0) + dtf * 5 * sp;
-        a.dots.forEach((d, i) => { d.visible = st.opts.flow && sp > 0.02; if (!d.visible) return; let s = ((a.ph + i * a.L / a.dots.length) % a.L); for (const [p0, p1, s0, l] of a.segs) { if (s <= s0 + l) { d.position.lerpVectors(p0, p1, (s - s0) / l); break; } } }); });
+        a.ph = (a.ph || 0) + dtf * 5 * sp * (st.opts.op && st.data && st.data.ops ? st.op.f : 1);
+        a.dots.forEach((d, i) => { d.visible = st.opts.flow && sp > 0.02 && p.visible && !(st.opts.op && p.userData.idle); if (!d.visible) return; let s = ((a.ph + i * a.L / a.dots.length) % a.L); for (const [p0, p1, s0, l] of a.segs) { if (s <= s0 + l) { d.position.lerpVectors(p0, p1, (s - s0) / l); break; } } }); });
       r.render(scene, cam);
       const W = r.domElement.clientWidth, H = r.domElement.clientHeight, placed = [];
-      st.labels.forEach(l => { tmp.copy(l.p).project(cam); l.on = st.opts.labels && tmp.z < 1 && Math.abs(tmp.x) < 1.02 && Math.abs(tmp.y) < 1.02; l.sx = (tmp.x + 1) / 2 * W; l.sy = (1 - tmp.y) / 2 * H; });
+      st.labels.forEach(l => { tmp.copy(l.p).project(cam); l.on = st.opts.labels && !(l.data && (l.data.hidden || l.data.opHide)) && !(l.mw && st.build && st.build.k <= (st.data.build ? st.data.build.n : 0)) && tmp.z < 1 && Math.abs(tmp.x) < 1.02 && Math.abs(tmp.y) < 1.02; l.sx = (tmp.x + 1) / 2 * W; l.sy = (1 - tmp.y) / 2 * H; });
       st.labels.slice().sort((a, b) => (b.data === st.selData) - (a.data === st.selData) || b.pri - a.pri).forEach(l => {
         if (l.on && !l.w) { l.el.style.display = ""; l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
         let ok = l.on;
@@ -896,6 +1004,16 @@
     const on = (sel, fn) => ui.querySelectorAll(sel).forEach(b => b.onclick = fn);
     on("[data-p3tour]", () => st.tour ? tourEnd(st) : tourStart(st, false));
     on("[data-p3why]", () => whyToggle(st, !st.opts.why));
+    on("[data-p3op]", () => opToggle(st, !st.opts.op));
+    on("[data-p3build]", () => st.tour && st.tour.kind === "build" ? tourEnd(st) : buildStart(st));
+    ui.querySelectorAll(".p3-more").forEach(m_ => {
+      const mn = m_.querySelector(".p3-menu"), place_ = () => { const b_ = m_.querySelector("summary").getBoundingClientRect(), w_ = mn.offsetWidth || 200, h_ = mn.offsetHeight || 220, vw = window.innerWidth, vh = window.innerHeight;
+        mn.style.left = Math.max(8, Math.min(vw - w_ - 8, b_.right - w_)) + "px"; mn.style.top = (b_.bottom + 4 + h_ > vh - 8 ? Math.max(8, b_.top - h_ - 4) : b_.bottom + 4) + "px"; };
+      m_.addEventListener("toggle", () => { if (m_.open) place_(); });
+      m_.addEventListener("click", e => { if (e.target.closest(".p3-menu button")) m_.removeAttribute("open"); });
+      document.addEventListener("pointerdown", e => { if (m_.open && !m_.contains(e.target)) m_.removeAttribute("open"); });
+      window.addEventListener("scroll", () => { if (m_.open) m_.removeAttribute("open"); }, true);
+      window.addEventListener("resize", () => { if (m_.open) place_(); }); });
     on("[data-p3trip]", () => st.trip && st.trip.on ? tripStop(st) : tripStart(st));
     on("[data-p3take]", () => { st.take.hidden = !st.take.hidden; mark(st, "[data-p3take]", !st.take.hidden); if (!st.take.hidden) { st.take.innerHTML = `<button type="button" class="p3-x" aria-label="Close">×</button><b>${st.data && st.data.mode === "design" ? "Piping take-off, your design" : "Piping take-off, new lines"}</b>${takeoffHtml(takeoff(st))}`; st.take.querySelector(".p3-x").onclick = () => { st.take.hidden = true; mark(st, "[data-p3take]", false); }; } });
     on("[data-p3img]", () => snapshotBlob(st, 1920, 1080).then(b => b && st.save(`Heat Recovery ${st.data.id} 3D view.png`, b)));
@@ -905,7 +1023,7 @@
       const k = e.key.toLowerCase(), vw = { "0": "site", "1": "iso", "2": "plan", "3": "front", "4": "side" }[k];
       if (vw) { view(s_, vw); e.preventDefault(); }
       else if (k === "t") { s_.ui.querySelector('[data-p3opt="temp"]').click(); e.preventDefault(); }
-      else if (k === "escape") { if (s_.tour) tourEnd(s_); else if (s_.trip && s_.trip.on) tripStop(s_); else if (!s_.take.hidden) s_.take.querySelector(".p3-x").click(); else select(s_, null); }
+      else if (k === "escape") { if (s_.tour) tourEnd(s_); else if (s_.opts.op) opToggle(s_, false); else if (s_.trip && s_.trip.on) tripStop(s_); else if (!s_.take.hidden) s_.take.querySelector(".p3-x").click(); else select(s_, null); }
       else if (s_.tour && (k === "arrowright" || k === "arrowleft")) { tourGo(s_, s_.tour.i + (k === "arrowright" ? 1 : -1)); e.preventDefault(); }
     }); }
     const fs = ui.querySelector("[data-p3full]"); if (fs) fs.onclick = () => { const el = host.closest(".p3-shell") || host; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); };
@@ -935,10 +1053,12 @@
       if (!S || S.host !== host) { S = init(host, ui); if (this._hooks) Object.assign(S, this._hooks); }
       S.visible = true; S.data = data;
       if (S.opts.why) { if (data.why) { S.whyRef = data; S.whyWhich = "opt"; } else { S.opts.why = false; S.whyRef = null; mark(S, "[data-p3why]", false); } }
-      rebuild(S); resize(S); whyPanel(S);
+      if (S.opts.op && !data.ops) { S.opts.op = false; mark(S, "[data-p3op]", false); }
+      if (S.build && !data.build) S.build = null;
+      rebuild(S); resize(S); whyPanel(S); opPanel(S);
       return "";
     },
-    update(data) { if (!S) return; S.data = data; if (S.opts.why && data.why) { S.whyRef = data; S.whyWhich = "opt"; } if (S.visible) { rebuild(S); whyPanel(S); } },
+    update(data) { if (!S) return; S.data = data; if (S.opts.why && data.why) { S.whyRef = data; S.whyWhich = "opt"; } if (S.opts.op && !data.ops) { S.opts.op = false; mark(S, "[data-p3op]", false); } if (S.visible) { rebuild(S); whyPanel(S); opPanel(S); } },
     hide() { if (S) S.visible = false; },
     snapshot(id) { if (!S || !S.root || (id && S.data.id !== id)) return null; const c = document.createElement("canvas"); c.width = 1600; c.height = 900; S.renderer.render(S.scene, S.camera); composite(S, c.getContext("2d"), 1600, 900); return c.toDataURL("image/jpeg", 0.88); },
     takeoff(id) { return S && S.root && (!id || S.data.id === id) ? takeoff(S) : null; },

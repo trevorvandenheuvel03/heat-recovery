@@ -1,7 +1,7 @@
 {
   "name": "heat-recovery",
   "productName": "Heat Recovery",
-  "version": "1.9.2",
+  "version": "1.10.1",
   "description": "Gas plant heat recovery design tool (CHE 482 capstone, University of Waterloo)",
   "author": "Trevor van den Heuvel",
   "main": "main.js",
