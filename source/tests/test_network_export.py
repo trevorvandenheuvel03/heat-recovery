@@ -22,7 +22,8 @@ def check(ok, what):
         fails.append(what)
 
 
-CASES = [("base", {}), ("small sour", {"capacity": 40, "acidGasPct": 6}), ("large lean", {"capacity": 250, "acidGasPct": 0.5}), ("no heater, clean, boe", {"inletHeater": False, "fouling": False, "units": "boe"})]
+CASES = [("base", {}), ("small sour", {"capacity": 40, "acidGasPct": 6}), ("large lean", {"capacity": 250, "acidGasPct": 0.5}), ("no heater, clean, boe", {"inletHeater": False, "fouling": False, "units": "boe"}),
+         ("no hot-oil loop", {"capacity": 20, "acidGasPct": 0.5, "stackT": 120, "oilSupply": 130})]
 files = []
 with sync_playwright() as p:
     kw = {"args": ["--no-sandbox"]}
@@ -46,6 +47,11 @@ with sync_playwright() as p:
             built = [r for r in rows if r[8] != "–"]
             check(all(re.fullmatch(r"[\d–, ]+", r[3]) and re.fullmatch(r"[\d–, ]+", r[4]) for r in built), f"{name}, {opt}: every exchanger shows its intervals")
             check(re.search(r"\d,\d+,\d+,", pg.inner_text("#ivl-note")) is None and "undefined" not in pg.inner_text("#network, [data-page=network], main"), f"{name}, {opt}: no raw values on the page")
+        for scr in pg.evaluate("[...new Set([...document.querySelectorAll('.rail [data-go]')].map(e => e.dataset.go))]"):
+            pg.click(f'.rail [data-go="{scr}"]')
+            pg.wait_for_timeout(250)
+            txt = pg.inner_text("main") if pg.query_selector("main") else pg.inner_text("body")
+            check(not re.search(r"\bNaN\b|undefined|Infinity", txt), f"{name}: {scr} screen has no missing values")
         pg.evaluate("window.__x = null; window.nativeApp.saveFile = async (n, d) => { window.__x = d; return { saved: true, path: n }; }; 1")
         pg.keyboard.press("Control+e")
         pg.wait_for_function("window.__x !== null", timeout=30000)
