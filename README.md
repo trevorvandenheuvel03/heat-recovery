@@ -10,11 +10,11 @@ Trevor van den Heuvel, University of Waterloo.
 
 | Version | Runs on | How to get it |
 |---|---|---|
-| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 1.12.0.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
+| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 1.12.1.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
 | Phone and tablet app | iPhone, iPad, Android (also Mac and Chromebook) | Put the `web/` folder online once (steps below), open the address on the phone, then add it to the home screen. After the first visit it opens from its own icon, full screen, and works offline. |
 | Single file | Any computer with Edge or Chrome | Double-click `app/Heat Recovery.html`. Nothing to install. |
 
-All three are the same app (version 1.12.0) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build with Claude, which are optional.
+All three are the same app (version 1.12.1) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build with Claude, which are optional.
 
 ## What the app shows
 
@@ -23,7 +23,7 @@ All three are the same app (version 1.12.0) and none of them needs Claude or an 
 | Overview | Which option wins, and by how much (fired heat, NPV, payback, CO2e, capital). |
 | PFD | Process flow diagram of the plant for each option, a designer for new layouts, and a 3D model with a field-to-customer tour, Why S2, Build S2 (capital item by item) and Operating range (throughput, season, fouling). |
 | Heat | Where the heat goes today and after each retrofit (heat-flow map). |
-| Network | Grid diagram with the pinch, the temperature intervals with the heat of every stream in each one, the stream pairs with the reason for each and what sets its duty, a datasheet and a step-by-step calculation for every exchanger, and scale drawings of the new equipment to download for AutoCAD (DXF). |
+| Network | Grid diagram or temperature intervals, with the stream pairs, the reason for each and what limits it; a list of every unit; and for the unit you pick a data sheet, a step-by-step calculation and, if it is new, a scale drawing to download for AutoCAD (DXF). |
 | Operate | Whether the design keeps working: hot-oil loop sized to the amine reboiler heat-flux limit, every exchanger rated off-design (ε-NTU) at 50, 75 and 100 % throughput in winter and summer, clean and fouled; bypass sizes; turbine-trip response of the loop and backup reboiler; control structure; API 521 tube-rupture screen; fouling allowance. |
 | Options | Decision matrix with the weighted criteria from the kick-off. |
 | Value | After-tax cash flow, NPV build-up, sensitivities, stress tests, and the NPV range from 2,000 runs varying gas price, carbon value, capital cost and utilization (P10, P50, P90 and the chance of a loss). |

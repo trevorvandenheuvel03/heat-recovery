@@ -15,9 +15,9 @@
    COLOUR black rail, UW gold top bar and highlights, white panels on a warm grey workspace; flame = fuel, gold = recovered, steel = rejected
    TYPE Barlow Condensed 700 for figures and titles, Barlow for labels
    LAYOUT laptop: rail | workspace | inputs dock; phone: top bar, scenario switch, one screen at a time, bottom tab bar, inputs as a sheet */
-:root{--ws:#efefeb;--panel:#ffffff;--ink:#0d0d0d;--mute:#5d6268;--line:#dcddd8;--gold:#fed34c;--flame:#d8432b;--steel:#6d88a1;--stack:#bdbdb6;--node:#262626;--rec:#e8b400;--soft:#f6f6f3;--sel:#fff3c4}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ws:#0f1113;--panel:#1a1d20;--ink:#f1f1ed;--mute:#9da4aa;--line:#2d3135;--flame:#ff6b4f;--steel:#8fa9c1;--stack:#5c6165;--node:#e4e4df;--rec:#fed34c;--soft:#22262a;--sel:#3a3418}}
-:root[data-theme=dark]{--ws:#0f1113;--panel:#1a1d20;--ink:#f1f1ed;--mute:#9da4aa;--line:#2d3135;--flame:#ff6b4f;--steel:#8fa9c1;--stack:#5c6165;--node:#e4e4df;--rec:#fed34c;--soft:#22262a;--sel:#3a3418}
+:root{--ws:#efefeb;--panel:#ffffff;--ink:#0d0d0d;--mute:#5d6268;--line:#dcddd8;--gold:#fed34c;--flame:#d8432b;--steel:#6d88a1;--stack:#bdbdb6;--node:#262626;--rec:#e8b400;--soft:#f6f6f3;--sel:#fff3c4;--edge:#a9aba5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ws:#0f1113;--panel:#1a1d20;--ink:#f1f1ed;--mute:#9da4aa;--line:#2d3135;--flame:#ff6b4f;--steel:#8fa9c1;--stack:#5c6165;--node:#e4e4df;--rec:#fed34c;--soft:#22262a;--sel:#3a3418;--edge:#4a5056}}
+:root[data-theme=dark]{--ws:#0f1113;--panel:#1a1d20;--ink:#f1f1ed;--mute:#9da4aa;--line:#2d3135;--flame:#ff6b4f;--steel:#8fa9c1;--stack:#5c6165;--node:#e4e4df;--rec:#fed34c;--soft:#22262a;--sel:#3a3418;--edge:#4a5056}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--ws);color:var(--ink);font:15px/1.45 Barlow,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
@@ -34,27 +34,28 @@ svg text.ns{stroke:none}
 .top .app{font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif;padding-left:14px;border-left:1.5px solid #000;white-space:nowrap}
 .top .grow{flex:1}
 .top .by{font-size:14px;text-align:right;line-height:1.2}
-.ibtn{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #000;background:transparent;border-radius:6px;padding:7px 12px;min-height:40px;font-weight:600;color:#000}
+.ibtn{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #000;background:transparent;border-radius:2px;padding:7px 12px;min-height:40px;font-weight:600;color:#000}
 .ibtn:hover,.ibtn[aria-expanded=true]{background:#000;color:var(--gold)}
 .ibtn svg{width:20px;height:20px}
 .wrap{display:grid;grid-template-columns:84px minmax(0,1fr) auto;height:calc(100% - 56px)}
 .rail{background:#000;color:#d9d9d4;display:flex;flex-direction:column;gap:4px;padding:10px 6px}
-.rail button{background:none;border:0;color:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:8px;font-size:13px;position:relative}
+.rail button{background:none;border:0;color:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;font-size:13px;position:relative}
 .rail button svg{width:24px;height:24px}
 .rail button:hover{background:#1d1d1d;color:#fff}
 .rail button[aria-current=page]{color:var(--gold);background:#1a1a1a}
 .rail button[aria-current=page]::before{content:"";position:absolute;left:-6px;top:10px;bottom:10px;width:3px;background:var(--gold);border-radius:0 2px 2px 0}
 .main{overflow-y:auto;overflow-x:hidden;padding:0 22px 28px;-webkit-overflow-scrolling:touch}
 .scen{position:sticky;top:0;z-index:10;background:var(--ws);padding:14px 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
-.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}
-.seg button{border:0;background:none;border-radius:6px;padding:7px 14px;min-height:38px;white-space:nowrap;font-weight:500}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--ink)}
+.seg button{border:0;background:none;padding:7px 14px;min-height:38px;white-space:nowrap;font-weight:500}
 .seg button span{color:var(--mute);font-weight:400;margin-left:6px}
 .seg button:hover{background:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 .seg button[aria-pressed=true] span{color:inherit;opacity:.75}
 .star{display:inline-block;width:8px;height:8px;background:var(--gold);border:1px solid #000;margin-left:6px;vertical-align:1px;transform:rotate(45deg)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
-.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:14px;white-space:nowrap}
+.chips{gap:4px 20px}.chips .chip{border:0;background:none;padding:5px 0;font-size:14px;white-space:nowrap}.chips .chip:hover{text-decoration:underline}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:2px;padding:5px 12px;font-size:14px;white-space:nowrap}
 .chip:hover{border-color:var(--ink)}
 .screen{display:none}
 .screen.on{display:block;animation:fade .25s ease}
@@ -67,15 +68,15 @@ svg text.ns{stroke:none}
 .g11{grid-template-columns:repeat(2,minmax(0,1fr))}
 .g12{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 .mt{margin-top:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.card h2{margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.card{background:var(--panel);border:1px solid var(--edge);padding:14px 16px}
+.card h2{margin-bottom:8px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline}
 .card h2 small{font-size:14px;font-weight:400;color:var(--mute)}
 .kpi{display:flex;flex-direction:column;gap:6px;min-height:132px}
 .kpi small{color:var(--mute);font-size:14px}
 .kpi strong{font:700 clamp(26px,2.3vw,34px)/1 "Barlow Condensed","Arial Narrow",sans-serif;white-space:nowrap}
 .kpi .vis{margin-top:auto}
 .kpi .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.kpi .tag{font-size:13px;font-weight:600;border-radius:4px;padding:1px 6px;background:var(--soft);white-space:nowrap}
+.kpi .tag{font-size:13px;font-weight:600;padding:1px 6px;background:var(--soft);white-space:nowrap}
 .kpi .tag.good{background:var(--gold);color:#000}
 .hb{height:8px;border-radius:2px;background:var(--line);position:relative;margin:3px 0}
 .hb i{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
@@ -103,9 +104,9 @@ svg text.ns{stroke:none}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:8px}
 .key i{display:inline-block;width:16px;height:9px;margin-right:6px;vertical-align:0;border-radius:1px}
 .rank{display:grid;gap:6px}
-.rk{display:grid;grid-template-columns:28px minmax(0,1fr) 3.2em;align-items:center;gap:10px;padding:8px 8px;border-radius:8px;border:1px solid transparent;background:none;text-align:left;width:100%}
+.rk{display:grid;grid-template-columns:28px minmax(0,1fr) 3.2em;align-items:center;gap:10px;padding:8px 8px;border:1px solid transparent;background:none;text-align:left;width:100%}
 .rk:hover{background:var(--soft)}
-.rk.on{background:var(--sel);border-color:var(--rec)}
+.rk.on{border-color:var(--ink)}
 .rk b.n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ink);font-size:13px}
 .rk.first b.n{background:var(--gold);border-color:#000;color:#000}
 .rk .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -133,10 +134,10 @@ body.dock-open .chips{display:none}
 .db .tr::before{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:var(--line)}
 .db .ln{position:absolute;top:9px;height:4px;border-radius:2px}
 .db .dt{position:absolute;top:4px;width:14px;height:14px;border-radius:50%;margin-left:-7px;border:2px solid var(--panel)}
-.mx{border-collapse:separate;border-spacing:4px;width:100%;font-size:14px}
+.mx{border-collapse:separate;border-spacing:2px;width:100%;font-size:14px}
 .mx th{font-weight:600;font-size:13px;color:var(--mute);text-align:center;padding:2px 4px;white-space:nowrap}
 .mx th.l{text-align:left}
-.mx td{border-radius:6px;text-align:center;padding:10px 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mx td{text-align:center;padding:10px 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mx td.l{text-align:left;background:none;padding-left:2px;white-space:normal}
 .mx td.l b{font-weight:600}
 .mx tr[data-sel]{cursor:pointer}
@@ -154,7 +155,7 @@ body.dock-open .chips{display:none}
 .tn .t .base{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--ink)}
 .tn .t span{position:absolute;top:2px;font-size:13px;white-space:nowrap;color:var(--mute)}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.tile{background:var(--soft);border-radius:8px;padding:10px 12px}
+.tile{border-top:1px solid var(--ink);padding:6px 0 8px}
 .tile small{display:block;color:var(--mute);font-size:13px;line-height:1.25}
 .tile b{font:700 24px/1.15 "Barlow Condensed",sans-serif;white-space:nowrap}
 .scroll{overflow-x:auto}
@@ -162,8 +163,8 @@ table.dt{border-collapse:collapse;width:100%;font-size:14px}
 .dt th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--ink);padding:7px 8px;white-space:nowrap}
 .dt td{border-bottom:1px solid var(--line);padding:8px}
 .dt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pill{font-size:13px;border-radius:4px;padding:1px 7px;white-space:nowrap;border:1px solid var(--ink)}
-.pill.new{background:var(--ink);color:var(--panel)}
+.pill{white-space:nowrap}
+.pill.new{font-weight:600}
 details{border-top:1px solid var(--line);padding:10px 0}
 details summary{cursor:pointer;font-weight:600;min-height:30px}
 .list{margin:6px 0 0;padding-left:18px}
@@ -173,7 +174,7 @@ details summary{cursor:pointer;font-weight:600;min-height:30px}
 .checks li i{flex:none;width:16px;height:16px;border-radius:50%;background:var(--ink);display:inline-grid;place-items:center;transform:translateY(3px)}
 .checks li i::after{content:"";width:6px;height:3px;border-left:2px solid var(--panel);border-bottom:2px solid var(--panel);transform:rotate(-45deg) translate(1px,-1px)}
 .checks li.fail i{background:var(--flame)}
-.btn{border:1px solid var(--ink);background:var(--panel);border-radius:6px;padding:8px 12px;min-height:40px;font-size:14px}
+.btn{border:1px solid var(--ink);background:var(--panel);border-radius:2px;padding:8px 12px;min-height:40px;font-size:14px}
 .btn:hover{background:var(--ink);color:var(--panel)}
 .btn.pri{background:var(--ink);color:var(--panel)}
 .row{display:flex;flex-wrap:wrap;gap:8px}
@@ -232,7 +233,7 @@ select:hover{border-color:var(--ink)}
 .qp button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .hint{font-size:13px;color:var(--mute);line-height:1.35;margin-top:2px}
 .btn.wide{width:100%;margin-top:14px}
-.pfd-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--soft);-webkit-overflow-scrolling:touch}
+.pfd-wrap{overflow:auto;border:1px solid var(--line);background:var(--soft);-webkit-overflow-scrolling:touch}
 .pfd-wrap svg{display:block;width:100%;height:auto}
 .phone-only{display:none}
 @media (max-width:760px){.pfd-wrap svg{min-width:1000px}.phone-only{display:inline}}
@@ -359,12 +360,75 @@ button:focus-visible,input:focus-visible,summary:focus-visible,tr:focus-visible{
 .mx th:first-child{min-width:3em}
 .tn{grid-template-columns:6em minmax(0,1fr)}
 }
+/* Network: drawing sheets and data sheets. Square, ruled, black on white; gold marks the selected unit and nothing else. */
+.figs{display:flex;flex-wrap:wrap;margin:0 0 20px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.figs div{flex:1 1 auto;padding:7px 18px 8px 0}
+.figs dt{font-size:13px;color:var(--mute)}
+.figs dd{margin:0;font-size:17px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tabs{display:flex;position:relative;z-index:1;margin-bottom:-1px}
+.tabs button{border:1px solid var(--ink);background:none;border-radius:0;padding:7px 16px;min-height:38px;margin-right:-1px;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--panel);border-bottom:0;color:var(--ink);font-weight:600}
+.sheet{background:var(--panel);border:1px solid var(--ink);padding:16px 18px}
+.sheet.flush{padding:0}
+.net h2.sec{margin:26px 0 8px}
+.sheet h2{font-size:16px;margin:22px 0 4px}
+.hkey{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;font-size:13px;margin-top:10px}
+.hkey span{display:inline-flex;align-items:center;gap:6px}
+.hkey svg text{fill:var(--ink)}
+table.eq th{color:var(--ink);vertical-align:bottom}
+table.eq th.g{text-align:center;border-bottom:1px solid var(--line);padding-bottom:3px}
+table.eq td.t{white-space:nowrap;font-weight:600}
+table.eq tr[data-unit]{cursor:pointer}
+table.eq tr[data-unit]:hover td{background:var(--soft)}
+.net .dt tr.on td,.net .dt tr.on:hover td{background:var(--gold);color:#000;font-weight:inherit}
+.net .dt tr.on td.t{font-weight:600}
+.sheet.flush .dt td{padding-top:6px;padding-bottom:6px}
+.sheet.flush .dt tr>:first-child{padding-left:18px}
+.sheet.flush .dt tbody tr:last-child td{border-bottom:0}
+.net tr:focus-visible{outline-offset:-3px;outline-color:var(--ink);outline-width:2px}
+.spec2{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);gap:0 36px}
+.spec{border-collapse:collapse;width:100%;font-size:14px;margin-bottom:18px;table-layout:fixed}
+.spec th{text-align:left;font-weight:400;padding:4px 10px 4px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.spec td{padding:4px 0 4px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}
+.spec thead th{font-weight:600;border-bottom:1px solid var(--ink)}
+.spec thead th+th{padding-left:10px}
+.spec col{width:auto}
+.spec tr>:first-child{width:40%}
+.cap{font:600 14px/1.4 Barlow,"Segoe UI",sans-serif;margin:0;padding:4px 0;border-bottom:1px solid var(--ink)}
+.calc td{vertical-align:top}
+.calc td:first-child{white-space:nowrap}
+.calc td:nth-child(3){font-weight:600}
+.stk{display:block}.stk tr{display:block;border-bottom:1px solid var(--line);padding:7px 12px}.net .stk td{display:block;border:0;padding:0;background:none}.stk td:first-child{display:flex!important;justify-content:space-between}.net .stk tr.on{background:var(--gold);color:#000}
+.cadbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cadbar span{flex:1 1 220px}
+.refs{border-top:0;margin-top:18px}
+@media (max-width:760px){
+.net .sheet{margin:0 -12px;padding:12px;border-left:0;border-right:0}
+.net .sheet.flush{padding:0}
+.net .sheet.flush .dt tr>:first-child{padding-left:12px}
+.figs div{flex:0 0 50%;display:flex;justify-content:space-between;gap:8px;padding:4px 0;align-items:baseline}
+.figs div:nth-child(odd){padding-right:12px}
+.figs div:nth-child(even){padding-left:12px}
+.figs dd{font-size:14px}
+.tabs button{flex:1;padding:7px 6px;font-size:14px}
+.spec2{grid-template-columns:minmax(0,1fr)}
+.calc thead{display:none}
+#nt-ivl .scroll{margin:0 -12px}
+.calc tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-bottom:1px solid var(--line);padding:7px 0}
+.calc td{border:0;padding:0}
+.calc td:first-child{font-weight:600}
+.calc td:nth-child(2){grid-column:1/-1;grid-row:2}
+.calc td:nth-child(3){grid-column:2;grid-row:1}
+.calc td:nth-child(4){grid-column:1/-1;grid-row:3}
+.net .btn{flex:1 1 auto}
+}
 .hen{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .hen svg{display:block;max-width:none}
-.tq{height:270px}
+.tq{height:300px;margin-bottom:18px}
 .ivs{display:inline-block;margin-right:12px;white-space:nowrap}
-td.why{min-width:240px;white-space:normal;color:var(--mute)}
-#cad-tabs{gap:8px;margin-right:10px}#cad-tabs .btn.on{background:var(--sel);border-width:2px;font-weight:600}.cadv{overflow:auto;border:1px solid var(--line);background:#fff;margin-top:10px;max-height:74vh}.cadv svg{display:block;width:100%;height:auto}.cadv.big svg{width:260%}@media (max-width:760px){.cadv svg{width:220%}.cadv.big svg{width:520%}}
+td.why{min-width:240px;white-space:normal;color:var(--mute)}.stk td.why{min-width:0}.on td.why{color:inherit}
+.cadv{overflow:auto;border:1px solid var(--line);background:#fff;margin-top:10px;max-height:74vh}.cadv svg{display:block;width:100%;height:auto}.cadv.big svg{width:260%}@media (max-width:760px){.cadv svg{width:220%}.cadv.big svg{width:520%}}
 .wk td{vertical-align:top;line-height:1.5}.wk td:first-child{white-space:nowrap}.wk td:last-child{min-width:190px}
 @media (max-width:760px){.wk thead{display:none}.wk tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.wk td{display:block;border:0;padding:2px 0}.wk td:last-child{min-width:0}}
 .hu{cursor:pointer}
@@ -422,8 +486,8 @@ td.why{min-width:240px;white-space:normal;color:var(--mute)}
 .fmenu .fm-q{padding:8px 12px 4px;font-size:14px;line-height:1.35}
 .fmenu .fm-q .row{margin-top:8px}
 .fmenu .fm-tip{padding:4px 12px 8px;font-size:13px;color:var(--mute);line-height:1.35}
-.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,140%);z-index:70;background:#111;color:#fff;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;max-width:min(560px,92vw);font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .2s}
-.toast.on{transform:translate(-50%,0)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,calc(100% + 60px));visibility:hidden;z-index:70;background:#111;color:#fff;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;max-width:min(560px,92vw);font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .2s}
+.toast.on{transform:translate(-50%,0);visibility:visible}
 .toast button{background:var(--gold);color:#000;border:0;border-radius:6px;padding:6px 10px;font-weight:600;cursor:pointer}
 dialog.about{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:22px 24px;max-width:min(460px,92vw)}
 dialog.about::backdrop{background:rgba(0,0,0,.35)}
@@ -434,13 +498,13 @@ dialog.about .ver{color:var(--mute);font-size:14px;margin:0 0 10px}
 @media (prefers-reduced-motion:reduce){.screen.on{animation:none}.dock,.tg input,.tg input::after{transition:none}}
 [hidden]{display:none!important}
 .p3-shell{position:relative}
-.dt tr.on td{background:var(--gold-soft,#fff4cc);font-weight:600}
+.dt tr.on td{background:var(--gold)}
 h3.sub{font:600 15px/1.3 Barlow,sans-serif;margin:0 0 6px}
 .useg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);border-radius:8px;overflow:hidden}.useg button{border:0;background:var(--panel);color:var(--ink);padding:9px 6px;font:600 13px Barlow,sans-serif;min-height:40px}.useg button+button{border-left:1px solid var(--line)}.useg button[aria-pressed=true]{background:#000;color:var(--gold)}
 .fig.exg{min-height:220px}.fig.exg svg{width:100%;height:auto;display:block}
 .dt tr.on td{color:#000}
 .p3-src{margin:0 0 10px}.seg.p3-src{grid-template-columns:repeat(2,minmax(0,1fr))}
-.p3-wrap{position:relative;height:min(68vh,660px);min-height:380px;border-radius:10px;overflow:hidden;background:#e6e9ec;touch-action:none;border:1px solid var(--line)}
+.p3-wrap{position:relative;height:min(68vh,660px);min-height:380px;overflow:hidden;background:#e6e9ec;touch-action:none;border:1px solid var(--line)}
 .p3-canvas{display:block;width:100%;height:100%;cursor:grab}.p3-canvas:active{cursor:grabbing}
 .p3-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .p3-tag{position:absolute;left:0;top:0;pointer-events:auto;font:600 12px/1.25 Barlow,Arial,sans-serif;padding:3px 7px;border-radius:5px;background:rgba(13,13,13,.84);color:#fff;border:0;white-space:nowrap;cursor:pointer}
@@ -481,7 +545,7 @@ h3.sub{font:600 15px/1.3 Barlow,sans-serif;margin:0 0 6px}
 .p3-more{position:relative;display:inline-block}.p3-more summary{list-style:none;cursor:pointer;width:auto;padding:6px 11px;font-size:13px;min-height:34px;display:inline-flex;align-items:center;border:1px solid #000;border-radius:8px;background:var(--panel)}.p3-more summary::-webkit-details-marker{display:none}.p3-more summary::after{content:"";width:0;height:0;margin-left:7px;border:4px solid transparent;border-top-color:currentColor;transform:translateY(2px)}
 .p3-menu{position:fixed;z-index:60;top:0;left:0;min-width:200px;background:#fff;color:#0d0d0d;border:1px solid #000;border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .p3-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;font:500 14px Barlow,sans-serif;border-radius:5px;cursor:pointer;color:inherit}.p3-menu button:hover,.p3-menu button:focus-visible{background:#f2f0ea}.p3-menu button[aria-pressed=true]{background:var(--gold)}
-.start{border:1px solid #000;background:var(--panel);border-radius:10px;padding:14px 16px;margin:0 0 14px}.start h2{margin:0 0 4px}.start>p{margin:0 0 10px;color:var(--muted,#555)}
+.start{border:1px solid var(--ink);background:var(--panel);padding:14px 16px;margin:0 0 14px}.start h2{margin:0 0 4px}.start>p{margin:0 0 10px;color:var(--muted,#555)}
 .start ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;counter-reset:st}
 .start li{counter-increment:st;border-top:3px solid var(--gold);padding:8px 0 0}.start li b{display:block;font:700 17px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 3px}.start li b::before{content:counter(st) ". "}
 .start li p{margin:0 0 8px;font-size:14px;line-height:1.4}.start li .btn{width:auto}.start .x{float:right;border:0;background:none;font:500 13px Barlow,sans-serif;text-decoration:underline;cursor:pointer;color:inherit;padding:2px 0}
@@ -691,27 +755,26 @@ dialog.nomen{width:min(880px,94vw);max-width:none;max-height:88vh;overflow:auto}
       </div>
     </section>
 
-    <section class="screen" data-screen="network" aria-label="Exchanger network">
+    <section class="screen net" data-screen="network" aria-label="Exchanger network">
       <div class="head"><h1 id="net-h"></h1></div>
-      <div class="card"><h2>Grid diagram <small id="net-sub"></small></h2>
-        <div class="hen" id="hen"></div>
-        <div class="key"><span><i style="background:var(--flame)"></i>Hot stream (gives heat)</span><span><i style="background:var(--steel)"></i>Cold stream (needs heat)</span><span><i style="background:var(--rec)"></i>Heat recovery exchanger, new or enlarged</span><span><i style="background:var(--panel);outline:2px solid var(--rec);outline-offset:-2px"></i>Existing exchanger</span><span><b>E-</b> heat recovery exchanger</span><span><b>F-</b> fired heat</span><span><b>AC-</b> air cooler</span><span><b>H1–H6</b> hot streams, <b>C1–C5</b> cold streams</span><button type="button" class="linkbtn" data-nomen>All tags and terms</button></div>
+      <dl class="figs" id="net-figs"></dl>
+      <div class="tabs" role="tablist" aria-label="Diagram"><button type="button" role="tab" data-nettop="grid">Grid diagram</button><button type="button" role="tab" data-nettop="ivl">Temperature intervals</button></div>
+      <div class="sheet">
+        <div id="nt-grid"><div class="hen" id="hen"></div><p class="hkey" id="hen-key"></p></div>
+        <div id="nt-ivl"><div class="hen" id="ivl"></div><p class="hint" id="ivl-note"></p>
+          <h2>Stream pairs, in the order they were placed</h2><div class="scroll"><table class="dt eq" id="pairs"></table></div></div>
       </div>
-      <div class="card mt" id="ivl-card"><h2>Temperature intervals <small id="ivl-sub"></small></h2>
-        <div class="hen" id="ivl"></div><p class="hint" id="ivl-note" style="margin-top:8px"></p></div>
-      <div class="card mt" id="pairs-card"><h2>Which streams exchange heat <small>select a row</small></h2><div class="scroll"><table class="dt" id="pairs"></table></div></div>
-      <div class="grid g11 mt">
-        <div class="card"><h2>Exchanger datasheet <small id="ds-sub"></small></h2><div id="ds"></div></div>
-        <div class="card"><h2>Temperatures along the exchanger <small id="tq-sub"></small></h2><div class="fig tq" id="tq"></div>
-          <h2 style="margin-top:18px">Network summary</h2><div class="tiles" id="net-tiles"></div></div>
+      <h2 class="sec">Equipment</h2>
+      <div class="sheet flush"><div class="scroll"><table class="dt eq" id="units"></table></div></div>
+      <h2 class="sec" id="ds-h"></h2>
+      <div class="tabs" role="tablist" aria-label="Selected unit"><button type="button" role="tab" data-netbot="data">Data sheet</button><button type="button" role="tab" data-netbot="calc">Calculation</button><button type="button" role="tab" data-netbot="dwg">Drawing</button></div>
+      <div class="sheet">
+        <div id="nb-data" class="spec2"><div id="ds"></div><div><div id="tq-box"><h3 class="cap">Temperature against duty</h3><div class="fig tq" id="tq"></div></div><div id="ds2"></div></div></div>
+        <div id="nb-calc"><div class="scroll"><table class="dt calc" id="work"></table></div></div>
+        <div id="nb-dwg"><div class="cadbar"><span id="cad-sub"></span><button type="button" class="btn" id="cad-zoom">Zoom in</button><button type="button" class="btn" id="cad-all">Download all drawings</button><button type="button" class="btn pri" id="cad-one">Download DXF</button></div>
+          <div class="cadv" id="cad-v" tabindex="0" aria-label="Drawing preview, scroll to pan"></div><p class="hint" id="cad-msg">Drawn full size in millimetres for AutoCAD, on an A1 sheet.</p></div>
       </div>
-      <div class="card mt" id="work-card"><h2>Design calculation <small id="work-sub"></small></h2><div class="scroll"><table class="dt wk" id="work"></table></div></div>
-      <div class="card mt" id="cad-card"><h2>Equipment drawings <small id="cad-sub"></small></h2>
-        <div class="row" style="align-items:center"><span id="cad-tabs" class="row" role="group" aria-label="Drawing"></span><button type="button" class="btn pri" id="cad-one">Download for AutoCAD (DXF)</button><button type="button" class="btn" id="cad-all">Download all drawings</button></div>
-        <div class="cadv" id="cad-v" tabindex="0" aria-label="Drawing preview, scroll to pan"></div>
-        <div class="row" style="align-items:center;margin-top:8px"><button type="button" class="btn" id="cad-zoom">Zoom in</button><span class="hint" id="cad-msg">General arrangement at full size in millimetres, on an A1 sheet. Change an input and the drawing follows.</span></div></div>
-      <div class="card mt"><h2>All units <small>design U with fouling, installed area</small></h2><div class="scroll"><table class="dt" id="units"></table></div></div>
-      <div class="card mt"><details><summary>Methods and sources</summary><div class="scroll"><table class="dt wk" id="methods"></table></div></details></div>
+      <details class="refs"><summary>Methods and sources</summary><div class="scroll"><table class="dt" id="methods"></table></div></details>
     </section>
 
     <section class="screen" data-screen="operate" aria-label="Operability">
@@ -1103,7 +1166,7 @@ function overview() {
     let c = 0; const cum = e.flows.map(v => (c += v) / 1e6);
     const pb = fin(e.payback) ? e.payback : null, pbPct = pb === null ? 100 : Math.min(100, pb / 10 * 100);
     const st = o.status ? Object.values(o.status) : [];
-    const units = sel === "S4" ? `<div class="units"><i></i><i></i></div><div class="hbl" style="margin-top:4px"><span>no new exchangers</span></div>` : `<div class="units">${st.map(s => `<i class="${s === "New" ? "new" : s === "Existing" ? "" : "enl"}" title="${esc(s)}"></i>`).join("")}</div><div class="hbl" style="margin-top:4px"><span>${st.filter(s => s === "New").length} new, ${st.filter(s => s !== "New").length} existing</span></div>`;
+    const units = sel === "S4" ? `<div class="units"><i></i><i></i></div><div class="hbl" style="margin-top:4px"><span>no new exchangers</span></div>` : `<div class="units">${st.map(s => `<i class="${/^New/.test(s) ? "new" : s === "Existing" ? "" : "enl"}" title="${esc(s)}"></i>`).join("")}</div><div class="hbl" style="margin-top:4px"><span>${st.filter(s => /^New/.test(s)).length} new, ${st.filter(s => !/^New/.test(s)).length} existing</span></div>`;
     $("ov-h").textContent = `${sel} cuts fired heat ${fx(cut * 100, 0)} %${pb !== null ? ` and pays back in ${fx(pb, 1)} years` : ""}`;
     html = kpi("Fired heat", mw(o.qh) + " MW", `<div class="row"><div style="flex:1"><div class="hb"><i style="width:100%;background:var(--stack)"></i></div><div class="hb"><i style="width:${Math.max(1, o.qh / m.base.qh * 100).toFixed(1)}%;background:var(--flame)"></i></div></div><span class="tag good">−${fx(cut * 100, 0)} %</span></div>`, `Today ${mw(m.base.qh)} MW (grey) vs ${sel} ${mw(o.qh)} MW (red)`)
       + kpi(`NPV at ${fx(inp.discountPct, 0)} %`, money(e.npv), spark(cum, "var(--ink)") + `<div class="hbl"><span>${fin(e.irr) ? "IRR " + fx(e.irr * 100, 0) + " %" : "cumulative cash"}</span><span>${m.utilization.length} yr</span></div>`)
@@ -1664,7 +1727,7 @@ function exportDesign(kind) {
 $("pal").innerHTML = TYPES.map(([t, l]) => `<button type="button" data-add="${t}"><svg viewBox="0 0 24 24"><path d="${ICON[t]}"/></svg>${l}</button>`).join("");
 document.addEventListener("click", ev => {
   const t = ev.target;
-  const iu = t.closest("[data-ivunit]"); if (iu) { netSel = iu.dataset.ivunit; show("network"); network(); drawTq(); $("main").scrollTop = 0; return; }
+  const iu = t.closest("[data-ivunit]"); if (iu) { netSel = iu.dataset.ivunit; netTop = "ivl"; show("network"); network(); drawTq(); $("main").scrollTop = 0; return; }
   const v = t.closest("[data-pfdview]"); if (v) { pfdView_(v.dataset.pfdview); return; }
   if (t.closest("#pfd-edit")) { loadDesign(plantDesign(sel), `Copied ${sel === "A" ? "today's plant" : sel}. Undo brings back your previous design.`); pfdView_("designer"); return; }
   const a = t.closest("[data-add]"); if (a) { addBlock(a.dataset.add); return; }
@@ -1991,7 +2054,7 @@ function show(name) {
   try { history.replaceState(null, "", "#" + screen); } catch (e) { }
   save(); if (m && screen === "operate") operate(); if (m && screen === "design") pinchExtras(); if (m && screen === "value") winnerMap(); p3Draw(); drawAll();
 }
-function drawAll() { if (!m) return; drawSankey("sk-ov"); drawSankey("sk-full"); drawCash(); drawWaterfall(); drawComp(); drawSweep(); drawGcc(); drawMc(); if (screen === "network") { drawTq(); drawCad(); } if (screen === "operate") { drawFlux(); drawTrip(); } if (screen === "design") { drawTac(); drawExergy(); } }
+function drawAll() { if (!m) return; drawSankey("sk-ov"); drawSankey("sk-full"); drawCash(); drawWaterfall(); drawComp(); drawSweep(); drawGcc(); drawMc(); if (screen === "network") network(); if (screen === "operate") { drawFlux(); drawTrip(); } if (screen === "design") { drawTac(); drawExergy(); } }
 function render() { scenario(); overview(); pfdPlant(); heat(); network(); if (screen === "operate") operate(); options(); value(); design(); if (screen === "design") pinchExtras(); drawAll(); }
 /* ---------------- design rules: a combination that breaks one does not run ---------------- */
 const RULES = [
@@ -2109,13 +2172,14 @@ function exportFile(kind) {
 /* ---------------- exchanger network: grid diagram and datasheets ---------------- */
 let netSel = null;
 const UNAME = { recovery: "Heat recovery exchanger", heater: "Fired heat (hot oil from a fired heater)", cooler: "Air cooler" };
+const isOld = u => /^Existing/.test(u.status || "");
 const trunc = (t, n) => { t = String(t || ""); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
 function netData(id) {
   if (id === "S1" || id === "S2") {
     const o = opt(id), n = o.n, ss = id === "S2" ? m.streams : m.proc;
     const units = n.exchangers.filter(x => x.duty >= 1).map(x => {
       const u = { id: x.id, type: x.type, hot: x.hot, cold: x.cold, region: x.region, duty: x.duty, area: x.area, u: x.u, hi: x.hotIn, ho: x.hotOut, ci: x.coldIn, co: x.coldOut, hs: nm(x.hot), cs: nm(x.cold), status: x.type === "recovery" ? (o.status[x.id] || "New") : "",
-        dz: x.design || null, costNew: x.costNew || 0, areaNew: x.areaNew || 0, approachReq: x.approachReq, viaLoop: !!x.viaLoop, boiling: !!x.boiling };
+        hx: x.hotOut, dz: x.design || null, costNew: x.costNew || 0, areaNew: x.areaNew || 0, approachReq: x.approachReq, viaLoop: !!x.viaLoop, boiling: !!x.boiling };
       if (x.viaLoop && o.loop) { u.hs = "Hot oil from the WHRU"; u.hi = o.loop.supply; u.ho = o.loop.ret; const lr = o.loop.users.find(z => z.ids.includes(x.id)); if (lr) u.sent = lr.duty; if (u.dz && OM && lr && Math.abs(lr.coldIn - lr.coldOut) < 0.01) { u.ci = lr.coldIn; u.co = lr.coldOut; u.boiling = true; } }
       if (x.type === "heater") { u.hi = n.hotUtility.supply; u.ho = n.hotUtility.return; u.hs = "Hot oil from fired heater"; }
       if (x.type === "cooler") { u.ci = n.coldUtility.supply; u.co = n.coldUtility.return; u.cs = "Air"; }
@@ -2133,46 +2197,55 @@ function netData(id) {
   ss.filter(x => x.type === "hot").forEach(x => { const q = duty(x) - rout(x.id); if (q <= 1) return; if (x.soft) { vent += q; return; } nc++; const r = units.find(u => u.hot === x.id); units.push({ id: "AC-0" + nc, type: "cooler", hot: x.id, cold: "CU", region: "single", duty: q, area: null, u: null, hi: r ? r.ho : x.ts, ho: x.tt, ci: null, co: null, hs: nm(x.id), cs: "Air", status: "" }); });
   return { id, streams: ss, units, pinch: null, vent, minUnits: null };
 }
-function gridSvg(d, selId, compact) {
-  const hot = d.streams.filter(x => x.type === "hot").sort((a, b) => b.ts - a.ts), cold = d.streams.filter(x => x.type === "cold").sort((a, b) => b.tt - a.tt);
-  const rows = [...hot, ...cold], RH = 56, TOP = 62, LG = compact ? 136 : 232, RG = compact ? 96 : 112, CW = compact ? 58 : 66, GAP = 46;
-  const rank = { heater: 0, recovery: 1, cooler: 2 }, key = u => u.type === "heater" ? u.co : u.hi;
-  const sorter = (a, b) => rank[a.type] - rank[b.type] || (key(b) || 0) - (key(a) || 0);
-  const groups = d.pinch ? [d.units.filter(u => u.region !== "below").sort(sorter), d.units.filter(u => u.region === "below").sort(sorter)] : [d.units.slice().sort(sorter)];
-  const cols = [], spans = []; let x = LG + 24, px = null;
-  groups.forEach((g, gi) => { const a = x; g.forEach(u => { cols.push({ u, x: x + CW / 2 }); x += CW; }); spans.push([a, x]); if (gi === 0 && groups.length > 1) { px = x + GAP / 2; x += GAP; } });
-  const W = Math.max(x + 24 + RG, 700), H = TOP + rows.length * RH + 30, x0 = LG, x1 = W - RG;
-  const yOf = sid => { const i = rows.findIndex(r => r.id === sid); return i < 0 ? null : TOP + i * RH + RH / 2; };
-  let g = `<text x="8" y="20" font-size="12" class="m">${compact ? "Scroll sideways to see every unit. °C at each end." : "Hot streams run left to right, cold streams right to left. Temperatures in °C at each end."}</text>`;
-  if (px !== null) {
-    g += `<text x="${((spans[0][0] + spans[0][1]) / 2).toFixed(0)}" y="${TOP - 30}" text-anchor="middle" font-size="12" class="m">Above the pinch</text><text x="${((spans[1][0] + spans[1][1]) / 2).toFixed(0)}" y="${TOP - 30}" text-anchor="middle" font-size="12" class="m">Below the pinch</text>`;
-  }
+// Drawn the way the pinch textbooks do it: hot streams left to right, cold streams right to left, one column of heaters,
+// one column per recovery exchanger, one column of coolers, and the temperature after each unit written on the stream.
+function gridSvg(d, selId, width) {
+  const w0 = width || 1160, sm = w0 < 640, R = sm ? 8 : 9, FS = sm ? 11.5 : 13;
+  const hot = d.streams.filter(x => x.type === "hot").sort((a, b) => b.ts - a.ts), cold = d.streams.filter(x => x.type === "cold").sort((a, b) => b.tt - a.tt), rows = [...hot, ...cold];
+  const RH = sm ? 47 : 43, SPLIT = 20, LG = sm ? 92 : 196, RG = sm ? 12 : 206, PAD = sm ? 24 : 34, TOP = d.pinch ? 44 : 30;
+  const heat = u => u.type === "heater" ? u.co : u.hi, own = u => u.type === "heater" ? u.cold : u.hot, cols = [];
+  (d.pinch ? [d.units.filter(u => u.region !== "below"), d.units.filter(u => u.region === "below")] : [d.units]).forEach((side, i) => {
+    if (i) cols.push({ pinch: true });
+    ["heater", "recovery", "cooler"].forEach(type => {
+      const list = side.filter(u => u.type === type).sort((a, b) => (heat(b) || 0) - (heat(a) || 0));
+      if (type === "recovery") { list.forEach(u => cols.push({ units: [u] })); return; }
+      const packs = []; list.forEach(u => { let c = packs.find(z => !z.some(v => own(v) === own(u))); if (!c) packs.push(c = []); c.push(u); });
+      packs.forEach(units => cols.push({ units }));
+    });
+  });
+  const W = Math.max(w0, LG + RG + 2 * PAD + cols.length * (sm ? 34 : 62)), cw = (W - LG - RG - 2 * PAD) / Math.max(1, cols.length), x0 = LG, x1 = W - RG;
+  cols.forEach((c, i) => { c.x = x0 + PAD + cw * (i + .5); });
+  const H = TOP + rows.length * RH + SPLIT + 6, yAt = i => TOP + i * RH + RH / 2 + (i >= hot.length ? SPLIT : 0), yOf = sid => { const i = rows.findIndex(r => r.id === sid); return i < 0 ? null : yAt(i); };
+  const T = (x, y, t, o = "") => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${FS}" ${o}>${t}</text>`, end = 'text-anchor="end"', mid = 'text-anchor="middle"';
+  let g = sm ? "" : T(0, 14, "Stream", 'class="m"') + T(x0 - 10, 14, "°C", end + ' class="m"') + T(x1 + 18, 14, "°C", 'class="m"') + T(W - 62, 14, "CP, kW/K", end + ' class="m"') + T(W - 1, 14, "MW", end + ' class="m"');
   rows.forEach((r, i) => {
-    const y = TOP + i * RH + RH / 2, isHot = r.type === "hot", col = isHot ? "var(--flame)" : "var(--steel)";
-    g += `<text x="8" y="${y - 2}" font-size="13" font-weight="600">${esc(r.id)}</text><text x="38" y="${y - 2}" font-size="13">${esc(trunc(nm(r.id, true), compact ? 12 : 26))}</text><text x="38" y="${y + 14}" font-size="12" class="m">${compact ? `${mw(duty(r))} MW` : `${mw(duty(r))} MW, CP ${fx(r.cp, 1)} kW/K`}</text>`;
-    g += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="3"${r.soft ? ' stroke-dasharray="8 4"' : ""}/>`;
-    g += isHot ? `<path d="M${x1} ${y - 6}L${x1 + 11} ${y}L${x1} ${y + 6}z" fill="${col}"/>` : `<path d="M${x0} ${y - 6}L${x0 - 11} ${y}L${x0} ${y + 6}z" fill="${col}"/>`;
-    g += `<text x="${x0 + 4}" y="${y - 8}" font-size="12" class="m">${fx(isHot ? r.ts : r.tt, 0)}</text><text x="${x1 - 4}" y="${y - 8}" text-anchor="end" font-size="12" class="m">${fx(isHot ? r.tt : r.ts, 0)}</text>`;
-    if (r.soft && d.vent > 1) g += `<text x="${x1 + 16}" y="${y + 4}" font-size="12">${mw(d.vent)} MW to stack</text>`;
+    const y = yAt(i), isHot = r.type === "hot", col = isHot ? "var(--flame)" : "var(--steel)", last = r.soft ? r.tt + d.vent / r.cp : isHot ? r.tt : r.ts;
+    g += sm ? T(0, y - 1, esc(r.id), 'font-weight="600"') + `<text x="0" y="${y + 12}" font-size="11" class="m">${esc(trunc(nm(r.id, true), 17))}</text>` + T(x0 + 1, y - 5, fx(isHot ? r.ts : r.tt, 0), 'class="m"') + T(x1 + 6, y - 5, fx(last, 0), end + ' class="m"')
+      : T(0, y + 4.5, esc(r.id), 'font-weight="600"') + T(28, y + 4.5, esc(nm(r.id, true))) + T(x0 - 10, y + 4.5, fx(isHot ? r.ts : r.tt, 0), end) + T(x1 + 18, y + 4.5, fx(last, 0) + (r.soft && d.vent > 1 ? " to stack" : "")) + T(W - 62, y + 4.5, fx(r.cp, 1), end) + T(W - 1, y + 4.5, mw(duty(r)), end);
+    g += `<path d="M${x0} ${y}H${x1}" stroke="${col}" stroke-width="2"/>` + (isHot ? `<path d="M${x1 - 1} ${y - 4.5}l9 4.5l-9 4.5z" fill="${col}"/>` : `<path d="M${x0 + 1} ${y - 4.5}l-9 4.5l9 4.5z" fill="${col}"/>`);
   });
-  if (hot.length && cold.length) { const ys = TOP + hot.length * RH; g += `<line x1="0" x2="${W}" y1="${ys}" y2="${ys}" stroke="var(--line)" stroke-dasharray="4 4"/>`; }
-  if (px !== null) g += `<line x1="${px}" x2="${px}" y1="${TOP - 18}" y2="${H - 14}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"/><text x="${px}" y="${TOP - 46}" text-anchor="middle" font-size="12" font-weight="600">Pinch ${fx(d.pinch.hot, 0)} / ${fx(d.pinch.cold, 0)} °C</text>`;
-  cols.forEach(({ u, x: cx }) => {
-    const yh = yOf(u.hot), yc = yOf(u.cold), on = u.id === selId;
-    const lab = (y, t, dy) => `<text x="${cx}" y="${(y + dy).toFixed(0)}" text-anchor="middle" font-size="12">${t}</text>`;
-    const ring = y => on ? `<circle cx="${cx}" cy="${y}" r="16" fill="none" stroke="var(--ink)" stroke-width="2"/>` : "";
-    let k = "";
-    if (u.type === "recovery" && yh !== null && yc !== null) {
-      const fill = u.status === "Existing" ? "var(--panel)" : "var(--rec)", dash = u.status === "Existing, enlarged" ? ' stroke-dasharray="3 2"' : "";
-      k += `<line x1="${cx}" x2="${cx}" y1="${yh}" y2="${yc}" stroke="var(--ink)" stroke-width="2"/>` + [yh, yc].map(y => `${ring(y)}<circle cx="${cx}" cy="${y}" r="11" fill="${fill}" stroke="var(--ink)" stroke-width="2"${dash}/>`).join("") + lab(yh, esc(u.id), -17) + lab(yc, mw(u.duty), 27);
-    } else if (u.type === "heater" && yc !== null) {
-      k += ring(yc) + `<circle cx="${cx}" cy="${yc}" r="11" fill="var(--flame)"/><text x="${cx}" y="${yc + 4.5}" text-anchor="middle" font-size="12" font-weight="700" style="fill:#fff;stroke:none">F</text>` + lab(yc, esc(u.id), -17) + lab(yc, mw(u.duty), 27);
-    } else if (u.type === "cooler" && yh !== null) {
-      k += ring(yh) + `<circle cx="${cx}" cy="${yh}" r="11" fill="var(--steel)"/><text x="${cx}" y="${yh + 4.5}" text-anchor="middle" font-size="10" font-weight="700" style="fill:#fff;stroke:none">AC</text>` + lab(yh, esc(u.id), -17) + lab(yh, mw(u.duty), 27);
-    }
-    if (k) g += `<g class="hu" data-unit="${esc(u.id)}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${esc(`${u.id}, ${UNAME[u.type]}, ${mw(u.duty)} MW`)}" data-tip="${esc(`${u.id}: ${UNAME[u.type]}, ${u.type === "recovery" ? `${nm(u.hot, true)} → ${nm(u.cold, true)}` : u.type === "heater" ? `heats ${nm(u.cold, true)}` : `cools ${nm(u.hot, true)}`}, ${mw(u.duty)} MW`)}">${k}</g>`;
+  // temperature after each unit, where another unit follows on the same stream
+  rows.forEach((r, i) => {
+    const y = yAt(i), isHot = r.type === "hot", on = [];
+    cols.forEach(c => (c.units || []).forEach(u => { if ((isHot ? u.hot : u.cold) === r.id) on.push({ u, x: c.x }); }));
+    on.sort((a, b) => isHot ? a.x - b.x : b.x - a.x).slice(0, -1).forEach(({ u, x }) => { const t = isHot ? (fin(u.hx) ? u.hx : u.ho) : u.co; if (fin(t) && fx(t, 0) !== fx(r.tt, 0)) g += T(x + (isHot ? R + 4 : -R - 4), isHot ? y + 14 : y - 5, fx(t, 0), (isHot ? "" : end) + ' class="m"'); });
   });
-  return { W, H, svg: `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Heat exchanger network grid diagram">${g}</svg>` };
+  const wrap = (uid, label, body) => `<g class="hu" data-unit="${esc(uid)}" tabindex="0" role="button" aria-pressed="${uid === selId}" aria-label="${esc(label)}" data-tip="${esc(label)}">${body}</g>`;
+  const dot = (x, y, kind, on) => `<circle cx="${x}" cy="${y}" r="20" fill="transparent"/><circle class="ex" cx="${x}" cy="${y}" r="${R}" fill="${on ? "var(--gold)" : kind === "new" ? "var(--ink)" : "var(--panel)"}" stroke="${kind === "H" ? "var(--flame)" : kind === "C" ? "var(--steel)" : "var(--ink)"}" stroke-width="2"/>${kind === "H" || kind === "C" ? `<text class="ns" x="${x}" y="${y + 3.8}" text-anchor="middle" font-size="10.5" font-weight="600"${on ? ' style="fill:#000"' : ""}>${kind}</text>` : ""}`;
+  const tag = (x, y, t, on) => T(x, y - R - 5, esc(t), mid + (on ? ' font-weight="700"' : ""));
+  cols.forEach(c => {
+    if (c.pinch) { g += `<path d="M${c.x} ${TOP - 14}V${H - 4}" stroke="var(--ink)" stroke-dasharray="6 4"/>` + T(c.x, TOP - 20, `Pinch ${fx(d.pinch.hot, 0)} / ${fx(d.pinch.cold, 0)} °C`, mid + ' font-weight="600"'); return; }
+    c.units.forEach(u => {
+      const x = +c.x.toFixed(1), yh = yOf(u.hot), yc = yOf(u.cold), on = u.id === selId, tip = `${u.id}, ${u.type === "recovery" ? `${nm(u.hot, true)} to ${nm(u.cold, true)}` : u.type === "heater" ? `fired heat for ${nm(u.cold, true)}` : `air cooler on ${nm(u.hot, true)}`}, ${mw(u.duty)} MW`;
+      if (u.type === "recovery" && yh !== null && yc !== null) {
+        const kind = isOld(u) ? "old" : "new";
+        g += `<path d="M${x} ${yh}V${yc}" stroke="var(--ink)" stroke-width="1.5"${u.viaLoop ? ' stroke-dasharray="5 4"' : ""}/>`;
+        if (u.viaLoop) g += wrap("WHRU", `WHRU, exhaust to hot oil, ${mw(u.duty)} MW`, dot(x, yh, kind, selId === "WHRU") + tag(x, yh, "WHRU", selId === "WHRU")) + wrap(u.id, tip, dot(x, yc, kind, on) + tag(x, yc, u.id, on) + T(x, yc + R + 13, mw(u.duty), mid));
+        else g += wrap(u.id, tip, dot(x, yh, kind, on) + dot(x, yc, kind, on) + tag(x, yh, u.id, on) + T(x, yc + R + 13, mw(u.duty), mid));
+      } else { const y = u.type === "heater" ? yc : yh; if (y !== null) g += wrap(u.id, tip, dot(x, y, u.type === "heater" ? "H" : "C", on) + tag(x, y, u.id, on) + (sm ? T(x, y + R + 12, mw(u.duty), mid) : T(x + (u.type === "heater" ? -1 : 1) * (R + 5), y + 14, mw(u.duty), u.type === "heater" ? end : ""))); }
+    });
+  });
+  return { W, H, svg: `<svg viewBox="0 0 ${W.toFixed(0)} ${H}" width="${W.toFixed(0)}" height="${H}" role="img" aria-label="Heat exchanger network grid diagram">${g}</svg>` };
 }
 function unitCost(u) {
   if (u.type !== "recovery" || !(u.area > 0)) return null;
@@ -2186,35 +2259,43 @@ function unitCost(u) {
   if (u.status === "Existing, enlarged") { const b = m.base.matches.find(x => x.hot === u.hot && x.cold === u.cold); if (b) { area = Math.max(0, u.area - b.area); note = `Cost of the ${fx(area, 0)} m² added to the existing ${fx(b.area, 0)} m².`; } }
   const c = E.exchangerInstalledCost(area, SF.COST); return { cost: c.cost * f, shells: c.shells, note };
 }
-function unitRows(u) {
-  const rows = [], tr = (l, v) => rows.push([l, v]);
-  const t2 = (a, b) => fin(a) && fin(b) ? `${fx(a, 0)} → ${fx(b, 0)} °C` : "";
-  tr("Type", UNAME[u.type] + (u.status ? ` <span class="pill${u.status === "New" ? " new" : ""}">${esc(u.status)}</span>` : ""));
-  tr("Duty", `${mw(u.duty)} MW (${fx(u.duty, 0)} kW)`);
-  tr("Hot side", esc(u.hs) + (t2(u.hi, u.ho) ? ", " + t2(u.hi, u.ho) : ""));
-  tr("Cold side", esc(u.cs) + (t2(u.ci, u.co) ? ", " + t2(u.ci, u.co) : ""));
-  if (u.dz && [u.hi, u.ho, u.ci, u.co].every(fin)) {
-    const d = u.dz, need = fin(u.approachReq) ? u.approachReq : inp.dTmin;
-    tr("ΔT, hot end / cold end", `${fx(d.d1, 1)} / ${fx(d.d2, 1)} °C${u.boiling ? " (amine boiling taken as isothermal)" : ""}`);
-    tr("Approach check", Math.min(d.d1, d.d2) >= need - 0.05 ? `<span class="ok">Meets the ${fx(need, 0)} °C minimum at both ends</span>` : `<span class="bad">Below the ${fx(need, 0)} °C minimum</span>`);
-    tr("LMTD and F correction", `${fx(d.lm, 1)} °C, F = ${fx(d.F, 3)}${d.nSeries > 1 ? ` with ${d.nSeries} shells in series` : u.boiling ? " (one side isothermal)" : ""}`);
-    tr("Overall U, clean / with fouling", `${fx(d.u * 1000, 0)} / ${fx(d.ud * 1000, 0)} W/m²·K (R<sub>f</sub> ${fx(d.rf, 3)} m²·K/kW, TEMA)`);
-    tr("Area required, A = Q / (U F LMTD)", `${fx(d.aReq, 0)} m²`);
-    if (d.rate) tr("U from calculated coefficients", `${fx(d.rate.uRated * 1000, 0)} W/m²·K, needs ${fx(d.rate.aRated, 0)} m²`);
-    if (d.rate && (d.rate.t.v || d.rate.s.v)) tr("Pressure drop, tubes / shell", `${d.rate.t.v ? fx(d.rate.t.dp, 0) : "–"} / ${d.rate.s.v ? fx(d.rate.s.dp, 0) : "–"} kPa${d.rate.t.v ? ` at ${fx(d.rate.t.v, 1)}` : ""}${d.rate.s.v ? ` / ${fx(d.rate.s.v, 1)}` : ""}${d.rate.t.v || d.rate.s.v ? " m/s" : ""}`);
-    tr("Selected exchanger", `${d.shells} × ${fx(d.shellIn, d.shellIn % 1 ? 2 : 0)} in. shell${d.shells > 1 ? "s" : ""}, ${d.tubes} tubes each (3/4 in. OD, 20 ft, 1 in. triangular pitch, 2 passes): ${fx(d.aInst, 0)} m² (+${fx(d.excess * 100, 0)} %)`);
-  } else if ([u.hi, u.ho, u.ci, u.co].every(fin)) {
-    const d1 = u.hi - u.co, d2 = u.ho - u.ci, L = E.lmtd(d1, d2);
-    tr("ΔT, hot end / cold end", `${fx(d1, 1)} / ${fx(d2, 1)} °C`);
-    if (u.type === "recovery") tr("Approach check", Math.min(d1, d2) >= inp.dTmin - 0.5 ? `<span class="ok">Meets ΔT<sub>min</sub> of ${fx(inp.dTmin, 0)} °C</span>` : `<span class="bad">Below ΔT<sub>min</sub> of ${fx(inp.dTmin, 0)} °C</span>`);
-    tr("LMTD, counter-current (F = 1)", `${fx(L, 1)} °C`);
-    if (u.area > 0) { const U = fin(u.u) && u.u > 0 ? u.u : u.duty / (u.area * L); tr("Overall U", `${fx(U * 1000, 0)} W/m²·K`); tr("Area, A = Q / (U × LMTD)", `${fx(u.area, 0)} m²`); }
+// Specification sheet for one unit, set out like an exchanger data sheet: the two sides next to each other, then
+// performance, then construction. Returns [left html, right html].
+const inch = v => fx(v, v % 1 ? 2 : 0) + " in.";
+function specSheet(u) {
+  const two = (head, rows) => `<table class="spec"><thead><tr><th></th>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.filter(r => r && r.slice(1).some(v => v !== "" && v !== null && v !== undefined)).map(r => `<tr><th>${r[0]}</th><td>${r[1] || ""}</td><td>${r[2] || ""}</td></tr>`).join("")}</tbody></table>`;
+  const one = (title, rows) => { const k = rows.filter(r => r && r[1] !== "" && r[1] !== null && r[1] !== undefined); return k.length ? `<table class="spec one"><thead><tr><th colspan="2">${title}</th></tr></thead><tbody>${k.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</tbody></table>` : ""; };
+  const ok4 = [u.hi, u.ho, u.ci, u.co].every(fin), t1 = v => fin(v) ? fx(v, Math.abs(v - Math.round(v)) < .05 ? 0 : 1) : "", cost = unitCost(u);
+  const costRow = cost ? ["Installed cost", cost.cost > 0 ? `${money(cost.cost, 2)} <span class="src">Class 5, −30 % / +50 %</span>` : "None, already in the plant"] : null;
+  if (u.type === "coil") {
+    const c = u.coil, k = (cadList().find(x => x.id === "WHRU") || {}).mech, L = m.S2.loop, f = 1.3 * 1.2 * (Number(inp.capexFactor) || 1);
+    return [two(["Exhaust side", "Oil side"], [["Fluid", "Turbine exhaust (H6)", "Hot oil"], ["Flow, kg/s", fx(c.mGas, 1), fx(L.mOil, 1)], ["Temperature in, °C", t1(u.hi), t1(u.ci)], ["Temperature out, °C", t1(u.ho), t1(u.co)], ["Velocity, m/s", `${fx(c.vMax, 1)} between tubes`, k ? fx(k.v, 1) : ""], ["Pressure drop, kPa", fx(c.dp, 2), k ? fx(k.dp, 0) : ""], ["Film coefficient, W/m²·K", fx(c.ho, 0), fx(OM.OPS.oilH * 1000, 0)], ["Fouling resistance, m²·K/kW", foul("H6"), foul("OIL")]]) +
+      one("Performance", [["Duty", `${fx(u.duty, 0)} kW`], ["LMTD", `${fx(c.lm, 1)} °C`], ["U on the finned surface", `${fx(c.uO, 1)} W/m²·K`], ["Finned surface, needed / installed", `${fx(c.aReq, 0)} / ${fx(c.area, 0)} m²`], ["Oil film at the hottest tube", `${fx(c.filmT, 0)} °C, limit ${fx(OM.OPS.oilFilmMax, 0)} °C`]]),
+      one("Construction", [["Tubes", `${c.rows} rows of ${c.nT}, 2 in. OD, ${fx(c.L, 2)} m long`], ["Fins", "4 per inch, 0.75 in. high, solid"], k ? ["Oil circuits", `${k.circuits}, ${k.passes} passes each`] : null, k ? ["Oil side design", `${fx(k.p, 0)} kPag, ${fx(k.tD, 0)} °C`] : null, ["Installed cost", `${money(L.costs.whru * f, 2)} <span class="src">Class 5, −30 % / +50 %</span>`]])];
   }
-  const c = unitCost(u); if (c) tr("Installed cost", c.cost > 0 ? `${money(c.cost, 2)}${c.shells > 1 ? `, ${c.shells} shells` : ""}<br><span class="src">Turton correlation, Class 5 (−30 %/+50 %). ${c.note}</span>` : c.note);
-  if (u.type === "heater") { const f = firedCost(u.duty); tr("Fuel burned", `${fx(f.gj, 0)} GJ/yr, ${fx(f.co2, 0)} t CO₂e/yr`); tr("Fuel and carbon cost", `${money(f.fuel + f.carbon, 2)}/yr at the current inputs`); }
-  if (u.type === "cooler") tr("Fan power", `about ${fx(u.duty * SF.ECON.fanFactor, 0)} kW (${fx(SF.ECON.fanFactor * 100, 0)} % of duty)`);
-  return rows;
+  if (u.type === "heater") { const f = firedCost(u.duty); return [one("Fired heat", [["Stream heated", `${esc(nm(u.cold))} (${u.cold})`], ["Duty", `${fx(u.duty, 0)} kW`], ["Stream in / out", fin(u.ci) ? `${t1(u.ci)} / ${t1(u.co)} °C` : ""], ["Hot oil in / out", fin(u.hi) ? `${t1(u.hi)} / ${t1(u.ho)} °C` : ""], ["Fuel burned", `${fx(f.gj, 0)} GJ/yr`], ["CO₂e", `${fx(f.co2, 0)} t/yr`], ["Fuel and carbon cost", `${money(f.fuel + f.carbon, 2)}/yr`]]), ""]; }
+  if (u.type === "cooler") return [one("Air cooler", [["Stream cooled", `${esc(nm(u.hot))} (${u.hot})`], ["Duty", `${fx(u.duty, 0)} kW`], ["Stream in / out", `${t1(u.hi)} / ${t1(u.ho)} °C`], ["Air in / out", fin(u.ci) ? `${t1(u.ci)} / ${t1(u.co)} °C` : ""], ["LMTD", ok4 ? `${fx(E.lmtd(u.hi - u.co, u.ho - u.ci), 1)} °C` : ""], ["Fan power", `${fx(u.duty * SF.ECON.fanFactor, 0)} kW`]]), ""];
+  const need = fin(u.approachReq) ? u.approachReq : inp.dTmin, d = u.dz, a1 = u.hi - u.co, a2 = u.ho - u.ci, okA = Math.min(a1, a2) >= need - .05;
+  const appr = ["Approach, hot / cold end", `${fx(a1, 1)} / ${fx(a2, 1)} °C, ${okA ? `minimum ${fx(need, 0)}` : `<span class="bad">below the minimum of ${fx(need, 0)}</span>`}`];
+  const hot = `${esc(u.viaLoop ? "Hot oil" : nm(u.hot, true) + ` (${u.hot})`)}`, cold = `${esc(nm(u.cold, true))} (${u.cold})`, hid = u.viaLoop ? "OIL" : u.hot;
+  if (!d || !OM) return [two(["Hot side", "Cold side"], [["Stream", hot, cold], ["Temperature in, °C", t1(u.hi), t1(u.ci)], ["Temperature out, °C", t1(u.ho), t1(u.co)]]) + one("Performance", [["Duty", `${fx(u.duty, 0)} kW`], ok4 ? appr : null, ["LMTD", ok4 ? `${fx(E.lmtd(a1, a2), 1)} °C` : ""], ["U", u.area > 0 && ok4 ? `${fx((fin(u.u) && u.u > 0 ? u.u : u.duty / (u.area * E.lmtd(a1, a2))) * 1000, 0)} W/m²·K` : ""], ["Area", u.area > 0 ? `${fx(u.area, 0)} m²` : ""], costRow]), ""];
+  const r = d.rate, hotT = r ? r.tubeFluid === "hot" : false, x = opt(sel).n.exchangers.find(z => z.id === u.id); let k = null; try { k = CadModel.mechanical(x, sel === "S2" ? m.streams : m.proc, opt(sel).loop); } catch (e) { k = null; }
+  const side = (h, sh, tb) => [h, sh, tb], pick = (h, c) => hotT ? [c, h] : [h, c], lim = id => OM.DP_MAX[OM.SERVICE[id] === "gas" ? "gas" : "liquid"], [sid, tid] = pick(hid, u.cold), old = u.status === "Existing";
+  const flow = z => z && z.m > 0 ? fx(z.m * d.nParallel, z.m * d.nParallel < 10 ? 2 : 1) : "", boil = u.boiling;
+  const left = two(r ? ["Shell side", "Tube side"] : ["Hot side", "Cold side"], [
+    side("Fluid", ...(k ? [k.S, k.T].map(z => `${esc(z.name)}${z.id === "OIL" ? "" : ` (${z.id})`}`) : pick(hot, cold))), k ? side("Flow, kg/s", flow(k.S), flow(k.T)) : null,
+    side("Temperature in, °C", ...pick(t1(u.hi), t1(u.ci))), side("Temperature out, °C", ...pick(t1(u.ho), boil ? `${t1(u.co)}, boiling` : t1(u.co))),
+    side("Pressure, kPag", fx(OM.PRESSURE[sid], 0), fx(OM.PRESSURE[tid], 0)),
+    r ? side("Velocity, m/s", r.s.v ? fx(r.s.v, 2) : "", r.t.v ? fx(r.t.v, 2) : "") : null,
+    r ? side("Pressure drop / allowed, kPa", r.s.v ? `${fx(r.s.dp, 0)} / ${lim(sid)}` : "", r.t.v ? `${fx(r.t.dp, 0)} / ${lim(tid)}` : "") : null,
+    r ? side("Film coefficient, W/m²·K", fx(r.s.h * 1000, 0), fx(r.t.h * 1000, 0)) : null, side("Fouling resistance, m²·K/kW", foul(sid), foul(tid))]) +
+    one("Performance", [["Duty", `${fx(u.duty, 0)} kW`], appr, ["LMTD, F factor", `${fx(d.lm, 1)} °C, ${fx(d.F, 3)}`], ["U clean / with fouling", `${fx(d.u * 1000, 0)} / ${fx(d.ud * 1000, 0)} W/m²·K`], r ? ["U from the coefficients above", `${fx(r.uRated * 1000, 0)} W/m²·K`] : null, ["Area, needed / installed", `${fx(Math.max(d.aReq, r ? r.aRated : 0), 0)} / ${fx(d.aInst, 0)} m²`]]);
+  const how = d.nSeries > 1 && d.nParallel > 1 ? `, ${d.nParallel} trains of ${d.nSeries} in series` : d.nSeries > 1 ? " in series" : d.nParallel > 1 ? " in parallel" : "";
+  const right = one(old ? "Construction (estimated from today's duty)" : "Construction", [["Type", k ? `TEMA ${k.type}` : ""], ["Shells", `${d.shells} × ${inch(d.shellIn)}${how}`], ["Tubes per shell", `${d.tubes}, 3/4 in. OD, 20 ft, 2 passes`], ["Tube pitch", "1 in. triangular"],
+    k && !old ? ["Design pressure, shell / tubes", `${fx(k.pS, 0)} / ${fx(k.pT, 0)} kPag at ${fx(k.tD, 0)} °C`] : null, k && !old ? ["Shell / tubesheet thickness", `${fx(k.shell.t, 1)} / ${fx(k.sheet.t, 0)} mm`] : null, k && !old ? ["Weight, each shell", `${fx(k.dry / 1000, 1)} t`] : null, costRow]);
+  return [left, right];
 }
+const foul = id => inp.fouling === false ? "0" : fx(OM.FOUL[OM.SERVICE[id]], 3);
 /* ---------------- network synthesis: temperature intervals, stream pairs, exchanger design steps ---------------- */
 const span = a => { const o = []; let s0 = a[0], p = a[0]; for (const v of a.slice(1).concat([null])) { if (v === p + 1) { p = v; continue; } o.push(s0 === p ? `${s0}` : `${s0}–${p}`); s0 = p = v; } return a.length ? o.join(", ") : ""; };
 function ivData(id) {
@@ -2222,99 +2303,101 @@ function ivData(id) {
   const o = opt(id), ss = id === "S2" ? m.streams : m.proc, t = o.n.targets, on = ss.filter(s => s.cp > 0 && s.ts !== s.tt);
   return { id, o, t, iv: t.intervals, pairs: OM.matchTable(o.n, ss), hot: on.filter(s => s.type === "hot").sort((a, b) => b.ts - a.ts), cold: on.filter(s => s.type === "cold").sort((a, b) => b.tt - a.tt) };
 }
-function ivSvg(d, unit, compact) {
-  const RH = 27, TOP = 74, LX = 112, CW = compact ? 62 : 68, GAP = 26, RW = 264;
+function ivSvg(d, unit, width) {
+  const sm = width < 640, RH = sm ? 25 : 24, TOP = 58, LX = sm ? 78 : 96, GAP = 22, RW = sm ? 214 : 262, n = d.hot.length + d.cold.length;
+  const CW = sm ? 54 : Math.max(54, Math.min(92, (width - LX - GAP - 12 - RW) / n));
   const cols = [...d.hot.map(s => ({ s, hot: true })), ...d.cold.map(s => ({ s, hot: false }))];
   cols.forEach((c, i) => { c.x = LX + i * CW + CW / 2 + (c.hot ? 0 : GAP); });
-  const xr = LX + cols.length * CW + GAP + 14, W = xr + RW, H = TOP + d.iv.length * RH + 34, yk = k => TOP + k * RH;
-  const p = unit ? d.pairs.find(z => z.unit === unit) : null, use = new Set();
+  const xr = LX + n * CW + GAP + 12, W = xr + RW, H = TOP + d.iv.length * RH + 26, yk = k => TOP + k * RH, c1 = xr + (sm ? 54 : 70), c2 = c1 + (sm ? 64 : 80), c3 = c2 + 16;
+  const p = unit ? d.pairs.find(z => z.unit === unit || (unit === "WHRU" && z.oil && z.unit)) : null, use = new Set();
   if (p) { p.hotInts.forEach(k => use.add(p.hot + k)); p.coldInts.forEach(k => use.add(p.cold + k)); }
-  let g = `<text class="m" x="14" y="${TOP - 10}" font-size="12">No.</text><text class="m" x="${LX - 8}" y="${TOP - 10}" text-anchor="end" font-size="12">°C, shifted</text>`;
-  g += `<text x="${cols[0].x - CW / 2 + 4}" y="16" font-size="13" font-weight="600">Hot streams, cooling down</text>`;
-  const c0 = cols.find(c => !c.hot); if (c0) g += `<text x="${c0.x - CW / 2 + 4}" y="16" font-size="13" font-weight="600">Cold streams, warming up</text>`;
-  g += `<text class="m" x="${xr + 66}" y="${TOP - 24}" text-anchor="end" font-size="12">Surplus or</text><text class="m" x="${xr + 66}" y="${TOP - 10}" text-anchor="end" font-size="12">deficit, kW</text><text class="m" x="${xr + 146}" y="${TOP - 24}" text-anchor="end" font-size="12">Passed</text><text class="m" x="${xr + 146}" y="${TOP - 10}" text-anchor="end" font-size="12">down, kW</text><text class="m" x="${xr + 162}" y="${TOP - 10}" font-size="12">Exchangers</text>`;
+  const t = (x, y, v, o = "") => `<text x="${x}" y="${y}" font-size="12.5" ${o}>${v}</text>`, end = 'text-anchor="end"', mid = 'text-anchor="middle"';
+  let g = t(0, TOP - 8, "No.", 'class="m"') + t(LX - 10, TOP - 8, "°C", end + ' class="m"') + t(c1, TOP - 24, "Net,", end + ' class="m"') + t(c1, TOP - 8, "kW", end + ' class="m"') + t(c2, TOP - 24, "Cascade,", end + ' class="m"') + t(c2, TOP - 8, "kW", end + ' class="m"') + t(c3, TOP - 8, "Units", 'class="m"');
+  cols.forEach(({ s, hot, x }) => d.iv.forEach((v, k) => { if (use.has(s.id + (k + 1)) && (hot ? v.hot : v.cold).includes(s.id)) g += `<rect x="${x - CW / 2 + 2}" y="${yk(k)}" width="${CW - 4}" height="${RH}" fill="var(--gold)"/>`; }));
   d.iv.forEach((v, k) => {
     const y = yk(k), act = d.pairs.filter(z => z.unit && (z.hotInts.includes(k + 1) || z.coldInts.includes(k + 1))).map(z => z.unit);
-    if (k % 2) g += `<rect x="${LX - 4}" y="${y}" width="${W - LX}" height="${RH}" fill="var(--soft)"/>`;
-    g += `<line x1="${LX - 4}" x2="${W - 4}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${LX - 8}" y="${y + 4}" text-anchor="end" font-size="12" class="m">${fx(v.hi, v.hi % 1 ? 1 : 0)}</text><text x="20" y="${y + RH / 2 + 4}" font-size="13" font-weight="600">${k + 1}</text>`;
-    g += `<text x="${xr + 66}" y="${y + RH / 2 + 4}" text-anchor="end" font-size="13">${v.deltaH > 0.5 ? "+" : ""}${fx(v.deltaH, 0)}</text><text x="${xr + 146}" y="${y + RH / 2 + 4}" text-anchor="end" font-size="13">${fx(v.feasibleOut, 0)}</text><text x="${xr + 162}" y="${y + RH / 2 + 4}" font-size="12">${esc([...new Set(act)].join(", "))}</text>`;
+    g += `<path d="M${LX - 4} ${y}H${W}" stroke="var(--line)"/>` + t(LX - 10, y + 4, fx(v.hi, v.hi % 1 ? 1 : 0), end + ' class="m"') + t(0, y + RH / 2 + 4, k + 1) + t(c1, y + RH / 2 + 4, fx(v.deltaH, 0), end) + t(c2, y + RH / 2 + 4, fx(v.feasibleOut, 0), end) + t(c3, y + RH / 2 + 4, esc([...new Set(act)].join(", ")));
   });
   const yEnd = yk(d.iv.length), last = d.iv[d.iv.length - 1];
-  g += `<line x1="${LX - 4}" x2="${W - 4}" y1="${yEnd}" y2="${yEnd}" stroke="var(--line)"/><text x="${LX - 8}" y="${yEnd + 4}" text-anchor="end" font-size="12" class="m">${fx(last.lo, last.lo % 1 ? 1 : 0)}</text>`;
+  g += `<path d="M${LX - 4} ${yEnd}H${W}" stroke="var(--line)"/>` + t(LX - 10, yEnd + 4, fx(last.lo, last.lo % 1 ? 1 : 0), end + ' class="m"');
   cols.forEach(({ s, hot, x }) => {
     const ks = d.iv.filter(v => (hot ? v.hot : v.cold).includes(s.id)).map(v => v.k); if (!ks.length) return;
     const a = yk(ks[0]), b = yk(ks[ks.length - 1] + 1), c = hot ? "var(--flame)" : "var(--steel)", lx = x - CW / 2 + 9;
-    g += `<text x="${x}" y="${TOP - 38}" text-anchor="middle" font-size="13" font-weight="600">${esc(s.id)}</text><text class="m" x="${x}" y="${TOP - 23}" text-anchor="middle" font-size="12">${fx(s.ts, 0)}→${fx(s.tt, 0)}</text>`;
-    ks.forEach(k => { if (use.has(s.id + (k + 1))) g += `<rect x="${x - CW / 2 + 2}" y="${yk(k) + 1.5}" width="${CW - 4}" height="${RH - 3}" rx="3" fill="var(--rec)" opacity=".42"/>`; });
-    g += hot ? `<line x1="${lx}" x2="${lx}" y1="${a + 2}" y2="${b - 8}" stroke="${c}" stroke-width="3"/><path d="M${lx - 5} ${b - 9}h10l-5 8z" fill="${c}"/>` : `<line x1="${lx}" x2="${lx}" y1="${a + 8}" y2="${b - 2}" stroke="${c}" stroke-width="3"/><path d="M${lx - 5} ${a + 9}h10l-5 -8z" fill="${c}"/>`;
-    ks.forEach(k => { const v = d.iv[k]; g += `<text x="${x + CW / 2 - 6}" y="${yk(k) + RH / 2 + 4}" text-anchor="end" font-size="12.5">${fx(s.cp * (v.hi - v.lo), 0)}</text>`; });
+    g += t(x, TOP - 24, esc(s.id), mid + ' font-weight="600"') + t(x, TOP - 8, `${fx(s.ts, 0)}–${fx(s.tt, 0)}`, mid + ' class="m"');
+    g += hot ? `<path d="M${lx} ${a + 1}V${b - 7}" stroke="${c}" stroke-width="2"/><path d="M${lx - 4} ${b - 8}h8l-4 7z" fill="${c}"/>` : `<path d="M${lx} ${b - 1}V${a + 7}" stroke="${c}" stroke-width="2"/><path d="M${lx - 4} ${a + 8}h8l-4 -7z" fill="${c}"/>`;
+    ks.forEach(k => { const v = d.iv[k], on = use.has(s.id + (k + 1)); g += t(x + CW / 2 - 7, yk(k) + RH / 2 + 4, fx(s.cp * (v.hi - v.lo), 0), end + (on ? ' class="ns" style="fill:#000"' : "")); });
   });
-  const pi = d.t.pinchIndex, kp = fin(d.t.pinchShifted) ? d.iv.findIndex(v => Math.abs(v.lo - d.t.pinchShifted) < 1e-3) : -1;
-  if (kp >= 0) g += `<line x1="8" x2="${W - 4}" y1="${yk(kp + 1)}" y2="${yk(kp + 1)}" stroke="var(--flame)" stroke-width="2" stroke-dasharray="7 4"/><text x="8" y="${yk(kp + 1) - 4}" font-size="12" font-weight="600" style="fill:var(--flame)">Pinch</text>`;
-  g += `<text class="m" x="8" y="${H - 8}" font-size="12">kW given up or taken in by each stream in each interval. Hot side = shifted + ${fx(inp.dTmin / 2, 1)} °C, cold side = shifted − ${fx(inp.dTmin / 2, 1)} °C.</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;min-width:${compact ? W : 860}px;max-width:${W}px" role="img" aria-label="Streams in each temperature interval">${g}</svg>`;
+  const kp = fin(d.t.pinchShifted) ? d.iv.findIndex(v => Math.abs(v.lo - d.t.pinchShifted) < 1e-3) : -1;
+  if (kp >= 0) g += `<path d="M${LX - 4} ${yk(kp + 1)}H${W}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 4"/>` + t(sm ? 11 : 24, yk(kp + 1) + 4, "Pinch", 'font-weight="600"');
+  return `<svg viewBox="0 0 ${W.toFixed(0)} ${H}" width="${W.toFixed(0)}" height="${H}" role="img" aria-label="Streams in each temperature interval">${g}</svg>`;
 }
 function pairText(p) {
-  return `<b>${esc(p.unit)}</b> takes heat from ${esc(nm(p.hot, true))} (${p.hot}) in interval${p.hotInts.length > 1 ? "s" : ""} ${span(p.hotInts)} and gives it to ${esc(nm(p.cold, true))} (${p.cold}) in interval${p.coldInts.length > 1 ? "s" : ""} ${span(p.coldInts)}. Heat only moves to the same interval or a cooler one, so the match is feasible.`;
+  return `${esc(p.unit)}: ${p.hot} gives up heat in interval${p.hotInts.length > 1 ? "s" : ""} ${span(p.hotInts)}, ${p.cold} takes it in ${span(p.coldInts)}.`;
 }
-function pairTable(d) {
-  return `<thead><tr><th>Hot stream</th><th>Cold stream</th><th>Route</th><th class="n">Hot side intervals</th><th class="n">Cold side intervals</th><th class="n">Most it can exchange, kW</th><th>What sets the duty</th><th>Why this pair</th><th>Unit</th><th class="n">Duty, kW</th></tr></thead><tbody>` +
-    d.pairs.map(p => `<tr${p.unit ? ` data-unit="${esc(p.unit)}" style="cursor:pointer"` : ""}${p.unit && p.unit === netSel ? ' class="on"' : ""}><td><b>${p.hot}</b> ${esc(nm(p.hot, true))}</td><td><b>${p.cold}</b> ${esc(nm(p.cold, true))}</td><td>${p.oil ? "Hot oil" : "Direct"}</td><td class="n">${span(p.hotInts)}</td><td class="n">${span(p.coldInts)}</td><td class="n">${fx(p.most, 0)}</td><td>${esc(p.why)}</td><td class="why">${esc(p.note)}</td><td>${p.unit ? `<b>${esc(p.unit)}</b>` : "–"}</td><td class="n">${p.unit ? fx(p.q, 0) : "–"}</td></tr>`).join("") + "</tbody>";
+function pairTable(d, sm) {
+  const on = p => p.unit && (p.unit === netSel || (netSel === "WHRU" && p.oil));
+  if (sm) return `<tbody class="stk">${d.pairs.map(p => `<tr${p.unit ? ` data-unit="${esc(p.unit)}" tabindex="0"` : ""}${on(p) ? ' class="on"' : ""}><td><b>${esc(p.unit || "Not built")}</b><b>${fx(p.unit ? p.q : p.most, 0)} kW</b></td><td>${p.hot} ${esc(nm(p.hot, true))} to ${p.cold} ${esc(nm(p.cold, true).toLowerCase())}${p.oil ? ", by hot oil" : ""}</td><td>Intervals ${span(p.hotInts)} to ${span(p.coldInts)}. ${esc(p.why)}.</td><td class="why">${esc(p.note)}.</td></tr>`).join("")}</tbody>`;
+  return `<thead><tr><th>Hot stream</th><th>Cold stream</th><th>Route</th><th class="n">Hot intervals</th><th class="n">Cold intervals</th><th class="n">kW</th><th>Unit</th><th>Limited by</th><th>Reason for the pair</th></tr></thead><tbody>` +
+    d.pairs.map(p => `<tr${p.unit ? ` data-unit="${esc(p.unit)}" tabindex="0"` : ""}${on(p) ? ' class="on"' : ""}><td>${p.hot} ${esc(nm(p.hot, true))}</td><td>${p.cold} ${esc(nm(p.cold, true))}</td><td>${p.oil ? "Hot oil" : "Direct"}</td><td class="n">${span(p.hotInts)}</td><td class="n">${span(p.coldInts)}</td><td class="n">${fx(p.unit ? p.q : p.most, 0)}</td><td class="t">${p.unit ? esc(p.unit) : "Not built"}</td><td>${esc(p.why)}</td><td class="why">${esc(p.note)}</td></tr>`).join("") + "</tbody>";
 }
 // Temperature against heat exchanged for one unit; the closest approach is marked.
 function tqSvg(u, W, H) {
-  if (!u || u.type !== "recovery" || ![u.hi, u.ho, u.ci, u.co].every(fin)) return "";
+  if (!u || (u.type !== "recovery" && u.type !== "coil") || ![u.hi, u.ho, u.ci, u.co].every(fin)) return "";
   const L = 42, R = 14, T = 20, B = 36, hi = Math.max(u.hi, u.co), lo = Math.min(u.ho, u.ci), stp = hi - lo > 160 ? 50 : hi - lo > 70 ? 25 : 10, y0 = Math.floor(lo / stp) * stp, y1 = Math.ceil((hi + stp * .15) / stp) * stp;
   const X = f => L + f * (W - L - R), Y = t => T + (1 - (t - y0) / (y1 - y0)) * (H - T - B), Q = u.sent || u.duty;
   let g = "";
   for (let y = y0; y <= y1 + 1e-9; y += stp) g += `<line x1="${L}" x2="${W - R}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}" stroke="var(--line)"/><text class="m" x="${L - 6}" y="${(Y(y) + 4).toFixed(1)}" text-anchor="end" font-size="13">${y}</text>`;
-  g += `<text class="m" x="${L}" y="${H - 8}" font-size="13">0</text><text class="m" x="${W - R}" y="${H - 8}" text-anchor="end" font-size="13">${fx(Q, 0)} kW exchanged</text><text class="m" x="${L + 4}" y="${T - 6}" font-size="13">°C</text>`;
-  g += `<path d="M${X(0)} ${Y(u.ho).toFixed(1)}L${X(1)} ${Y(u.hi).toFixed(1)}L${X(1)} ${Y(u.co).toFixed(1)}L${X(0)} ${Y(u.ci).toFixed(1)}z" fill="var(--rec)" opacity=".14"/>`;
-  g += `<line x1="${X(1)}" x2="${X(0)}" y1="${Y(u.hi).toFixed(1)}" y2="${Y(u.ho).toFixed(1)}" stroke="var(--flame)" stroke-width="3"/><line x1="${X(0)}" x2="${X(1)}" y1="${Y(u.ci).toFixed(1)}" y2="${Y(u.co).toFixed(1)}" stroke="var(--steel)" stroke-width="3"/>`;
-  const d1 = u.hi - u.co, d2 = u.ho - u.ci, gap = (x, a, b, t, an) => `<line x1="${x}" x2="${x}" y1="${Y(a).toFixed(1)}" y2="${Y(b).toFixed(1)}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${x + (an === "end" ? -6 : 6)}" y="${((Y(a) + Y(b)) / 2 + 4).toFixed(1)}" text-anchor="${an}" font-size="13" font-weight="600">ΔT ${fx(t, 1)}</text>`;
+  g += `<text class="m" x="${L}" y="${H - 8}" font-size="13">0</text><text class="m" x="${W - R}" y="${H - 8}" text-anchor="end" font-size="13">${fx(Q, 0)} kW</text><text class="m" x="${L + 4}" y="${T - 6}" font-size="13">°C</text>`;
+  g += `<line x1="${X(1)}" x2="${X(0)}" y1="${Y(u.hi).toFixed(1)}" y2="${Y(u.ho).toFixed(1)}" stroke="var(--flame)" stroke-width="2"/><line x1="${X(0)}" x2="${X(1)}" y1="${Y(u.ci).toFixed(1)}" y2="${Y(u.co).toFixed(1)}" stroke="var(--steel)" stroke-width="2"/>`;
+  const d1 = u.hi - u.co, d2 = u.ho - u.ci, gap = (x, a, b, t, an) => `<line x1="${x}" x2="${x}" y1="${Y(a).toFixed(1)}" y2="${Y(b).toFixed(1)}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${x + (an === "end" ? -6 : 6)}" y="${((Y(a) + Y(b)) / 2 + 4).toFixed(1)}" text-anchor="${an}" font-size="13">${fx(t, 1)} °C</text>`;
   g += gap(X(0) + 5, u.ho, u.ci, d2, "start") + gap(X(1) - 5, u.hi, u.co, d1, "end");
-  g += `<text x="${X(.5)}" y="${(Y((u.hi + u.ho) / 2) - 9).toFixed(1)}" text-anchor="middle" font-size="13">hot ${fx(u.hi, 0)} → ${fx(u.ho, 0)}</text><text x="${X(.5)}" y="${(Y((u.ci + u.co) / 2) + 19).toFixed(1)}" text-anchor="middle" font-size="13">cold ${fx(u.ci, 0)} → ${fx(u.co, 0)}${u.boiling && Math.abs(u.ci - u.co) < 0.01 ? ", boiling" : ""}</text>`;
+  const hn = u.viaLoop ? "Hot oil" : nm(u.hot, true), cn = u.type === "coil" ? "Hot oil" : nm(u.cold, true) + (u.boiling && Math.abs(u.ci - u.co) < .01 ? ", boiling" : "");
+  g += `<text x="${X(.5)}" y="${(Y((u.hi + u.ho) / 2) - 10).toFixed(1)}" text-anchor="middle" font-size="13">${esc(hn)}</text><text x="${X(.5)}" y="${(Y((u.ci + u.co) / 2) + 19).toFixed(1)}" text-anchor="middle" font-size="13">${esc(cn)}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperature against heat exchanged, ${esc(u.id)}">${g}</svg>`;
 }
-function drawTq() { const b = $("tq"); if (!b || !m || b.offsetParent === null) return; const u = netData(sel).units.find(x => x.id === netSel), W = b.clientWidth, H = b.clientHeight; if (W && H) b.innerHTML = tqSvg(u, W, H) || `<p class="hint">Pick a heat recovery exchanger to see its temperatures.</p>`; }
-// The design calculation for one exchanger with its own numbers: [step, working, source].
+function netUnits(id) {
+  const d = netData(id), o = id === "S2" ? m.S2 : null, L = o && o.loop, i = d.units.findIndex(u => u.viaLoop);
+  const all = d.units.slice(); if (L && o.coil && i >= 0) all.splice(i, 0, { id: "WHRU", type: "coil", hot: "H6", cold: "OIL", duty: L.Q, hi: L.exhaustIn, ho: L.exhaustOut, ci: L.ret, co: L.supply, hs: "Turbine exhaust", cs: "Hot oil", status: "New", coil: o.coil });
+  return { d, all };
+}
+function drawTq() { const b = $("tq"); if (!b || !m || b.offsetParent === null) return; const u = netUnits(sel).all.find(x => x.id === netSel), W = b.clientWidth, H = b.clientHeight; if (W && H) b.innerHTML = tqSvg(u, W, H); }
+// The design calculation for one exchanger with its own numbers: [step, working, result, source].
 function workRows(u) {
-  const d = u.dz, S_ = OM.side, by = Object.fromEntries((sel === "S2" ? m.streams : m.proc).map(s => [s.id, s])), h = by[u.hot], c = by[u.cold], r = d.rate, out = [], n0 = (v, k) => fx(v, k);
-  const add = (a, b, src) => out.push([a, b, src]), Q = d.aReq * d.ud * d.F * d.lm, wm = v => fx(v * 1000, 0), hh = u.viaLoop ? OM.OPS.oilH : h.h, hc = c.h;
-  if (u.viaLoop) { const cpo = OM.PROPS.oil.cp, mo = Q / (cpo * (u.hi - u.ho)); add("Heat balance", `Hot oil: ${n0(mo, 1)} kg/s × ${n0(cpo, 2)} kJ/kg·K × (${n0(u.hi, 0)} − ${n0(u.ho, 0)}) = <b>${n0(Q, 0)} kW</b>. ${u.boiling ? `The ${esc(nm(u.cold, true).toLowerCase())} boils at ${n0(u.ci, 0)} °C and takes it as latent heat.` : ""}`, "First law"); }
-  else add("Heat balance", `${u.hot}: ${n0(h.cp, 2)} kW/K × (${n0(u.hi, 1)} − ${n0(u.ho, 1)}) = <b>${n0(h.cp * (u.hi - u.ho), 0)} kW</b> given up. ${u.boiling ? `${u.cold} boils at ${n0(u.ci, 0)} °C and takes it as latent heat.` : `${u.cold}: ${n0(c.cp, 2)} kW/K × (${n0(u.co, 1)} − ${n0(u.ci, 1)}) = ${n0(c.cp * (u.co - u.ci), 0)} kW taken in.`}`, "First law");
-  const need = fin(u.approachReq) ? u.approachReq : inp.dTmin;
-  add("Temperature check", `Hot end ${n0(u.hi, 1)} − ${n0(u.co, 1)} = ${n0(d.d1, 1)} °C; cold end ${n0(u.ho, 1)} − ${n0(u.ci, 1)} = ${n0(d.d2, 1)} °C. ${Math.min(d.d1, d.d2) >= need - 0.05 ? `Both are at least ${n0(need, 0)} °C, so <b>heat flows the right way</b>.` : `<span class="bad">Below the ${n0(need, 0)} °C needed.</span>`}`, "Second law; ΔTmin from Inputs");
-  add("LMTD", Math.abs(d.d1 - d.d2) < 1e-6 ? `Both ends are equal, so LMTD = <b>${n0(d.lm, 1)} °C</b>` : `(${n0(d.d1, 1)} − ${n0(d.d2, 1)}) / ln(${n0(d.d1, 1)} / ${n0(d.d2, 1)}) = <b>${n0(d.lm, 1)} °C</b>`, "Counter-current flow");
-  if (u.boiling) add("F correction", "One side stays at one temperature, so <b>F = 1</b>", "Kern (1950)");
-  else { const R = (u.hi - u.ho) / (u.co - u.ci), P = (u.co - u.ci) / (u.hi - u.ci); add("F correction", `R = ${n0(R, 2)}, P = ${n0(P, 2)}, ${d.nSeries} shell${d.nSeries > 1 ? "s in series" : ""}, two tube passes: <b>F = ${n0(d.F, 3)}</b>`, "Bowman, Mueller and Nagle (1940)"); }
-  add("Design U", `1 / (1/${wm(hh)} + 1/${wm(hc)} + ${n0(d.rf / 1000, 6)}) = <b>${wm(d.ud)} W/m²·K</b> with fouling`, "Film coefficients: Turton Table 11.11. Fouling: TEMA RGP-T-2.4");
-  add("Area", `Q / (U · F · LMTD) = ${n0(Q, 0)} / (${n0(d.ud, 4)} × ${n0(d.F, 3)} × ${n0(d.lm, 1)}) = <b>${n0(d.aReq, 0)} m²</b>`, "Kern (1950)");
-  add("Standard exchanger", `${d.nParallel > 1 ? `${d.nParallel} trains, ` : ""}${d.shells} shell${d.shells > 1 ? "s" : ""} of ${n0(d.shellIn, d.shellIn % 1 ? 2 : 0)} in. with ${d.tubes} tubes (3/4 in. OD, 20 ft): ${d.shells} × ${d.tubes} × π × 0.01905 × 6.096 = <b>${n0(d.aInst, 0)} m²</b>`, "Kern Table 9");
+  const d = u.dz, by = Object.fromEntries((sel === "S2" ? m.streams : m.proc).map(s => [s.id, s])), h = by[u.hot], c = by[u.cold], r = d.rate, out = [], n0 = (v, k) => fx(v, k), hc = c.h;
+  const add = (a, b, res, src) => out.push([a, b, res, src]), Q = d.aReq * d.ud * d.F * d.lm, wm = v => fx(v * 1000, 0), hh = u.viaLoop ? OM.OPS.oilH : h.h, U_ = "W/m²·K";
+  if (u.viaLoop) { const cpo = OM.PROPS.oil.cp, mo = Q / (cpo * (u.hi - u.ho)); add("Duty", `Hot oil: ${n0(mo, 1)} kg/s × ${n0(cpo, 2)} kJ/kg·K × (${n0(u.hi, 0)} − ${n0(u.ho, 0)}) °C`, `${n0(Q, 0)} kW`, "Energy balance"); }
+  else add("Duty", `${u.hot}: ${n0(h.cp, 2)} kW/K × (${n0(u.hi, 1)} − ${n0(u.ho, 1)}) °C${u.boiling ? "" : `; ${u.cold}: ${n0(c.cp, 2)} × (${n0(u.co, 1)} − ${n0(u.ci, 1)}) = ${n0(c.cp * (u.co - u.ci), 0)} kW`}`, `${n0(h.cp * (u.hi - u.ho), 0)} kW`, "Energy balance");
+  const need = fin(u.approachReq) ? u.approachReq : inp.dTmin, okA = Math.min(d.d1, d.d2) >= need - 0.05;
+  add("Approach", `Hot end ${n0(u.hi, 1)} − ${n0(u.co, 1)} = ${n0(d.d1, 1)} °C; cold end ${n0(u.ho, 1)} − ${n0(u.ci, 1)} = ${n0(d.d2, 1)} °C; minimum ${n0(need, 0)} °C`, okA ? "Met" : '<span class="bad">Not met</span>', "ΔTmin, Inputs");
+  add("LMTD", Math.abs(d.d1 - d.d2) < 1e-6 ? "Both ends are equal" : `(${n0(d.d1, 1)} − ${n0(d.d2, 1)}) / ln(${n0(d.d1, 1)} / ${n0(d.d2, 1)})`, `${n0(d.lm, 1)} °C`, "Counter-current flow");
+  if (u.boiling) add("F factor", `${u.cold} boils at one temperature`, "1.000", "Kern (1950)");
+  else { const R = (u.hi - u.ho) / (u.co - u.ci), P = (u.co - u.ci) / (u.hi - u.ci); add("F factor", `R = ${n0(R, 2)}, P = ${n0(P, 2)}, ${d.nSeries} shell${d.nSeries > 1 ? "s in series" : ""}, two tube passes`, n0(d.F, 3), "Bowman, Mueller and Nagle (1940)"); }
+  add("Design U", `1 / (1/${wm(hh)} + 1/${wm(hc)} + ${n0(d.rf / 1000, 6)})`, `${wm(d.ud)} ${U_}`, "Turton Table 11.11; TEMA RGP-T-2.4");
+  add("Area at the design U", `${n0(Q, 0)} / (${n0(d.ud, 4)} × ${n0(d.F, 3)} × ${n0(d.lm, 1)})`, `${n0(d.aReq, 0)} m²`, "Q / (U F LMTD)");
+  add("Shells", `${d.shells} of ${inch(d.shellIn)}, ${d.tubes} tubes each: ${d.shells} × ${d.tubes} × π × 0.01905 × 6.096`, `${n0(d.aInst, 0)} m²`, "Kern Table 9");
   if (r) {
-    const nameT = r.tubeFluid === "hot" ? u.hs : u.cs, nameS = r.tubeFluid === "hot" ? u.cs : u.hs, lim = sv => OM.DP_MAX[sv === "gas" ? "gas" : "liquid"], svT = r.tubeFluid === "hot" ? (u.viaLoop ? "oil" : OM.SERVICE[u.hot]) : OM.SERVICE[u.cold], svS = r.tubeFluid === "hot" ? OM.SERVICE[u.cold] : (u.viaLoop ? "oil" : OM.SERVICE[u.hot]);
-    add("Tube side", r.t.v ? `${esc(nameT)}: ${n0(r.t.v, 2)} m/s, Re ${n0(r.t.Re, 0)}, h = <b>${wm(r.t.h)} W/m²·K</b>, pressure drop ${n0(r.t.dp, 0)} of ${lim(svT)} kPa allowed` : `${esc(nameT)} changes phase: design coefficient ${wm(r.t.h)} W/m²·K kept`, r.t.v ? (r.t.Re >= 2300 ? "Gnielinski (1976)" : "Sieder and Tate (1936), laminar") : "Turton Table 11.11");
-    add("Shell side", r.s.v ? `${esc(nameS)}: baffles every ${n0(r.s.B, 2)} m, ${n0(r.s.v, 2)} m/s, Re ${n0(r.s.Re, 0)}, h = <b>${wm(r.s.h)} W/m²·K</b>, pressure drop ${n0(r.s.dp, 0)} of ${lim(svS)} kPa allowed` : `${esc(nameS)} changes phase: design coefficient ${wm(r.s.h)} W/m²·K kept`, r.s.v ? "Kern (1950), shell side" : "Turton Table 11.11");
-    add("Rating", `U from those coefficients = ${wm(r.uRated)} W/m²·K, which needs ${n0(r.aRated, 0)} m². Installed ${n0(d.aInst, 0)} m² covers both areas, so <b>it does the duty</b>`, "Larger of the two areas governs");
-  } else add("Rating", "Finned coil in the exhaust duct; its film coefficients and pressure drop are on Operability.", "Briggs and Young (1963)");
-  if (u.status === "Existing") add("Cost", "Already in the plant with enough area, so no charge", "Installed area credited");
-  else { const k = u.viaLoop ? d.cost : u.costNew; add("Cost", `Pressure factor ${n0(d.fP, 3)}, bare-module factor ${n0(d.fBM, 2)}: ${money(k, 2)} installed; × 1.3 retrofit × 1.2 contingency = <b>${money(k * 1.56 * (Number(inp.capexFactor) || 1), 2)}</b>`, "Turton et al., 4th ed., Appendix A"); }
+    const tH = r.tubeFluid === "hot", nameT = tH ? (u.viaLoop ? "Hot oil" : nm(u.hot, true)) : nm(u.cold, true), nameS = tH ? nm(u.cold, true) : (u.viaLoop ? "Hot oil" : nm(u.hot, true));
+    add("Tube side h", r.t.v ? `${esc(nameT)}: ${n0(r.t.v, 2)} m/s, Re ${n0(r.t.Re, 0)}` : `${esc(nameT)}: phase change, design value`, `${wm(r.t.h)} ${U_}`, r.t.v ? (r.t.Re >= 2300 ? "Gnielinski (1976)" : "Sieder and Tate (1936)") : "Turton Table 11.11");
+    add("Shell side h", r.s.v ? `${esc(nameS)}: baffles every ${n0(r.s.B, 2)} m, ${n0(r.s.v, 2)} m/s, Re ${n0(r.s.Re, 0)}` : `${esc(nameS)}: phase change, design value`, `${wm(r.s.h)} ${U_}`, r.s.v ? "Kern (1950)" : "Turton Table 11.11");
+    add("Area at the calculated U", `U = ${wm(r.uRated)} ${U_}; ${n0(d.aInst, 0)} m² installed`, `${n0(r.aRated, 0)} m²`, "Q / (U F LMTD)");
+  } else add("Rating", "Finned coil in the exhaust duct, rated on the Operate screen", "", "Briggs and Young (1963)");
+  if (u.status === "Existing") add("Cost", "Already in the plant", "None", "");
+  else { const k = u.viaLoop ? d.cost : u.costNew; add("Cost", `F_P ${n0(d.fP, 3)}, F_BM ${n0(d.fBM, 2)}: ${money(k, 2)} × 1.3 retrofit × 1.2 contingency`.replace("F_P", "F<sub>P</sub>").replace("F_BM", "F<sub>BM</sub>"), money(k * 1.56 * (Number(inp.capexFactor) || 1), 2), "Turton et al., 4th ed., Appendix A"); }
   return out;
 }
 // AutoCAD drawings of the new equipment in the option on screen.
-let cadPick = null;
 function cadList() { if (!window.CadModel || !m || (sel !== "S1" && sel !== "S2")) return []; const d = new Date(), info = { date: `${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]} ${d.getFullYear()}` }; try { return CadModel.drawings(opt(sel), sel === "S2" ? m.streams : m.proc, info); } catch (e) { return []; } }
 function drawCad() {
-  const L = cadList(); $("cad-card").hidden = !L.length; if (!L.length) return;
-  if (!L.some(d => d.id === cadPick)) cadPick = L[0].id; const d = L.find(x => x.id === cadPick), M = d.mech;
-  $("cad-tabs").innerHTML = L.map(x => `<button type="button" class="btn${x.id === cadPick ? " on" : ""}" data-cad="${esc(x.id)}" aria-pressed="${x.id === cadPick}">${esc(x.id)} ${esc(x.title)}</button>`).join("");
-  $("cad-sub").textContent = d.id === "WHRU" ? `${M.tubes} finned tubes, ${fx(M.kg / 1000, 1)} t` : `TEMA ${M.type}, ${M.shells > 1 ? M.shells + " shells, " : ""}shell ${fx(M.shell.t, 1)} mm thick, ${fx(M.dry / 1000, 1)} t each`;
-  $("cad-v").innerHTML = d.draw().svg(); $("cad-all").hidden = L.length < 2;
+  const d = cadList().find(x => x.id === netSel); if (!d || netBot !== "dwg") return; const M = d.mech;
+  $("cad-sub").textContent = `${d.name.replace(".dxf", "")}, ${d.title.toLowerCase()}`;
+  $("cad-v").innerHTML = d.draw().svg(); $("cad-all").hidden = cadList().length < 2;
 }
 document.addEventListener("click", ev => {
-  const b = ev.target.closest("[data-cad]"); if (b) { cadPick = b.dataset.cad; drawCad(); const n = document.querySelector(`[data-cad="${CSS.escape(cadPick)}"]`); if (n) n.focus(); return; }
+  const nt = ev.target.closest("[data-nettop]"), nb = ev.target.closest("[data-netbot]");
+  if (nt) { netTop = nt.dataset.nettop; network(); return; }
+  if (nb) { netBot = nb.dataset.netbot; network(); return; }
   if (ev.target.id === "cad-zoom") { const on = $("cad-v").classList.toggle("big"); ev.target.textContent = on ? "Zoom out" : "Zoom in"; return; }
-  if (ev.target.id === "cad-one") { const d = cadList().find(x => x.id === cadPick); if (d) saveOut(d.name, d.draw().text12(), $("cad-msg")); return; }
+  if (ev.target.id === "cad-one") { const d = cadList().find(x => x.id === netSel); if (d) saveOut(d.name, d.draw().text12(), $("cad-msg")); return; }
   if (ev.target.id === "cad-all" && window.JSZip) { const z = new JSZip(); cadList().forEach(d => z.file(d.name, d.draw().text12())); z.generateAsync({ type: "blob", compression: "DEFLATE" }).then(bl => saveOut(`Heat Recovery drawings ${sel}.zip`, bl, $("cad-msg"))); }
 });
 const METHODS = [["Fired-heat and cooling targets", "Problem table on shifted temperatures", "Linnhoff and Flower, AIChE J. 24, 633 (1978); Kemp, Pinch Analysis and Process Integration, 2nd ed. (2007); Smith, Chemical Process Design and Integration, 2nd ed. (2016)"],
@@ -2327,41 +2410,56 @@ const METHODS = [["Fired-heat and cooling targets", "Problem table on shifted te
   ["Thickness, tubesheets and nozzles", "Shell and head thickness, bending of the tubesheet, momentum limit at each nozzle", "ASME BPVC Section VIII Div. 1, UG-27 and UG-32; TEMA Standards, class R; ASME B16.5"],
   ["Equipment cost", "Floating-head and pump correlations with pressure factors", "Turton, Bailie, Whiting and Shaeiwitz, 4th ed., Appendix A"]];
 
-function network() {
-  const id = sel, d = netData(id);
-  if (!d.units.some(u => u.id === netSel)) netSel = (d.units.find(u => u.type === "recovery" && u.status !== "Existing") || d.units.find(u => u.type === "recovery") || d.units[0] || {}).id || null;
-  const rec = d.units.filter(u => u.type === "recovery"), ht = d.units.filter(u => u.type === "heater"), cl = d.units.filter(u => u.type === "cooler");
-  const sum = a => a.reduce((t, u) => t + u.duty, 0), fired = sum(ht);
-  $("net-h").textContent = id === "A" ? `Today: ${rec.length} recovery exchangers, ${mw(fired)} MW still fired` : `${id}: ${rec.length} recovery exchangers, fired heat ${mw(fired)} MW`;
-  $("net-sub").textContent = d.pinch ? `pinch ${fx(d.pinch.hot, 0)} / ${fx(d.pinch.cold, 0)} °C, ΔTmin ${fx(inp.dTmin, 0)} °C` : id === "S2" ? "no pinch once exhaust heat is included" : "today's layout";
-  $("hen").innerHTML = gridSvg(d, netSel, ($("hen").clientWidth || innerWidth) < 640).svg;
-  const u = d.units.find(x => x.id === netSel);
-  $("ds-sub").textContent = u ? u.id : "";
-  $("ds").innerHTML = u ? `<table class="ds"><tbody>${unitRows(u).map(([l, v]) => `<tr><th>${l}</th><td>${v}</td></tr>`).join("")}</tbody></table>` : `<p class="hint">Tap or click a unit in the diagram.</p>`;
-  const v = ivData(id), small = ($("ivl").clientWidth || innerWidth) < 640, pr = v && v.pairs.find(z => z.unit === netSel);
-  $("ivl-card").hidden = $("pairs-card").hidden = !v;
-  if (v) {
-    $("ivl-sub").textContent = `${v.iv.length} intervals, ΔTmin ${fx(inp.dTmin, 0)} °C`;
-    $("ivl").innerHTML = ivSvg(v, netSel, small);
-    $("ivl-note").innerHTML = pr ? pairText(pr) : fin(v.t.pinchShifted) ? "Pick an exchanger to see which intervals it works in." : "No pinch here: the exhaust can cover every cold stream, so the fired-heat target is zero.";
-    $("pairs").innerHTML = pairTable(v);
-  }
-  const wk = u && u.type === "recovery" && u.dz && OM ? workRows(u) : null;
-  $("work-card").hidden = !wk;
-  if (wk) { $("work-sub").textContent = `${u.id}, ${nm(u.hot, true)} to ${nm(u.cold, true)}`; $("work").innerHTML = `<thead><tr><th>Step</th><th>Working</th><th>Source</th></tr></thead><tbody>${wk.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td>${b}</td><td class="src">${esc(c)}</td></tr>`).join("")}</tbody>`; }
-  $("tq-sub").textContent = u ? u.id : "";
-  $("methods").innerHTML = `<thead><tr><th>Step</th><th>Method</th><th>Source</th></tr></thead><tbody>${METHODS.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td>${b}</td><td class="src">${esc(c)}</td></tr>`).join("")}</tbody>`;
-  drawTq(); if (screen === "network") drawCad();
-  const minApp = Math.min(...rec.filter(x => [x.hi, x.ho, x.ci, x.co].every(fin)).map(x => Math.min(x.hi - x.co, x.ho - x.ci)), Infinity);
-  $("net-tiles").innerHTML = [["Heat recovered", mw(sum(rec)) + " MW"], ["Fired heat", mw(fired) + " MW"], ["Air cooling", mw(sum(cl)) + " MW"], ["Exhaust to stack", mw(d.vent) + " MW"],
-    ["Recovery exchangers", `${rec.length} <small style="display:inline">(${rec.filter(x => x.status && x.status !== "Existing").length} new or enlarged)</small>`], ["All units, incl. heaters and coolers", `${d.units.length}${fin(d.minUnits) ? ` <small style="display:inline">(minimum ${d.minUnits})</small>` : ""}`],
-    ["Recovery area", fx(rec.reduce((t, x) => t + ((x.dz ? x.dz.aInst : x.area) || 0), 0), 0) + " m²"], ["Smallest approach", fin(minApp) ? fx(minApp, 1) + " °C" : "–"]].map(([l, v]) => `<div class="tile"><small>${l}</small><b>${v}</b></div>`).join("");
-  $("units").innerHTML = `<thead><tr><th>ID</th><th>Type</th><th>Hot side</th><th>Cold side</th><th class="n">MW</th><th class="n">Hot, °C</th><th class="n">Cold, °C</th><th class="n">LMTD</th><th class="n">U, W/m²K</th><th class="n">m²</th><th>Status</th></tr></thead><tbody>` +
-    d.units.map(x => { const ok = [x.hi, x.ho, x.ci, x.co].every(fin), L = ok ? E.lmtd(x.hi - x.co, x.ho - x.ci) : null, U = x.dz ? x.dz.ud : x.area > 0 && L ? (fin(x.u) && x.u > 0 ? x.u : x.duty / (x.area * L)) : null, AR = x.dz ? x.dz.aInst : x.area;
-      return `<tr data-unit="${esc(x.id)}" style="cursor:pointer"${x.id === netSel ? ' class="on"' : ""}><td><b>${esc(x.id)}</b></td><td>${UNAME[x.type]}</td><td>${esc(trunc(x.hs, 30))}</td><td>${esc(trunc(x.cs, 30))}</td><td class="n">${mw(x.duty)}</td><td class="n">${fin(x.hi) && fin(x.ho) ? `${fx(x.hi, 0)} → ${fx(x.ho, 0)}` : "–"}</td><td class="n">${fin(x.ci) && fin(x.co) ? `${fx(x.ci, 0)} → ${fx(x.co, 0)}` : "–"}</td><td class="n">${L ? fx(L, 1) : "–"}</td><td class="n">${U ? fx(U * 1000, 0) : "–"}</td><td class="n">${AR > 0 ? fx(AR, 0) : "–"}</td><td>${x.status ? `<span class="pill${x.status === "New" ? " new" : ""}">${esc(x.status === "Existing, enlarged" ? "Enlarged" : x.status)}</span>` : ""}</td></tr>`; }).join("") + `</tbody>`;
+let netTop = "grid", netBot = "data";
+const STAT = u => u.status === "Existing, enlarged" ? "Enlarged" : /^New/.test(u.status || "") ? "New" : u.status || "";
+function unitTable(all, sm) {
+  const kind = { heater: "Fired heater", cooler: "Air cooler" }, n = (v, k = 0) => fin(v) ? fx(v, k) : "";
+  const svc = u => u.type === "heater" ? `Fired heat to ${nm(u.cold, true).toLowerCase()}` : u.type === "cooler" ? `Air cooler, ${nm(u.hot, true).toLowerCase()}` : u.type === "coil" ? "Exhaust to hot oil" : `${u.viaLoop ? "Hot oil" : nm(u.hot, true)} to ${nm(u.cold, true).toLowerCase()}`;
+  const tr = (u, cells) => `<tr data-unit="${esc(u.id)}" tabindex="0"${u.id === netSel ? ' class="on"' : ""}>${cells}</tr>`;
+  if (sm) return `<thead><tr><th>Tag</th><th>Service</th><th class="n">MW</th><th></th></tr></thead><tbody>${all.map(u => tr(u, `<td class="t">${esc(u.id)}</td><td>${esc(svc(u))}</td><td class="n">${mw(u.duty)}</td><td>${STAT(u)}</td>`)).join("")}</tbody>`;
+  return `<thead><tr><th rowspan="2">Tag</th><th rowspan="2">Hot stream</th><th rowspan="2">Cold stream</th><th rowspan="2" class="n">Duty, MW</th><th colspan="2" class="g">Hot side, °C</th><th colspan="2" class="g">Cold side, °C</th><th rowspan="2" class="n">LMTD, °C</th><th rowspan="2" class="n">U, W/m²·K</th><th rowspan="2" class="n">Area, m²</th><th rowspan="2">Status</th></tr><tr><th class="n">In</th><th class="n">Out</th><th class="n">In</th><th class="n">Out</th></tr></thead><tbody>` +
+    all.map(u => {
+      const ok = [u.hi, u.ho, u.ci, u.co].every(fin), L = ok ? E.lmtd(u.hi - u.co, u.ho - u.ci) : null, U = u.coil ? u.coil.uO / 1000 : u.dz ? u.dz.ud : u.area > 0 && L ? (fin(u.u) && u.u > 0 ? u.u : u.duty / (u.area * L)) : null, A_ = u.coil ? u.coil.area : u.dz ? u.dz.aInst : u.area;
+      const hs = u.type === "heater" ? kind.heater : u.viaLoop ? "Hot oil" : nm(u.hot), cs = u.type === "cooler" ? kind.cooler : u.type === "coil" ? "Hot oil" : nm(u.cold);
+      return tr(u, `<td class="t">${esc(u.id)}</td><td>${esc(hs)}</td><td>${esc(cs)}</td><td class="n">${mw(u.duty)}</td><td class="n">${n(u.hi)}</td><td class="n">${n(u.ho)}</td><td class="n">${n(u.ci)}</td><td class="n">${n(u.co)}</td><td class="n">${n(L, 1)}</td><td class="n">${U ? n(U * 1000) : ""}</td><td class="n">${A_ > 0 ? n(A_) : ""}</td><td>${STAT(u)}</td>`);
+    }).join("") + `</tbody>`;
 }
-document.addEventListener("click", ev => { const hu = ev.target.closest("[data-unit]"); if (hu) { netSel = hu.dataset.unit; network(); const g = document.querySelector(`.hu[data-unit="${CSS.escape(netSel)}"]`); if (g && hu.tagName === "TR") g.scrollIntoView({ block: "nearest", inline: "center" }); } });
-document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches(".hu")) { ev.preventDefault(); netSel = ev.target.dataset.unit; network(); const g = document.querySelector(`.hu[data-unit="${CSS.escape(netSel)}"]`); if (g) g.focus(); } });
+function network() {
+  const id = sel, { d, all } = netUnits(id);
+  if (!all.some(u => u.id === netSel)) netSel = (d.units.find(u => u.type === "recovery" && !isOld(u)) || d.units.find(u => u.type === "recovery") || all[0] || {}).id || null;
+  const rec = d.units.filter(u => u.type === "recovery"), sum = t => d.units.filter(u => u.type === t).reduce((a, u) => a + u.duty, 0), fired = sum("heater"), W = $("nt-grid").parentElement.clientWidth ? $("nt-grid").parentElement.clientWidth - (innerWidth <= 760 ? 24 : 36) : innerWidth <= 760 ? innerWidth - 24 : 1200, sm = W < 640;
+  $("net-h").textContent = id === "A" ? `Today: ${rec.length} recovery exchangers, ${mw(fired)} MW still fired` : `${id}: ${rec.length} recovery exchangers, fired heat ${mw(fired)} MW`;
+  const v = ivData(id), u = all.find(x => x.id === netSel); if (!v) netTop = "grid";
+  const minApp = Math.min(...rec.filter(x => [x.hi, x.ho, x.ci, x.co].every(fin)).map(x => Math.min(x.hi - x.co, x.ho - x.ci)), Infinity);
+  $("net-figs").innerHTML = [["Heat recovered", mw(sum("recovery")) + " MW"], ["Fired heat", mw(fired) + " MW"], ["Air cooling", mw(sum("cooler")) + " MW"], ["Exhaust to stack", mw(id === "S1" ? duty(m.streams.find(x => x.id === "H6")) : d.vent) + " MW"], ["Recovery area", fx(rec.reduce((t, x) => t + ((x.dz ? x.dz.aInst : x.area) || 0), 0), 0) + " m²"], ["Closest approach", fin(minApp) ? fx(minApp, 1) + " °C" : "–"], ["Pinch, hot / cold", d.pinch ? `${fx(d.pinch.hot, 0)} / ${fx(d.pinch.cold, 0)} °C` : id === "S2" ? "None" : ""]].filter(r => r[1]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+  const tabs = (attr, cur) => document.querySelectorAll(`[data-${attr}]`).forEach(b => { const on = b.dataset[attr] === cur; b.setAttribute("aria-selected", String(on)); });
+  document.querySelector('[data-nettop="ivl"]').hidden = !v; tabs("nettop", netTop);
+  $("nt-grid").hidden = netTop !== "grid"; $("nt-ivl").hidden = netTop !== "ivl";
+  $("hen").innerHTML = gridSvg(d, netSel, W).svg;
+  const old = rec.some(isOld), nw = rec.some(x => !isOld(x)), dot = (fill, stroke, t) => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>${t ? `<text class="ns" x="8" y="11" text-anchor="middle" font-size="8.5" font-weight="600">${t}</text>` : ""}</svg>`;
+  $("hen-key").innerHTML = [nw ? dot("var(--ink)", "var(--ink)") + "New exchanger" : "", old ? dot("var(--panel)", "var(--ink)") + "Existing exchanger" : "", dot("var(--panel)", "var(--flame)", "H") + "Fired heater", dot("var(--panel)", "var(--steel)", "C") + "Air cooler", dot("var(--gold)", "var(--ink)") + "Selected", rec.some(x => x.viaLoop) ? '<svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true"><path d="M1 8H23" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/></svg>Through the hot-oil loop' : ""].filter(Boolean).map(x => `<span>${x}</span>`).join("") + '<button type="button" class="linkbtn" data-nomen>Tags and terms</button>';
+  if (v) {
+    const pr = v.pairs.find(z => z.unit && (z.unit === netSel || (netSel === "WHRU" && z.oil)));
+    $("ivl").innerHTML = ivSvg(v, netSel, W); $("pairs").innerHTML = pairTable(v, sm);
+    $("ivl-note").textContent = `kW given up or taken in by each stream. Hot streams are ${fx(inp.dTmin / 2, 1)} °C above the scale and cold streams ${fx(inp.dTmin / 2, 1)} °C below it. ${pr ? pairText(pr) : ""}${fin(v.t.pinchShifted) ? "" : " No pinch: the exhaust can cover every cold stream."}`;
+  }
+  $("units").innerHTML = unitTable(all, sm);
+  const wk = u && u.type === "recovery" && u.dz && OM ? workRows(u) : null, dwg = !!u && cadList().some(x => x.id === u.id), bot = (netBot === "calc" && !wk) || (netBot === "dwg" && !dwg) ? "data" : netBot;
+  document.querySelector('[data-netbot="calc"]').hidden = !wk; document.querySelector('[data-netbot="dwg"]').hidden = !dwg; tabs("netbot", bot);
+  $("nb-data").hidden = bot !== "data"; $("nb-calc").hidden = bot !== "calc"; $("nb-dwg").hidden = bot !== "dwg";
+  if (u) {
+    $("ds-h").textContent = `${u.id}, ${u.type === "coil" ? "turbine exhaust to hot oil" : u.type === "heater" ? `fired heat to ${nm(u.cold, true).toLowerCase()}` : u.type === "cooler" ? `air cooler on ${nm(u.hot, true).toLowerCase()}` : `${nm(u.hot, true).toLowerCase()} to ${nm(u.cold, true).toLowerCase()}${u.viaLoop ? " by hot oil" : ""}`}`;
+    const [a, b] = specSheet(u); $("ds").innerHTML = a; $("ds2").innerHTML = b;
+    $("tq-box").hidden = !((u.type === "recovery" || u.type === "coil") && [u.hi, u.ho, u.ci, u.co].every(fin));
+  }
+  if (wk) $("work").innerHTML = `<thead><tr><th>Step</th><th>Working</th><th class="n">Result</th><th>Source</th></tr></thead><tbody>${wk.map(([a, b, r, c]) => `<tr><td>${a}</td><td>${b}</td><td class="n">${r}</td><td class="src">${esc(c)}</td></tr>`).join("")}</tbody>`;
+  $("methods").innerHTML = `<thead><tr><th>Step</th><th>Method</th><th>Source</th></tr></thead><tbody>${METHODS.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td class="src">${esc(c)}</td></tr>`).join("")}</tbody>`;
+  if (screen === "network") { drawTq(); if (bot === "dwg") drawCad(); }
+}
+const pickUnit = (id, from) => { netSel = id; network(); const el = from === "row" ? document.querySelector(`#units tr[data-unit="${CSS.escape(id)}"]`) : from === "pair" ? document.querySelector(`#pairs tr[data-unit="${CSS.escape(id)}"]`) : document.querySelector(`.hu[data-unit="${CSS.escape(id)}"]`); if (el) el.focus({ preventScroll: true }); };
+const unitFrom = el => el.closest("#units") ? "row" : el.closest("#pairs") ? "pair" : "dot";
+document.addEventListener("click", ev => { const hu = ev.target.closest("[data-unit]"); if (hu) pickUnit(hu.dataset.unit, unitFrom(hu)); });
+document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches("[data-unit]")) { ev.preventDefault(); pickUnit(ev.target.dataset.unit, unitFrom(ev.target)); } });
 
 /* ---------------- pinch: grand composite curve, problem table, validation, assumptions ---------------- */
 function gccSvg(W, H) {
@@ -2483,7 +2581,7 @@ function reportHtml() {
   const today = new Date().toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" });
   const optRows = m.options.map(x => [`<b>${x.id}</b> ${x.id === "A" ? "Do nothing" : esc(SF.OPTION_INFO[x.id].name)}`, mw(x.qh), mw(x.qc), x.capex ? money(x.capex) : "–", x.id === "A" ? "–" : money(x.econ.npv), fin(x.econ.irr) ? fx(x.econ.irr * 100, 0) + " %" : "–", fin(x.econ.payback) && x.capex ? fx(x.econ.payback, 1) : "–", fx((x.econ.co2Year1 || 0) / 1000, 1), fx(x.score, 2), String(x.rank)]);
   const g = gridSvg(d, null);
-  const units = d.units.map(x => { const ok = [x.hi, x.ho, x.ci, x.co].every(fin), L = ok ? E.lmtd(x.hi - x.co, x.ho - x.ci) : null; return [x.id.replace("-", "\u2011"), UNAME[x.type], esc(trunc(x.hs, 34)), esc(trunc(x.cs, 34)), mw(x.duty), ok ? `${fx(x.hi, 0)}→${fx(x.ho, 0)} / ${fx(x.ci, 0)}→${fx(x.co, 0)}` : "–", L ? fx(L, 1) : "–", x.area > 0 ? fx(x.area, 0) : "–", esc(x.status || "")]; });
+  const keep = netSel; netSel = null; const units = `<table>${unitTable(netUnits(d.id).all, false)}</table>`; netSel = keep;
   const checks = [...RULES.map(rl => [`Rule: ${esc(rl.label)}`, rl.test(inp) ? "Pass" : "Fail"]), ...modelChecks(m).map(c => [esc(c.label), c.pass ? "Pass" : "Fail"])];
   return `<div class="bar"></div><div class="gold"></div>
   <h1>Heat Recovery design report</h1>
@@ -2503,7 +2601,7 @@ function reportHtml() {
   <p class="meta">${esc(exergyText())}</p>
   <h2 class="pb">Exchanger network, ${esc(d.id)}</h2>
   <div class="rfig">${g.svg.replace(/ width="\d+" height="\d+"/, "")}</div>
-  ${T(["ID", "Type", "Hot side", "Cold side", "MW", "T hot / T cold, °C", "LMTD", "m²", "Status"], units, [4, 6, 7])}
+  ${units}
   ${(() => { const ue = unitEcon(); return `<h2>Unit economics, per ${ue.u}</h2>${T(ue.head, ue.body, [2, 3, 4, 5])}<p class="meta">${esc(ue.note)}</p>`; })()}
   ${r && !r.none ? `<h2>NPV range, ${esc(id)}</h2><div class="rfig">${mcSvg(720, 240, r)}</div>${T(["Variable", "Low", "Most likely", "High", "Basis"], mcSpec().map(x => [x.label, x.show(x.lo), x.show(x.ml), x.show(x.hi), esc(x.basis)]))}` : ""}
   ${operateReport()}
