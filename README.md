@@ -4,17 +4,17 @@ Screening tool for a heat-integration retrofit of a representative 100 MMscf/d s
 It compares four cases (today, S4 steam trim, S1 process recovery, S2 exhaust heat with a hot-oil loop) on fired heat,
 after-tax NPV, payback and CO2e, and draws each case as a process flow diagram.
 
-Trevor van den Heuvel, University of Waterloo. Advisor: Prof. N. M. Abukhdeir.
+Trevor van den Heuvel, University of Waterloo.
 
 ## Three ways to run it
 
 | Version | Runs on | How to get it |
 |---|---|---|
-| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 1.10.1.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
+| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 1.12.0.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
 | Phone and tablet app | iPhone, iPad, Android (also Mac and Chromebook) | Put the `web/` folder online once (steps below), open the address on the phone, then add it to the home screen. After the first visit it opens from its own icon, full screen, and works offline. |
 | Single file | Any computer with Edge or Chrome | Double-click `app/Heat Recovery.html`. Nothing to install. |
 
-All three are the same app (version 1.10.1) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build with Claude, which are optional.
+All three are the same app (version 1.12.0) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build with Claude, which are optional.
 
 ## What the app shows
 
@@ -23,7 +23,7 @@ All three are the same app (version 1.10.1) and none of them needs Claude or an 
 | Overview | Which option wins, and by how much (fired heat, NPV, payback, CO2e, capital). |
 | PFD | Process flow diagram of the plant for each option, a designer for new layouts, and a 3D model with a field-to-customer tour, Why S2, Build S2 (capital item by item) and Operating range (throughput, season, fouling). |
 | Heat | Where the heat goes today and after each retrofit (heat-flow map). |
-| Network | Heat exchanger network grid diagram with the pinch, and a datasheet for every unit: duty, temperatures, ΔT at each end, LMTD, U, area and installed cost. |
+| Network | Grid diagram with the pinch, the temperature intervals with the heat of every stream in each one, the stream pairs with the reason for each and what sets its duty, a datasheet and a step-by-step calculation for every exchanger, and scale drawings of the new equipment to download for AutoCAD (DXF). |
 | Operate | Whether the design keeps working: hot-oil loop sized to the amine reboiler heat-flux limit, every exchanger rated off-design (ε-NTU) at 50, 75 and 100 % throughput in winter and summer, clean and fouled; bypass sizes; turbine-trip response of the loop and backup reboiler; control structure; API 521 tube-rupture screen; fouling allowance. |
 | Options | Decision matrix with the weighted criteria from the kick-off. |
 | Value | After-tax cash flow, NPV build-up, sensitivities, stress tests, and the NPV range from 2,000 runs varying gas price, carbon value, capital cost and utilization (P10, P50, P90 and the chance of a loss). |
@@ -31,9 +31,11 @@ All three are the same app (version 1.10.1) and none of them needs Claude or an 
 
 File, Save report as PDF writes one document with the design basis, option comparison, targets, network, operability, NPV range, validation, model checks and sources.
 
-File, Export Excel model (Ctrl+E) writes the current case into a macro-enabled Excel model (`.xlsm`) laid out like a bank financial model:
-Cover, Dashboard, Roll-Up, Toggles, Inputs, AppData, Streams, Targets, Network, HotOil, Capex, three cash-flow tabs, Sensitivity, Operability, Trip, MC and Checks.
-Every tab except AppData is formulas. The Checks tab reconciles the workbook to the app (targets, capital, NPV, IRR, operating cases, trip) and the Cover shows OK or ERROR.
+File, Export Excel model (Ctrl+E) writes the current case into a macro-enabled Excel model (`.xlsm`) laid out like a bank model. The workbook does its own
+calculation from typed inputs: Streams, Targets (problem table), Matches (stream pairs and duty limits), Network, HEN (heat by temperature interval), HX_Select and HX_Trials
+(126 shell arrangements rated for each exchanger, cheapest that passes), HX_S1 and HX_S2 (data sheets), HotOil, Mech (thickness, tubesheets, nozzles), Operability, Trip, Exergy, Capex,
+three cash-flow tabs, Sensitivity and MC (1,000 live runs). Picking another case on Toggles, plant size and acid gas included, redesigns the plant. Checks tests every step, and App_Check
+compares the results with the app; nothing in the calculation reads it.
 PFD has a 3D model view: the plant built to plot-plan scale with the option's exchangers, coolers and hot-oil loop, piping by service and click-for-data on every item. File > Nomenclature (also in Help, the Network key and the 3D view) explains every tag and term; heater duties are tagged F- and air coolers AC- so they never read like stream IDs H1 and C1. The Value screen shows which option wins across gas price and carbon value.
 
 The 3D view has a guided Tour (Record video saves it for slides), Save image, a Temperature view that colours every line by temperature, a Piping take-off that sizes the hot-oil loop and checks its pressure drop, and, for S2, Trip playback of the 30 minutes after a turbine trip.
@@ -74,17 +76,19 @@ Note: on a free GitHub account the repository and the site are public, so anyone
 | `app/` | `Heat Recovery.html`: the whole app in one file. |
 | `web/` | The installable phone and tablet version (page, offline cache, icons). |
 | `desktop/` | Windows app (Electron) and its installer script. |
-| `src/` | Source code. `engine.js` (pinch analysis, network synthesis, economics), `simple.js` (plant model and option set), `operate.js` (hot-oil loop, off-design rating, trip, control, tube rupture, fouling, total annualised cost), `xlexport.js` (Excel export), `app-template.html` (interface), `sw_template.js` (offline cache). |
-| `excel/` | Excel model builder: `build_model.py` (workbook and formulas), `make_xlsm.py` (macros and buttons), `vba/ModelMacros.bas` (macro source), `out/` (built model). |
+| `src/` | Source code. `engine.js` (pinch analysis, network synthesis, economics), `simple.js` (plant model and option set), `operate.js` (hot-oil loop, off-design rating, trip, control, tube rupture, fouling, total annualised cost), `cad.js` (mechanical sizing and DXF drawings), `xlexport.js` (Excel export), `app-template.html` (interface), `sw_template.js` (offline cache). |
+| `excel/` | Excel model builder: `build_model.py` (workbook and formulas), `make_xlsm.py` (macros and buttons), `vba/ModelMacros.bas` (macro source), `prefill.py` (runs the cases in LibreOffice and saves the tables the macros fill), `out/` (built model). |
+| `cad/` | `make_dxf.js` writes the equipment drawings from the command line; `check_dxf.py` audits and renders them (needs `ezdxf`). The drawing code itself is `src/cad.js`. |
 | `vendor/` | JSZip 3.10.1 (MIT), used to write the Excel file inside the app. |
 | `reports/` | Submitted deliverables: kick-off deck, meeting minutes, Gantt chart, initial literature review, process-flow slides. |
 | `fonts/` | Barlow typefaces embedded so the app works offline. |
-| `tests/` | Browser tests used to check the screens, design rules and the process-flow designer. |
+| `tests/` | Browser tests for the screens, design rules, designer, 3D tools and network; `test_network_export.py` recalculates exported workbooks and compares them with the app; `test_cad.js` checks 1,700 drawings over 400 plants; `audit_workbook.py`, `audit_layout.py` and `stress_workbook.py` audit the workbook. |
 
 ## Rebuilding
 
 1. `python build_app.py` rebuilds the Excel model and then `app/`, `web/` and `desktop/app/` from `src/`.
    Needs Node.js, and Python 3 with Pillow and openpyxl (`pip install pillow openpyxl`) plus the VBA project writer `ms-ovba` and its dependencies (`pip install ms-ovba ms-cfb ms-ovba-compression ms-ovba-crypto python-red-black-trees`).
+   After a change to the model, run `python excel/prefill.py excel/out/model.xlsx` (LibreOffice with python3-uno) and build again, so the scenario tables in the file are current.
    `python build_app.py --no-excel` skips the Excel step and embeds the model already in `excel/out/`.
 2. Windows installer (needs Node.js 20+ and NSIS): in `desktop/`, run `npm install`, then `npx electron-builder --win --x64 --dir`, then `makensis installer.nsi`.
 

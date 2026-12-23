@@ -48,7 +48,7 @@ def build_vba(work):
         d.normalize_file()
         project.add_module(d)
     src = open(os.path.join(HERE, "vba", "ModelMacros.bas"), encoding="utf-8").read()
-    src = src.replace("%FOULING_FORMULA%", M["swform"]["Sw_Fouling"].replace('"', '""'))
+    src = src.replace("%FOULING_DEFAULT%", M["swform"]["Sw_Fouling"])
     src = src.replace("%TRIP_DEFAULT%", M.get("tripDefault", "Pilot lit"))
     if os.environ.get("DEBUGVBA"):
         src += "\nPublic Sub TestNames()\n    Dim v As Variant, msg As String, r As Range\n    For Each v In Array(\"Scn_Out\", \"Live_Case_Name\", \"Case_First\", \"Out_NPV_S1\", \"Out_IRR_S2\", \"Out_PB_S2\", \"Recommended\", \"Live_Gas\", \"Live_Carbon\", \"Live_Capex\", \"Op_Matrix\", \"Out_Op_fired\", \"BE_Out\")\n        Set r = Nothing\n        On Error Resume Next\n        Set r = ThisWorkbook.Names(CStr(v)).RefersToRange\n        On Error GoTo 0\n        If r Is Nothing Then msg = msg & v & \" \"\n    Next v\n    ThisWorkbook.Worksheets(\"Toggles\").Range(\"B61\").Value = \"missing: \" & msg\nEnd Sub\n"
@@ -82,16 +82,16 @@ def buttons_for(sheet):
     navy = dict(fill="1F3864", line="1F3864", text="FFFFFF")
     white = dict(fill="FFFFFF", line="1F3864", text="1F3864")
     if sheet == "Toggles":
-        items = [("RunScenarios", "Run scenarios", 1), ("RunMonteCarlo", "Run Monte Carlo", 1), ("RunOperatingCases", "Run operating cases", 1),
+        items = [("RunScenarios", "Run scenarios", 1), ("RunMonteCarlo", "New Monte Carlo draw", 1), ("RunOperatingCases", "Run operating cases", 1),
                  ("SolveBreakevens", "Solve breakevens", 1), ("SolveHurdleCapital", "Solve hurdle capital", 1), ("SnapshotOutputs", "Snapshot outputs", 1),
                  ("NextCase", "Next case", 0), ("PrevCase", "Previous case", 0), ("CheckModel", "Check model", 0), ("ExpandAll", "Expand all", 0),
                  ("CollapseAll", "Collapse all", 0), ("LockModel", "Lock model", 0), ("UnlockModel", "Unlock model", 0), ("ClearLog", "Clear log", 0),
                  ("ResetToggles", "Reset toggles", 0), ("ExportPDF", "Export PDF pack", 0)]
         for i, (m_, lab, run) in enumerate(items):
             r0 = 6 + i * 2 + (0 if i < 6 else 1)
-            out.append(dict(c0=14, co0=19050, r0=r0, ro0=19050, c1=15, co1=0, r1=r0 + 1, ro1=171450, macro=m_, label=lab, **(navy if run else white)))
+            out.append(dict(c0=16, co0=19050, r0=r0, ro0=19050, c1=17, co1=0, r1=r0 + 1, ro1=171450, macro=m_, label=lab, **(navy if run else white)))
     if sheet == "Dashboard":
-        items = [("PrevCase", "Previous case", 0), ("NextCase", "Next case", 0), ("RunScenarios", "Run scenarios", 1), ("RunMonteCarlo", "Run Monte Carlo", 1),
+        items = [("PrevCase", "Previous case", 0), ("NextCase", "Next case", 0), ("RunScenarios", "Run scenarios", 1), ("RunMonteCarlo", "New MC draw", 1),
                  ("SnapshotOutputs", "Snapshot", 1), ("CheckModel", "Check model", 0), ("GoToggles", "Toggles", 0), ("ExportPDF", "Export PDF", 0)]
         for i, (m_, lab, run) in enumerate(items):
             c0 = 8 + i * 2
@@ -189,7 +189,7 @@ def main():
         for n in order:
             z.writestr(n, files[n])
     shutil.rmtree(work, ignore_errors=True)
-    M["appSheet"], M["mcSheet"] = sheet_path["AppData"], sheet_path["MC"]
+    M["paths"] = sheet_path
     M["mime"] = "application/vnd.ms-excel.sheet.macroEnabled.12"
     json.dump(M, open(OUT + ".map.json", "w"))
     print("wrote", OUT)

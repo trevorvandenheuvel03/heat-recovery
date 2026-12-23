@@ -96,6 +96,8 @@ with sync_playwright() as p:
     pg.click(".p3-more summary"); pg.wait_for_timeout(400)
     bb = pg.query_selector(".p3-menu").bounding_box()
     check(bb is not None and bb["x"] >= 0 and bb["x"] + bb["width"] <= 390 and bb["y"] >= 0 and bb["y"] + bb["height"] <= 844, "More menu fits a 390 px phone screen")
+    hit = pg.evaluate("""() => [...document.querySelectorAll('.p3-menu button')].map(e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!t && (t === e || e.contains(t)); })""")
+    check(len(hit) == 5 and all(hit), f"every More menu button can be tapped on a phone {hit}")
     pg.close()
     b.close()
 

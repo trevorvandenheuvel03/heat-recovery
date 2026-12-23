@@ -1,12 +1,17 @@
 """Formatting kit for the heat-recovery Excel model (bank-style conventions)."""
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment, Protection
 import math
+import re
 from openpyxl.utils import get_column_letter as CL
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import FormulaRule, CellIsRule, ColorScaleRule
 
 FONT = "Arial"
-MODEL_NAME = "Heat Recovery Retrofit: Sour-Gas Plant Model"
+MODEL_NAME = "Heat Recovery Retrofit: Sour-Gas Plant"
+LEFT_HEADS = {"Note", "Notes", "Basis", "Source or basis", "What it holds", "Better when", "Outcome", "Method and reference", "Service", "Hot stream", "Cold stream", "Hot streams giving heat", "Cold streams taking heat",
+              "Type", "Hot", "Cold", "Status", "ID", "Key", "Name", "Pair", "Option", "Place", "Kind", "Mode", "Label", "Reason", "Handle", "Controlled variable", "Meaning", "What it is", "What it does", "Stream",
+              "Status (app)", "Status (Excel)", "Bypass size", "Season", "Condition", "High-pressure side", "Low-pressure side", "Leaves hot stream in intervals", "Enters cold stream in intervals", "Exchanger", "Criterion", "What sets the duty", "Hot stream name", "Cold stream name", "Why this pair", "Item"}
+FILL_OUT = "D9E1F2"
 NAVY, NAVY2, GOLD, GREY, LGREY = "1F3864", "2F4F7F", "D9D9D9", "7F7F7F", "F2F2F2"
 SECTION, SOFT, TINT = "D9D9D9", "C9D3E6", "E7ECF5"   # navy and light-grey scheme
 BLUE, GREEN, BLACK, RED, WHITE = "0000FF", "008000", "000000", "C00000", "FFFFFF"
@@ -15,7 +20,7 @@ FILL_IN, FILL_APP, FILL_KEY = "F2F2F2", "E7ECF5", "D9D9D9"
 F = {
     "n0": '#,##0_);(#,##0);"–"_)', "n1": '#,##0.0_);(#,##0.0);"–"_)', "n2": '#,##0.00_);(#,##0.00);"–"_)',
     "n3": '#,##0.000_);(#,##0.000);"–"_)', "n4": '0.0000_);(0.0000);"–"_)', "n5": '0.00000_);(0.00000);"–"_)',
-    "usd": '$#,##0_);($#,##0);"–"_)', "usdk": '$#,##0,_);($#,##0,);"–"_)', "usdm": '$#,##0.00,,"M"_);($#,##0.00,,"M");"–"_)',
+    "usd": '$#,##0_);($#,##0);"–"_)', "k": '#,##0,_);(#,##0,);"–"_)', "usdk": '$#,##0,_);($#,##0,);"–"_)', "usdm": '$#,##0.00,,"M"_);($#,##0.00,,"M");"–"_)',
     "usd2": '$#,##0.00_);($#,##0.00);"–"_)', "pct": '0.0%_);(0.0%);"–"_)', "pct0": '0%_);(0%);"–"_)', "pct2": '0.00%_);(0.00%);"–"_)',
     "x": '0.00"x"_)', "yr": '0', "int": '0', "flag": '0', "t": '#,##0.0_);(#,##0.0);"–"_)', "gen": 'General', "txt": '@',
     "sci": '0.00E+00', "yrs": '0.0" yrs"',
@@ -32,6 +37,21 @@ def font(color=BLACK, bold=False, size=9, italic=False, underline=None):
 
 def fill(c):
     return PatternFill("solid", start_color=c, end_color=c)
+
+
+_REF = r"('[^']+'|[A-Za-z][A-Za-z0-9_]*)!\$?[A-Z]{1,3}\$?\d+"
+_LINK = re.compile(r"^(" + _REF + r"|(Live|Sel|Out|In|SwIn)_[A-Za-z0-9_]+|Recommended|Hurdle)(&\"\")?(/1000?|/100)?$")
+_WRAP = re.compile(r'^IF\([^,()]+(=|<>)\"\",\"\",(.*)\)$')
+
+
+def is_link(f):
+    """True when a formula only fetches one cell from another tab (green); anything that calculates is black."""
+    x = f[1:]
+    m = _WRAP.match(x)
+    while m:
+        x = m.group(2)
+        m = _WRAP.match(x)
+    return bool(_LINK.match(x))
 
 
 class Sheet:
@@ -68,8 +88,9 @@ class Sheet:
             cell.fill = fill(FILL_APP)
         if fmt:
             cell.number_format = F.get(fmt, fmt)
-        if align or wrap or indent:
-            cell.alignment = Alignment(horizontal=align, vertical="center" if not wrap else "top", wrap_text=wrap, indent=indent)
+        if role == "note" and c >= 5 and not align and not indent:
+            indent = 1
+        cell.alignment = Alignment(horizontal=align, vertical="center" if not wrap else "top", wrap_text=wrap, indent=indent)
         return cell
 
     def title(self, text, sub=None, last_col=20, badge_col=None, units=None):
@@ -88,9 +109,10 @@ class Sheet:
         c = ws.cell(row=2, column=2, value=text)
         c.font = font("D6DCE4", True, 11)
         c.alignment = Alignment(vertical="center")
-        if sub:
-            c = ws.cell(row=3, column=2, value=sub)
-            c.font = font("C9D3E6", False, 8, italic=True)
+        line = ("(" + units + ")" if units else "") + ("   " + sub if sub else "")
+        if line:
+            c = ws.cell(row=3, column=2, value=line)
+            c.font = font("D6DCE4", False, 8, italic=True)
             c.alignment = Alignment(vertical="center")
         lab = ws.cell(row=1, column=bc - 1, value="Model checks")
         lab.font = font("C9D3E6", True, 8)
@@ -105,34 +127,35 @@ class Sheet:
         lc = ws.cell(row=2, column=bc, value='="Live case:  "&Live_Case_Name')
         lc.font = font(WHITE, False, 9)
         lc.alignment = Alignment(horizontal="right", vertical="center")
-        if units:
-            u = ws.cell(row=3, column=bc - 1, value=units)
-            u.font = font("C9D3E6", False, 8, italic=True)
-            u.alignment = Alignment(horizontal="right", vertical="center")
-        h = ws.cell(row=3, column=bc, value="Cover ›")
-        h.hyperlink = "#'Cover'!A1"
-        h.font = font("D6DCE4", False, 8, underline="single")
+        h = ws.cell(row=3, column=bc, value='=HYPERLINK("#Cover!A1","Back to cover")')
+        h.font = font(WHITE, False, 8, underline="single")
         h.alignment = Alignment(horizontal="right", vertical="center")
         if ws.column_dimensions[CL(bc)].width is None or ws.column_dimensions[CL(bc)].width < 9:
             ws.column_dimensions[CL(bc)].width = 9
 
     def section(self, r, text, c1=2, c2=20, note=None):
+        """Navy bar with white text. An x in column A lets Ctrl+Down jump from section to section."""
         for c in range(c1, c2 + 1):
-            cell = self.ws.cell(row=r, column=c)
-            cell.fill = fill(SECTION)
-            cell.border = Border(top=Side(style="thin", color=NAVY))
+            self.ws.cell(row=r, column=c).fill = fill(NAVY)
         cell = self.ws.cell(row=r, column=c1, value=text)
-        cell.font = font(NAVY, True, 9)
+        cell.font = font(WHITE, True, 9)
+        cell.alignment = Alignment(vertical="center")
         if note:
             n = self.ws.cell(row=r, column=c2, value=note)
-            n.font = font("595959", False, 8, italic=True)
-            n.alignment = Alignment(horizontal="right")
+            n.font = font("D6DCE4", False, 8, italic=True)
+            n.alignment = Alignment(horizontal="right", vertical="center")
+        if c1 == 2 and r > 4:
+            m = self.ws.cell(row=r, column=1, value="x")
+            m.font = font("A6A6A6", False, 7)
+            m.alignment = Alignment(horizontal="center", vertical="center")
 
-    def heads(self, r, c, labels, align="center", wrap=True, height=None):
+    def heads(self, r, c, labels, align="right", wrap=True, height=None):
         for i, t in enumerate(labels):
             cell = self.ws.cell(row=r, column=c + i, value=t)
             cell.font = font(BLACK, True, 8)
-            cell.alignment = Alignment(horizontal=align if i else "left", vertical="bottom", wrap_text=wrap)
+            left = i == 0 or t in LEFT_HEADS
+            cell.alignment = Alignment(horizontal="left" if left or t == "Unit" else align, vertical="bottom", wrap_text=wrap, indent=1 if left and i > 0 and c + i >= 5 else 0)
+            cell.fill = fill(LGREY)
             cell.border = Border(bottom=thick)
         if height:
             self.ws.row_dimensions[r].height = height
@@ -144,6 +167,27 @@ class Sheet:
             rgb = cell.font.color.rgb if cell.font is not None and cell.font.color is not None else None
             col = rgb[-6:] if isinstance(rgb, str) else BLACK
             cell.font = Font(name=FONT, size=9, bold=True, color=col)
+
+    def output(self, r, c1, c2):
+        """Key output row: tinted band, bold."""
+        self.total_line(r, c1, c2)
+        for c in range(c1, c2 + 1):
+            self.ws.cell(row=r, column=c).fill = fill(FILL_OUT)
+
+    def footnotes(self, r, notes, source=None, c=2, c2=None):
+        """Numbered footnotes and a source line under a rule, as on a bank output page. Returns the next free row."""
+        if c2:
+            for cc in range(c, c2 + 1):
+                self.ws.cell(row=r, column=cc).border = Border(top=thin)
+        if source:
+            x = self.put(r, c, "Source: " + source, "note", size=8)
+            x.font = font("595959", False, 8)
+            r += 1
+        for i, t in enumerate(notes):
+            x = self.put(r, c, f"({i + 1})  {t}", "note", size=8)
+            x.font = font("595959", False, 8)
+            r += 1
+        return r
 
     def dv_list(self, cells, options, prompt=None):
         dv = DataValidation(type="list", formula1=options if options.startswith("=") else f'"{options}"', allow_blank=False)
@@ -184,6 +228,13 @@ class Sheet:
                     lines = max(1, math.ceil(len(c.value) * sz / 9 / max(1.0, w * 1.12)))
                     need = max(need, lines * (sz * 1.3) + 3)
                 rows[c.row] = max(rows.get(c.row, base), need)
+        # one colour rule everywhere: green fetches a cell from another tab, black calculates
+        for row in ws.iter_rows(min_row=5, max_row=lr):
+            for c in row:
+                if isinstance(c.value, str) and c.value.startswith("=") and c.font.color is not None and isinstance(c.font.color.rgb, str) and c.font.color.rgb[-6:] in (GREEN, BLACK) and "HYPERLINK" not in c.value:
+                    want = GREEN if is_link(c.value) else BLACK
+                    if c.font.color.rgb[-6:] != want:
+                        c.font = Font(name=c.font.name, size=c.font.sz, bold=c.font.b, italic=c.font.i, underline=c.font.u, color=want)
         for r in range(1, lr + 1):
             d = ws.row_dimensions[r]
             if d.height is None:
@@ -208,9 +259,11 @@ class Sheet:
         ws.print_options.horizontalCentered = True
         ws.page_margins.left = ws.page_margins.right = 0.4
         ws.page_margins.top = ws.page_margins.bottom = 0.5
-        ws.oddFooter.left.text = "Heat Recovery Retrofit Model | &A"
+        ws.oddFooter.left.text = "&F  |  &A"
         ws.oddFooter.left.size = 7
-        ws.oddFooter.right.text = "Page &P of &N"
+        ws.oddFooter.center.text = "Preliminary, subject to revision"
+        ws.oddFooter.center.size = 7
+        ws.oddFooter.right.text = "Printed &D  |  Page &P of &N"
         ws.oddFooter.right.size = 7
         if titles:
             ws.print_title_rows = "1:4"

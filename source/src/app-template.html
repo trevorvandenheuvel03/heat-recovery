@@ -178,7 +178,7 @@ details summary{cursor:pointer;font-weight:600;min-height:30px}
 .btn.pri{background:var(--ink);color:var(--panel)}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 #exbox textarea{width:100%;min-height:100px;margin-top:8px;font:13px/1.4 Menlo,Consolas,monospace;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
-.credit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:6px;margin-top:12px;background:var(--panel)}
+.credit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:6px;margin-top:12px;background:var(--panel)}
 .credit div{padding:8px 12px;border-right:1px solid var(--line);line-height:1.3}
 .credit div:last-child{border-right:0}
 .credit small{display:block;color:var(--mute);font-size:13px}
@@ -361,6 +361,12 @@ button:focus-visible,input:focus-visible,summary:focus-visible,tr:focus-visible{
 }
 .hen{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .hen svg{display:block;max-width:none}
+.tq{height:270px}
+.ivs{display:inline-block;margin-right:12px;white-space:nowrap}
+td.why{min-width:240px;white-space:normal;color:var(--mute)}
+#cad-tabs{gap:8px;margin-right:10px}#cad-tabs .btn.on{background:var(--sel);border-width:2px;font-weight:600}.cadv{overflow:auto;border:1px solid var(--line);background:#fff;margin-top:10px;max-height:74vh}.cadv svg{display:block;width:100%;height:auto}.cadv.big svg{width:260%}@media (max-width:760px){.cadv svg{width:220%}.cadv.big svg{width:520%}}
+.wk td{vertical-align:top;line-height:1.5}.wk td:first-child{white-space:nowrap}.wk td:last-child{min-width:190px}
+@media (max-width:760px){.wk thead{display:none}.wk tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.wk td{display:block;border:0;padding:2px 0}.wk td:last-child{min-width:0}}
 .hu{cursor:pointer}
 .hu:focus{outline:none}
 .hu:focus-visible circle{stroke:var(--ink);stroke-width:3}
@@ -547,7 +553,7 @@ dialog.nomen{width:min(880px,94vw);max-width:none;max-height:88vh;overflow:auto}
   <p class="ver" id="about-ver"></p>
   <p>Gas plant heat recovery design tool. Pinch analysis, retrofit options and after-tax economics for a Western Canadian sour-gas plant.</p>
   <p>Your work saves automatically on this device. Use File, Save project to keep a copy or move it to another device, and File, Open project to load it.</p>
-  <p class="ver">CHE 482 capstone, University of Waterloo. Trevor van den Heuvel, advised by Prof. N. M. Abukhdeir.</p>
+  <p class="ver">CHE 482 capstone, University of Waterloo. Trevor van den Heuvel.</p>
   <form method="dialog"><button class="btn pri" value="ok">Close</button></form>
 </dialog>
 <dialog class="about nomen" id="nomen" aria-labelledby="nomen-h">
@@ -599,6 +605,7 @@ dialog.nomen{width:min(880px,94vw);max-width:none;max-height:88vh;overflow:auto}
           <div class="key"><span><i style="background:var(--ink)"></i>Gas</span><span><i style="background:var(--steel)"></i>Amine / glycol</span><span><i style="background:repeating-linear-gradient(90deg,var(--rec) 0 6px,transparent 6px 9px)"></i>Heat recovered</span><span><i style="background:repeating-linear-gradient(90deg,var(--mute) 0 4px,transparent 4px 7px)"></i>Drive / exhaust</span><span><i style="background:var(--flame);border-radius:50%;width:9px"></i>Fired</span><span><i style="background:var(--steel);border-radius:50%;width:9px"></i>Air cooler</span></div>
           <div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="pfd-edit">Edit a copy in Designer</button></div>
         </div>
+        <div class="card mt" id="pfd-iv-card"><h2>Temperature intervals on this flow diagram <small id="pfd-iv-sub"></small></h2><div class="scroll"><table class="dt" id="pfd-iv"></table></div><p class="hint" id="pfd-iv-note" style="margin-top:8px"></p></div>
       </div>
       <div id="pfd-3d" hidden>
         <div class="card p3-shell"><h2><span id="p3-title">3-D plant model</span><small><button type="button" class="linkbtn" data-nomen>What do the tags mean?</button></small></h2>
@@ -690,11 +697,21 @@ dialog.nomen{width:min(880px,94vw);max-width:none;max-height:88vh;overflow:auto}
         <div class="hen" id="hen"></div>
         <div class="key"><span><i style="background:var(--flame)"></i>Hot stream (gives heat)</span><span><i style="background:var(--steel)"></i>Cold stream (needs heat)</span><span><i style="background:var(--rec)"></i>Heat recovery exchanger, new or enlarged</span><span><i style="background:var(--panel);outline:2px solid var(--rec);outline-offset:-2px"></i>Existing exchanger</span><span><b>E-</b> heat recovery exchanger</span><span><b>F-</b> fired heat</span><span><b>AC-</b> air cooler</span><span><b>H1–H6</b> hot streams, <b>C1–C5</b> cold streams</span><button type="button" class="linkbtn" data-nomen>All tags and terms</button></div>
       </div>
-      <div class="grid g21 mt">
+      <div class="card mt" id="ivl-card"><h2>Temperature intervals <small id="ivl-sub"></small></h2>
+        <div class="hen" id="ivl"></div><p class="hint" id="ivl-note" style="margin-top:8px"></p></div>
+      <div class="card mt" id="pairs-card"><h2>Which streams exchange heat <small>select a row</small></h2><div class="scroll"><table class="dt" id="pairs"></table></div></div>
+      <div class="grid g11 mt">
         <div class="card"><h2>Exchanger datasheet <small id="ds-sub"></small></h2><div id="ds"></div></div>
-        <div class="card"><h2>Network summary</h2><div class="tiles" id="net-tiles"></div></div>
+        <div class="card"><h2>Temperatures along the exchanger <small id="tq-sub"></small></h2><div class="fig tq" id="tq"></div>
+          <h2 style="margin-top:18px">Network summary</h2><div class="tiles" id="net-tiles"></div></div>
       </div>
-      <div class="card mt"><h2>All units <small>counter-current, U from stream film coefficients</small></h2><div class="scroll"><table class="dt" id="units"></table></div></div>
+      <div class="card mt" id="work-card"><h2>Design calculation <small id="work-sub"></small></h2><div class="scroll"><table class="dt wk" id="work"></table></div></div>
+      <div class="card mt" id="cad-card"><h2>Equipment drawings <small id="cad-sub"></small></h2>
+        <div class="row" style="align-items:center"><span id="cad-tabs" class="row" role="group" aria-label="Drawing"></span><button type="button" class="btn pri" id="cad-one">Download for AutoCAD (DXF)</button><button type="button" class="btn" id="cad-all">Download all drawings</button></div>
+        <div class="cadv" id="cad-v" tabindex="0" aria-label="Drawing preview, scroll to pan"></div>
+        <div class="row" style="align-items:center;margin-top:8px"><button type="button" class="btn" id="cad-zoom">Zoom in</button><span class="hint" id="cad-msg">General arrangement at full size in millimetres, on an A1 sheet. Change an input and the drawing follows.</span></div></div>
+      <div class="card mt"><h2>All units <small>design U with fouling, installed area</small></h2><div class="scroll"><table class="dt" id="units"></table></div></div>
+      <div class="card mt"><details><summary>Methods and sources</summary><div class="scroll"><table class="dt wk" id="methods"></table></div></details></div>
     </section>
 
     <section class="screen" data-screen="operate" aria-label="Operability">
@@ -705,7 +722,7 @@ dialog.nomen{width:min(880px,94vw);max-width:none;max-height:88vh;overflow:auto}
         <div class="card"><h2>Reboiler heat flux vs oil supply <small>kW/m²</small></h2><div class="fig flux" id="flux"></div><p class="hint" id="flux-note"></p></div>
       </div>
       <div class="card mt" id="coil-card"><h2>WHRU finned coil <small id="coil-sub"></small></h2><div class="grid g11 coil"><div id="coil"></div><div><div class="scroll"><table class="dt" id="coil-t"></table></div><p class="hint" id="coil-note"></p></div></div></div>
-      <div class="card mt"><h2>Operating range <small>each exchanger rated with ε-NTU on its as-built area</small></h2><div class="scroll"><table class="dt" id="range"></table></div><p class="hint" id="range-note"></p></div>
+      <div class="card mt"><h2>Operating range <small>each exchanger rated with ε-NTU on its required area; spare area is not credited</small></h2><div class="scroll"><table class="dt" id="range"></table></div><p class="hint" id="range-note"></p></div>
       <div class="grid g21 mt">
         <div class="card"><h2>Turbine trip <small>amine reboiler duty delivered</small></h2><div class="fig trip" id="trip"></div></div>
         <div class="card"><h2>Backup reboiler standby</h2><div class="scroll"><table class="dt" id="trip-t"></table></div><p class="hint" id="trip-note"></p></div>
@@ -715,7 +732,7 @@ dialog.nomen{width:min(880px,94vw);max-width:none;max-height:88vh;overflow:auto}
         <div class="card"><h2>Tube-rupture screen <small>API 521, 10/13 rule</small></h2><div class="scroll"><table class="dt" id="tr"></table></div><p class="hint" id="tr-note"></p></div>
       </div>
       <div class="card mt"><h2>Fouling allowance <small id="foul-sub"></small></h2><div class="scroll"><table class="dt" id="foul"></table></div></div>
-      <div class="row mt"><button type="button" class="btn pri" data-file="excel">Export Excel model</button><span class="hint">Every number on this screen is rebuilt with formulas in the Excel model and checked against the app.</span></div>
+      <div class="row mt"><button type="button" class="btn pri" data-file="excel">Export Excel model</button><span class="hint">The Excel model works the whole design out again from your inputs with its own formulas, then compares the result with the app.</span></div>
     </section>
 
     <section class="screen" data-screen="value" aria-label="Value">
@@ -777,7 +794,6 @@ dialog.nomen{width:min(880px,94vw);max-width:none;max-height:88vh;overflow:auto}
         <div><small>Project</small><b>Sour-gas plant heat recovery</b></div>
         <div><small>Course</small><b>CHE 482, University of Waterloo</b></div>
         <div><small>Designed by</small><b>Trevor van den Heuvel</b></div>
-        <div><small>Advisor</small><b>Prof. N. M. Abukhdeir</b></div>
       </div>
     </section>
   </main>
@@ -865,6 +881,7 @@ dialog.nomen{width:min(880px,94vw);max-width:none;max-height:88vh;overflow:auto}
 </script>
 <script>
 /*XLEXPORT*/
+/*CADMODEL*/
 </script>
 <script>
 /*JSZIP*/
@@ -878,7 +895,7 @@ const XL_MAP = /*XL_MAP*/null;
 if (!window.nativeApp && !(window.claude && typeof window.claude.use === "function")) window.nativeApp = (() => {
   const AIK = "uw-hr-ai", MODELS = ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"];
   const readAi = () => { try { const j = JSON.parse(localStorage.getItem(AIK) || "{}"); return { key: typeof j.key === "string" ? j.key : null, model: MODELS.includes(j.model) ? j.model : MODELS[0] }; } catch (e) { return { key: null, model: MODELS[0] }; } };
-  const typeOf = n => /\.xlsm$/i.test(n) ? "application/vnd.ms-excel.sheet.macroEnabled.12" : /\.png$/i.test(n) ? "image/png" : /\.svg$/i.test(n) ? "image/svg+xml" : /\.csv$/i.test(n) ? "text/csv" : "application/json";
+  const typeOf = n => /\.xlsm$/i.test(n) ? "application/vnd.ms-excel.sheet.macroEnabled.12" : /\.png$/i.test(n) ? "image/png" : /\.svg$/i.test(n) ? "image/svg+xml" : /\.csv$/i.test(n) ? "text/csv" : /\.dxf$/i.test(n) ? "image/vnd.dxf" : /\.zip$/i.test(n) ? "application/zip" : "application/json";
   return {
     platform: "web",
     async saveFile(filename, data, encoding) {
@@ -1165,7 +1182,7 @@ function drawWaterfall() {
 }
 function tornado() {
   const id = focusId(), o = opt(id), base = { ...m.econIn };
-  const d = { deltaQh: o.dQh ?? m.base.qh - o.qh, deltaQc: o.dQc ?? m.base.qc - o.qc, extraPowerKw: o.pumpKw || 0 };
+  const d = { deltaQh: o.dQh ?? m.base.qh - o.qh, deltaQc: o.dQc ?? m.base.qc - o.qc, extraPowerKw: (o.pumpKw || 0) + (o.dpKw || 0) };
   const npv = (econ, capex, util) => E.optionEconomics({ ...d, capex, utilization: util || m.utilization, econ }).npv;
   const u = v => Array(m.utilization.length).fill(v);
   const cases = [
@@ -1185,7 +1202,7 @@ const WCOL = { S2: "var(--rec)", S1: "#9fb6cb", S4: "#d9dee3", A: "var(--soft)" 
 function winnerAt(g, c) {
   const best = { id: "A", npv: 0 };
   ["S1", "S2", "S4"].forEach(id => { const o = opt(id); if (!o) return;
-    const v = E.optionEconomics({ deltaQh: o.dQh ?? m.base.qh - o.qh, deltaQc: o.dQc ?? m.base.qc - o.qc, extraPowerKw: o.pumpKw || 0, capex: o.capex, utilization: m.utilization, econ: { ...m.econIn, gasPrice: g, carbonRealization: c } }).npv;
+    const v = E.optionEconomics({ deltaQh: o.dQh ?? m.base.qh - o.qh, deltaQc: o.dQc ?? m.base.qc - o.qc, extraPowerKw: (o.pumpKw || 0) + (o.dpKw || 0), capex: o.capex, utilization: m.utilization, econ: { ...m.econIn, gasPrice: g, carbonRealization: c } }).npv;
     if (v > best.npv) { best.id = id; best.npv = v; } });
   return best;
 }
@@ -1312,7 +1329,7 @@ function pfdMarkup(d, o) {
   let W = 0, H = 0; d.blocks.forEach(b => { const g = G[b.id]; W = Math.max(W, g.x + g.w); H = Math.max(H, g.y + g.h); });
   // heat lines between blocks on one row loop underneath; leave room for their tag and temperature line
   const under = Math.max(0, ...d.edges.filter(e => e.kind === "heat" && G[e.from] && G[e.to] && Math.abs(G[e.from].y - G[e.to].y) < 40)
-    .map(e => Math.max(G[e.from].y + G[e.from].h, G[e.to].y + G[e.to].h) + (e.sub ? 96 : 76)));
+    .map(e => Math.max(G[e.from].y + G[e.from].h, G[e.to].y + G[e.to].h) + (e.sub2 ? 112 : e.sub ? 96 : 76)));
   W = Math.max(o.minW || 900, W + 30); H = Math.max(o.minH || 420, H + 30, under);
   const px = o.px || "x";
   const defs = `<defs>${Object.keys(KINDS).map(k => `<marker id="${px}ar-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-${k}"/></marker>`).join("")}</defs>`;
@@ -1322,7 +1339,7 @@ function pfdMarkup(d, o) {
     const r = route(A, B, Number(e.off) || 0, e.kind), on = o.sel && o.sel.kind === "e" && o.sel.id === e.id;
     let lab = "";
     if (e.label) {
-      if (e.kind === "heat") { const tw = e.label.length * 6.9 + 16; lab = `<g class="elab heat"><rect x="${(r.lx - tw / 2).toFixed(1)}" y="${(r.ly - 12).toFixed(1)}" width="${tw.toFixed(1)}" height="24" rx="12"/><text x="${r.lx.toFixed(1)}" y="${(r.ly + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="600">${esc(e.label)}</text>${e.sub ? `<text class="m" x="${r.lx.toFixed(1)}" y="${(r.ly + 27).toFixed(1)}" text-anchor="middle" font-size="12">${esc(e.sub)}</text>` : ""}</g>`; }
+      if (e.kind === "heat") { const tw = e.label.length * 6.9 + 16; lab = `<g class="elab heat"><rect x="${(r.lx - tw / 2).toFixed(1)}" y="${(r.ly - 12).toFixed(1)}" width="${tw.toFixed(1)}" height="24" rx="12"/><text x="${r.lx.toFixed(1)}" y="${(r.ly + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="600">${esc(e.label)}</text>${e.sub ? `<text class="m" x="${r.lx.toFixed(1)}" y="${(r.ly + 27).toFixed(1)}" text-anchor="middle" font-size="12">${esc(e.sub)}</text>` : ""}${e.sub2 ? `<text class="m" x="${r.lx.toFixed(1)}" y="${(r.ly + 43).toFixed(1)}" text-anchor="middle" font-size="12">${esc(e.sub2)}</text>` : ""}</g>`; }
       else { const left = (Number(e.off) || 0) < 0; let x, y, an;
         if (r.v && r.straight) { x = r.lx + (left ? -7 : 7); y = r.ly + 4; an = left ? "end" : "start"; }
         else if (r.v) { x = r.lx; y = r.ly - 7; an = "middle"; }
@@ -1383,14 +1400,15 @@ function plantDesign(id) {
   const tq = ids => { const x = (ids || []).map(k => exs.find(e => e.id === k)).filter(Boolean)[0]; if (!x || ![x.hotIn, x.hotOut, x.coldIn, x.coldOut].every(fin)) return "";
     const hs = x.viaLoop && opt(id).loop ? `oil ${fx(opt(id).loop.supply, 0)}→${fx(opt(id).loop.ret, 0)}` : `${fx(x.hotIn, 0)}→${fx(x.hotOut, 0)}`;
     return `${hs} | ${fx(x.coldIn, 0)}→${fx(x.coldOut, 0)} °C`; };
+  const ivd = ivData(id), iv2 = ids => { const p = ivd && ivd.pairs.find(z => (ids || []).includes(z.unit)); return p ? `intervals ${span(p.hotInts)} → ${span(p.coldInts)}` : ""; };
   d.links.forEach(l => {
     if (l.kind === "fuel") sub(where[l.t], "fire", `fired ${mw(l.kw)} MW`);
     else if (l.kind === "air") sub(where[l.s], "air", `${AIRN[l.s] || "cooler"} ${mw(l.kw)} MW`);
     else if (l.kind === "stack") sub("stack", "stack", `${mw(l.kw)} MW to air`);
     else if (l.kind === "rec") { const a = where[l.s], b = where[l.t], tag = l.ids && l.ids.length ? l.ids.join(", ") : SELF[l.s + ">" + l.t] || "HX";
-      const tt = tq(l.ids);
-      if (a === b) { sub(a, "rec", `${tag} ${mw(l.kw)} MW`); if (tt) sub(a, "", tt); }
-      else { E(a, b, "heat", `${tag} ${mw(l.kw)} MW`, edges.filter(e => e.kind === "heat" && e.to === b).length * 14); if (tt) edges[edges.length - 1].sub = tt; } }
+      const tt = tq(l.ids), t3 = iv2(l.ids);
+      if (a === b) { sub(a, "rec", `${tag} ${mw(l.kw)} MW`); if (tt) sub(a, "", tt); if (t3) { if (t3.length <= 24) sub(a, "", t3); else { const [ha, ca] = t3.replace("intervals ", "").split(" → "); sub(a, "", `hot in int. ${ha}`); sub(a, "", `cold in int. ${ca}`); } } }
+      else { E(a, b, "heat", `${tag} ${mw(l.kw)} MW`, edges.filter(e => e.kind === "heat" && e.to === b).length * 14); if (tt) edges[edges.length - 1].sub = tt; if (t3) edges[edges.length - 1].sub2 = t3; } }
   });
   sub("gt", "", "drives both compressors");
   if (s2 && opt(id).loop) { const lp = opt(id).loop; sub("whru", "", `exhaust ${fx(lp.exhaustIn, 0)}→${fx(lp.exhaustOut, 0)} °C`); sub("whru", "", `oil ${fx(lp.ret, 0)}→${fx(lp.supply, 0)} °C`); }
@@ -1450,7 +1468,7 @@ function opsData(id) {
     cases[`${c.f}|${c.season}|${c.clean ? 1 : 0}`] = { units, fired: c.fired, short: c.short, met: c.met, lines,
       loop: L ? { divert: L.whru.divert, short: L.whru.short, stack: L.stack, ret: L.ret } : null };
   });
-  return { title: `${id} ${info(id)}`, cases, note: `Each exchanger is rated off-design with ε-NTU on its as-built area. Fouled uses the TEMA allowances. ${r.met ? "All 12 cases meet duty." : "Some cases need fired make-up."}` };
+  return { title: `${id} ${info(id)}`, cases, note: `Each exchanger is rated off-design with ε-NTU on its required area, without credit for spare area in the chosen shell. Fouled uses the TEMA allowances. ${r.met ? "All 12 cases meet duty." : "Some cases need fired make-up."}` };
 }
 // Build sequence for the 3D model: every new item with its installed cost, adding up to the option's capital.
 const COLDKEY = { C1: "amr", C2: "reb", C3: "glr", C4: "glr", C5: "inh" };
@@ -1535,6 +1553,15 @@ function pfdPlant() {
   p3Draw();
   const r = pfdMarkup(plantDesign(id), { minW: 1160, px: "p" });
   $("pfd-plant-wrap").innerHTML = r.svg;
+  const v = ivData(id); $("pfd-iv-card").hidden = !v;
+  if (v) {
+    $("pfd-iv-sub").textContent = `${id}, ΔTmin ${fx(inp.dTmin, 0)} °C`;
+    const who = a => a.length ? a.map(x => `<span class="ivs"><b>${x}</b> ${esc(nm(x, true))}</span>`).join("") : "–";
+    $("pfd-iv").innerHTML = `<thead><tr><th>Interval</th><th class="n">Hot side, °C</th><th class="n">Cold side, °C</th><th>Streams giving heat</th><th>Streams taking heat</th><th>Exchangers working here</th></tr></thead><tbody>` + v.iv.map(z => { const k = z.k + 1, h = inp.dTmin / 2;
+      const ex = v.pairs.filter(p => p.unit && (p.hotInts.includes(k) || p.coldInts.includes(k))).map(p => `<button type="button" class="linkbtn" data-ivunit="${esc(p.unit)}">${esc(p.unit)}</button> ${p.hotInts.includes(k) && p.coldInts.includes(k) ? `${p.hot} → ${p.cold}` : p.hotInts.includes(k) ? `cools ${p.hot}` : `warms ${p.cold}`}`);
+      return `<tr><td><b>${k}</b></td><td class="n">${fx(z.hi + h, 0)} → ${fx(z.lo + h, 0)}</td><td class="n">${fx(z.lo - h, 0)} → ${fx(z.hi - h, 0)}</td><td>${who(z.hot)}</td><td>${who(z.cold)}</td><td>${ex.length ? ex.join("<br>") : "–"}</td></tr>`; }).join("") + "</tbody>";
+    $("pfd-iv-note").textContent = "The same interval numbers sit on the recovery lines above, written as hot stream → cold stream." + (id === "S2" ? ` The exhaust runs ${fx(SF.BASIS.exhaustExtraDt / 1, 0)} °C hotter again than the hot-side figure, for its gas film.` : "");
+  }
 }
 function pfdView_(v) {
   pfdView = v === "designer" || v === "3d" ? v : "plant"; savePfd();
@@ -1637,6 +1664,7 @@ function exportDesign(kind) {
 $("pal").innerHTML = TYPES.map(([t, l]) => `<button type="button" data-add="${t}"><svg viewBox="0 0 24 24"><path d="${ICON[t]}"/></svg>${l}</button>`).join("");
 document.addEventListener("click", ev => {
   const t = ev.target;
+  const iu = t.closest("[data-ivunit]"); if (iu) { netSel = iu.dataset.ivunit; show("network"); network(); drawTq(); $("main").scrollTop = 0; return; }
   const v = t.closest("[data-pfdview]"); if (v) { pfdView_(v.dataset.pfdview); return; }
   if (t.closest("#pfd-edit")) { loadDesign(plantDesign(sel), `Copied ${sel === "A" ? "today's plant" : sel}. Undo brings back your previous design.`); pfdView_("designer"); return; }
   const a = t.closest("[data-add]"); if (a) { addBlock(a.dataset.add); return; }
@@ -1963,7 +1991,7 @@ function show(name) {
   try { history.replaceState(null, "", "#" + screen); } catch (e) { }
   save(); if (m && screen === "operate") operate(); if (m && screen === "design") pinchExtras(); if (m && screen === "value") winnerMap(); p3Draw(); drawAll();
 }
-function drawAll() { if (!m) return; drawSankey("sk-ov"); drawSankey("sk-full"); drawCash(); drawWaterfall(); drawComp(); drawSweep(); drawGcc(); drawMc(); if (screen === "operate") { drawFlux(); drawTrip(); } if (screen === "design") { drawTac(); drawExergy(); } }
+function drawAll() { if (!m) return; drawSankey("sk-ov"); drawSankey("sk-full"); drawCash(); drawWaterfall(); drawComp(); drawSweep(); drawGcc(); drawMc(); if (screen === "network") { drawTq(); drawCad(); } if (screen === "operate") { drawFlux(); drawTrip(); } if (screen === "design") { drawTac(); drawExergy(); } }
 function render() { scenario(); overview(); pfdPlant(); heat(); network(); if (screen === "operate") operate(); options(); value(); design(); if (screen === "design") pinchExtras(); drawAll(); }
 /* ---------------- design rules: a combination that breaks one does not run ---------------- */
 const RULES = [
@@ -1983,6 +2011,12 @@ function modelChecks(mm) {
   const ex = ["S1", "S2"].flatMap(id => mm[id].n.exchangers.filter(x => x.type === "recovery"));
   const bad = ex.filter(x => !(x.approachOk ?? x.minApproach >= mm.inp.dTmin - 0.5) || x.hotIn < x.coldOut - 0.01 || x.hotOut < x.coldIn - 0.01);
   out.push({ label: `Every exchanger keeps at least ΔTmin (${fx(mm.inp.dTmin, 0)} °C, +20 °C on exhaust) with no temperature cross, boiling taken as isothermal`, pass: !bad.length, detail: bad.length ? bad.map(x => x.id).join(", ") : "" });
+  if (OM) {
+    const up = ["S1", "S2"].flatMap(id => OM.matchTable(mm[id].n, id === "S2" ? mm.streams : mm.proc).filter(z => z.unit && z.lowest < -0.5));
+    out.push({ label: "Heat only moves to the same temperature interval or a cooler one", pass: !up.length, detail: up.map(z => `${z.hot} to ${z.cold}`).join(", ") });
+    const hx = ex.filter(x => x.design && x.hot !== "H6" || x.viaLoop), nr = hx.filter(x => !x.design.rate || x.design.aInst < Math.max(x.design.aReq, x.design.rate.aRated) - 0.05);
+    out.push({ label: "Every shell-and-tube exchanger is a standard size that covers its area within the velocity and pressure-drop limits", pass: !nr.length, detail: nr.map(x => x.id).join(", ") });
+  }
   const t1 = mm.S1.qh >= mm.targetsProc.qhMin - 1, t2 = mm.S2.qh >= mm.targetsAll.qhMin - 1;
   out.push({ label: "No option beats its pinch target", pass: t1 && t2 });
   const lp = mm.S2.loop;
@@ -2082,7 +2116,7 @@ function netData(id) {
     const units = n.exchangers.filter(x => x.duty >= 1).map(x => {
       const u = { id: x.id, type: x.type, hot: x.hot, cold: x.cold, region: x.region, duty: x.duty, area: x.area, u: x.u, hi: x.hotIn, ho: x.hotOut, ci: x.coldIn, co: x.coldOut, hs: nm(x.hot), cs: nm(x.cold), status: x.type === "recovery" ? (o.status[x.id] || "New") : "",
         dz: x.design || null, costNew: x.costNew || 0, areaNew: x.areaNew || 0, approachReq: x.approachReq, viaLoop: !!x.viaLoop, boiling: !!x.boiling };
-      if (x.viaLoop && o.loop) { u.hs = "Hot oil from the WHRU"; u.hi = o.loop.supply; u.ho = o.loop.ret; }
+      if (x.viaLoop && o.loop) { u.hs = "Hot oil from the WHRU"; u.hi = o.loop.supply; u.ho = o.loop.ret; const lr = o.loop.users.find(z => z.ids.includes(x.id)); if (lr) u.sent = lr.duty; if (u.dz && OM && lr && Math.abs(lr.coldIn - lr.coldOut) < 0.01) { u.ci = lr.coldIn; u.co = lr.coldOut; u.boiling = true; } }
       if (x.type === "heater") { u.hi = n.hotUtility.supply; u.ho = n.hotUtility.return; u.hs = "Hot oil from fired heater"; }
       if (x.type === "cooler") { u.ci = n.coldUtility.supply; u.co = n.coldUtility.return; u.cs = "Air"; }
       return u;
@@ -2166,6 +2200,8 @@ function unitRows(u) {
     tr("LMTD and F correction", `${fx(d.lm, 1)} °C, F = ${fx(d.F, 3)}${d.nSeries > 1 ? ` with ${d.nSeries} shells in series` : u.boiling ? " (one side isothermal)" : ""}`);
     tr("Overall U, clean / with fouling", `${fx(d.u * 1000, 0)} / ${fx(d.ud * 1000, 0)} W/m²·K (R<sub>f</sub> ${fx(d.rf, 3)} m²·K/kW, TEMA)`);
     tr("Area required, A = Q / (U F LMTD)", `${fx(d.aReq, 0)} m²`);
+    if (d.rate) tr("U from calculated coefficients", `${fx(d.rate.uRated * 1000, 0)} W/m²·K, needs ${fx(d.rate.aRated, 0)} m²`);
+    if (d.rate && (d.rate.t.v || d.rate.s.v)) tr("Pressure drop, tubes / shell", `${d.rate.t.v ? fx(d.rate.t.dp, 0) : "–"} / ${d.rate.s.v ? fx(d.rate.s.dp, 0) : "–"} kPa${d.rate.t.v ? ` at ${fx(d.rate.t.v, 1)}` : ""}${d.rate.s.v ? ` / ${fx(d.rate.s.v, 1)}` : ""}${d.rate.t.v || d.rate.s.v ? " m/s" : ""}`);
     tr("Selected exchanger", `${d.shells} × ${fx(d.shellIn, d.shellIn % 1 ? 2 : 0)} in. shell${d.shells > 1 ? "s" : ""}, ${d.tubes} tubes each (3/4 in. OD, 20 ft, 1 in. triangular pitch, 2 passes): ${fx(d.aInst, 0)} m² (+${fx(d.excess * 100, 0)} %)`);
   } else if ([u.hi, u.ho, u.ci, u.co].every(fin)) {
     const d1 = u.hi - u.co, d2 = u.ho - u.ci, L = E.lmtd(d1, d2);
@@ -2179,6 +2215,118 @@ function unitRows(u) {
   if (u.type === "cooler") tr("Fan power", `about ${fx(u.duty * SF.ECON.fanFactor, 0)} kW (${fx(SF.ECON.fanFactor * 100, 0)} % of duty)`);
   return rows;
 }
+/* ---------------- network synthesis: temperature intervals, stream pairs, exchanger design steps ---------------- */
+const span = a => { const o = []; let s0 = a[0], p = a[0]; for (const v of a.slice(1).concat([null])) { if (v === p + 1) { p = v; continue; } o.push(s0 === p ? `${s0}` : `${s0}–${p}`); s0 = p = v; } return a.length ? o.join(", ") : ""; };
+function ivData(id) {
+  if ((id !== "S1" && id !== "S2") || !OM) return null;
+  const o = opt(id), ss = id === "S2" ? m.streams : m.proc, t = o.n.targets, on = ss.filter(s => s.cp > 0 && s.ts !== s.tt);
+  return { id, o, t, iv: t.intervals, pairs: OM.matchTable(o.n, ss), hot: on.filter(s => s.type === "hot").sort((a, b) => b.ts - a.ts), cold: on.filter(s => s.type === "cold").sort((a, b) => b.tt - a.tt) };
+}
+function ivSvg(d, unit, compact) {
+  const RH = 27, TOP = 74, LX = 112, CW = compact ? 62 : 68, GAP = 26, RW = 264;
+  const cols = [...d.hot.map(s => ({ s, hot: true })), ...d.cold.map(s => ({ s, hot: false }))];
+  cols.forEach((c, i) => { c.x = LX + i * CW + CW / 2 + (c.hot ? 0 : GAP); });
+  const xr = LX + cols.length * CW + GAP + 14, W = xr + RW, H = TOP + d.iv.length * RH + 34, yk = k => TOP + k * RH;
+  const p = unit ? d.pairs.find(z => z.unit === unit) : null, use = new Set();
+  if (p) { p.hotInts.forEach(k => use.add(p.hot + k)); p.coldInts.forEach(k => use.add(p.cold + k)); }
+  let g = `<text class="m" x="14" y="${TOP - 10}" font-size="12">No.</text><text class="m" x="${LX - 8}" y="${TOP - 10}" text-anchor="end" font-size="12">°C, shifted</text>`;
+  g += `<text x="${cols[0].x - CW / 2 + 4}" y="16" font-size="13" font-weight="600">Hot streams, cooling down</text>`;
+  const c0 = cols.find(c => !c.hot); if (c0) g += `<text x="${c0.x - CW / 2 + 4}" y="16" font-size="13" font-weight="600">Cold streams, warming up</text>`;
+  g += `<text class="m" x="${xr + 66}" y="${TOP - 24}" text-anchor="end" font-size="12">Surplus or</text><text class="m" x="${xr + 66}" y="${TOP - 10}" text-anchor="end" font-size="12">deficit, kW</text><text class="m" x="${xr + 146}" y="${TOP - 24}" text-anchor="end" font-size="12">Passed</text><text class="m" x="${xr + 146}" y="${TOP - 10}" text-anchor="end" font-size="12">down, kW</text><text class="m" x="${xr + 162}" y="${TOP - 10}" font-size="12">Exchangers</text>`;
+  d.iv.forEach((v, k) => {
+    const y = yk(k), act = d.pairs.filter(z => z.unit && (z.hotInts.includes(k + 1) || z.coldInts.includes(k + 1))).map(z => z.unit);
+    if (k % 2) g += `<rect x="${LX - 4}" y="${y}" width="${W - LX}" height="${RH}" fill="var(--soft)"/>`;
+    g += `<line x1="${LX - 4}" x2="${W - 4}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${LX - 8}" y="${y + 4}" text-anchor="end" font-size="12" class="m">${fx(v.hi, v.hi % 1 ? 1 : 0)}</text><text x="20" y="${y + RH / 2 + 4}" font-size="13" font-weight="600">${k + 1}</text>`;
+    g += `<text x="${xr + 66}" y="${y + RH / 2 + 4}" text-anchor="end" font-size="13">${v.deltaH > 0.5 ? "+" : ""}${fx(v.deltaH, 0)}</text><text x="${xr + 146}" y="${y + RH / 2 + 4}" text-anchor="end" font-size="13">${fx(v.feasibleOut, 0)}</text><text x="${xr + 162}" y="${y + RH / 2 + 4}" font-size="12">${esc([...new Set(act)].join(", "))}</text>`;
+  });
+  const yEnd = yk(d.iv.length), last = d.iv[d.iv.length - 1];
+  g += `<line x1="${LX - 4}" x2="${W - 4}" y1="${yEnd}" y2="${yEnd}" stroke="var(--line)"/><text x="${LX - 8}" y="${yEnd + 4}" text-anchor="end" font-size="12" class="m">${fx(last.lo, last.lo % 1 ? 1 : 0)}</text>`;
+  cols.forEach(({ s, hot, x }) => {
+    const ks = d.iv.filter(v => (hot ? v.hot : v.cold).includes(s.id)).map(v => v.k); if (!ks.length) return;
+    const a = yk(ks[0]), b = yk(ks[ks.length - 1] + 1), c = hot ? "var(--flame)" : "var(--steel)", lx = x - CW / 2 + 9;
+    g += `<text x="${x}" y="${TOP - 38}" text-anchor="middle" font-size="13" font-weight="600">${esc(s.id)}</text><text class="m" x="${x}" y="${TOP - 23}" text-anchor="middle" font-size="12">${fx(s.ts, 0)}→${fx(s.tt, 0)}</text>`;
+    ks.forEach(k => { if (use.has(s.id + (k + 1))) g += `<rect x="${x - CW / 2 + 2}" y="${yk(k) + 1.5}" width="${CW - 4}" height="${RH - 3}" rx="3" fill="var(--rec)" opacity=".42"/>`; });
+    g += hot ? `<line x1="${lx}" x2="${lx}" y1="${a + 2}" y2="${b - 8}" stroke="${c}" stroke-width="3"/><path d="M${lx - 5} ${b - 9}h10l-5 8z" fill="${c}"/>` : `<line x1="${lx}" x2="${lx}" y1="${a + 8}" y2="${b - 2}" stroke="${c}" stroke-width="3"/><path d="M${lx - 5} ${a + 9}h10l-5 -8z" fill="${c}"/>`;
+    ks.forEach(k => { const v = d.iv[k]; g += `<text x="${x + CW / 2 - 6}" y="${yk(k) + RH / 2 + 4}" text-anchor="end" font-size="12.5">${fx(s.cp * (v.hi - v.lo), 0)}</text>`; });
+  });
+  const pi = d.t.pinchIndex, kp = fin(d.t.pinchShifted) ? d.iv.findIndex(v => Math.abs(v.lo - d.t.pinchShifted) < 1e-3) : -1;
+  if (kp >= 0) g += `<line x1="8" x2="${W - 4}" y1="${yk(kp + 1)}" y2="${yk(kp + 1)}" stroke="var(--flame)" stroke-width="2" stroke-dasharray="7 4"/><text x="8" y="${yk(kp + 1) - 4}" font-size="12" font-weight="600" style="fill:var(--flame)">Pinch</text>`;
+  g += `<text class="m" x="8" y="${H - 8}" font-size="12">kW given up or taken in by each stream in each interval. Hot side = shifted + ${fx(inp.dTmin / 2, 1)} °C, cold side = shifted − ${fx(inp.dTmin / 2, 1)} °C.</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;min-width:${compact ? W : 860}px;max-width:${W}px" role="img" aria-label="Streams in each temperature interval">${g}</svg>`;
+}
+function pairText(p) {
+  return `<b>${esc(p.unit)}</b> takes heat from ${esc(nm(p.hot, true))} (${p.hot}) in interval${p.hotInts.length > 1 ? "s" : ""} ${span(p.hotInts)} and gives it to ${esc(nm(p.cold, true))} (${p.cold}) in interval${p.coldInts.length > 1 ? "s" : ""} ${span(p.coldInts)}. Heat only moves to the same interval or a cooler one, so the match is feasible.`;
+}
+function pairTable(d) {
+  return `<thead><tr><th>Hot stream</th><th>Cold stream</th><th>Route</th><th class="n">Hot side intervals</th><th class="n">Cold side intervals</th><th class="n">Most it can exchange, kW</th><th>What sets the duty</th><th>Why this pair</th><th>Unit</th><th class="n">Duty, kW</th></tr></thead><tbody>` +
+    d.pairs.map(p => `<tr${p.unit ? ` data-unit="${esc(p.unit)}" style="cursor:pointer"` : ""}${p.unit && p.unit === netSel ? ' class="on"' : ""}><td><b>${p.hot}</b> ${esc(nm(p.hot, true))}</td><td><b>${p.cold}</b> ${esc(nm(p.cold, true))}</td><td>${p.oil ? "Hot oil" : "Direct"}</td><td class="n">${span(p.hotInts)}</td><td class="n">${span(p.coldInts)}</td><td class="n">${fx(p.most, 0)}</td><td>${esc(p.why)}</td><td class="why">${esc(p.note)}</td><td>${p.unit ? `<b>${esc(p.unit)}</b>` : "–"}</td><td class="n">${p.unit ? fx(p.q, 0) : "–"}</td></tr>`).join("") + "</tbody>";
+}
+// Temperature against heat exchanged for one unit; the closest approach is marked.
+function tqSvg(u, W, H) {
+  if (!u || u.type !== "recovery" || ![u.hi, u.ho, u.ci, u.co].every(fin)) return "";
+  const L = 42, R = 14, T = 20, B = 36, hi = Math.max(u.hi, u.co), lo = Math.min(u.ho, u.ci), stp = hi - lo > 160 ? 50 : hi - lo > 70 ? 25 : 10, y0 = Math.floor(lo / stp) * stp, y1 = Math.ceil((hi + stp * .15) / stp) * stp;
+  const X = f => L + f * (W - L - R), Y = t => T + (1 - (t - y0) / (y1 - y0)) * (H - T - B), Q = u.sent || u.duty;
+  let g = "";
+  for (let y = y0; y <= y1 + 1e-9; y += stp) g += `<line x1="${L}" x2="${W - R}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}" stroke="var(--line)"/><text class="m" x="${L - 6}" y="${(Y(y) + 4).toFixed(1)}" text-anchor="end" font-size="13">${y}</text>`;
+  g += `<text class="m" x="${L}" y="${H - 8}" font-size="13">0</text><text class="m" x="${W - R}" y="${H - 8}" text-anchor="end" font-size="13">${fx(Q, 0)} kW exchanged</text><text class="m" x="${L + 4}" y="${T - 6}" font-size="13">°C</text>`;
+  g += `<path d="M${X(0)} ${Y(u.ho).toFixed(1)}L${X(1)} ${Y(u.hi).toFixed(1)}L${X(1)} ${Y(u.co).toFixed(1)}L${X(0)} ${Y(u.ci).toFixed(1)}z" fill="var(--rec)" opacity=".14"/>`;
+  g += `<line x1="${X(1)}" x2="${X(0)}" y1="${Y(u.hi).toFixed(1)}" y2="${Y(u.ho).toFixed(1)}" stroke="var(--flame)" stroke-width="3"/><line x1="${X(0)}" x2="${X(1)}" y1="${Y(u.ci).toFixed(1)}" y2="${Y(u.co).toFixed(1)}" stroke="var(--steel)" stroke-width="3"/>`;
+  const d1 = u.hi - u.co, d2 = u.ho - u.ci, gap = (x, a, b, t, an) => `<line x1="${x}" x2="${x}" y1="${Y(a).toFixed(1)}" y2="${Y(b).toFixed(1)}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${x + (an === "end" ? -6 : 6)}" y="${((Y(a) + Y(b)) / 2 + 4).toFixed(1)}" text-anchor="${an}" font-size="13" font-weight="600">ΔT ${fx(t, 1)}</text>`;
+  g += gap(X(0) + 5, u.ho, u.ci, d2, "start") + gap(X(1) - 5, u.hi, u.co, d1, "end");
+  g += `<text x="${X(.5)}" y="${(Y((u.hi + u.ho) / 2) - 9).toFixed(1)}" text-anchor="middle" font-size="13">hot ${fx(u.hi, 0)} → ${fx(u.ho, 0)}</text><text x="${X(.5)}" y="${(Y((u.ci + u.co) / 2) + 19).toFixed(1)}" text-anchor="middle" font-size="13">cold ${fx(u.ci, 0)} → ${fx(u.co, 0)}${u.boiling && Math.abs(u.ci - u.co) < 0.01 ? ", boiling" : ""}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperature against heat exchanged, ${esc(u.id)}">${g}</svg>`;
+}
+function drawTq() { const b = $("tq"); if (!b || !m || b.offsetParent === null) return; const u = netData(sel).units.find(x => x.id === netSel), W = b.clientWidth, H = b.clientHeight; if (W && H) b.innerHTML = tqSvg(u, W, H) || `<p class="hint">Pick a heat recovery exchanger to see its temperatures.</p>`; }
+// The design calculation for one exchanger with its own numbers: [step, working, source].
+function workRows(u) {
+  const d = u.dz, S_ = OM.side, by = Object.fromEntries((sel === "S2" ? m.streams : m.proc).map(s => [s.id, s])), h = by[u.hot], c = by[u.cold], r = d.rate, out = [], n0 = (v, k) => fx(v, k);
+  const add = (a, b, src) => out.push([a, b, src]), Q = d.aReq * d.ud * d.F * d.lm, wm = v => fx(v * 1000, 0), hh = u.viaLoop ? OM.OPS.oilH : h.h, hc = c.h;
+  if (u.viaLoop) { const cpo = OM.PROPS.oil.cp, mo = Q / (cpo * (u.hi - u.ho)); add("Heat balance", `Hot oil: ${n0(mo, 1)} kg/s × ${n0(cpo, 2)} kJ/kg·K × (${n0(u.hi, 0)} − ${n0(u.ho, 0)}) = <b>${n0(Q, 0)} kW</b>. ${u.boiling ? `The ${esc(nm(u.cold, true).toLowerCase())} boils at ${n0(u.ci, 0)} °C and takes it as latent heat.` : ""}`, "First law"); }
+  else add("Heat balance", `${u.hot}: ${n0(h.cp, 2)} kW/K × (${n0(u.hi, 1)} − ${n0(u.ho, 1)}) = <b>${n0(h.cp * (u.hi - u.ho), 0)} kW</b> given up. ${u.boiling ? `${u.cold} boils at ${n0(u.ci, 0)} °C and takes it as latent heat.` : `${u.cold}: ${n0(c.cp, 2)} kW/K × (${n0(u.co, 1)} − ${n0(u.ci, 1)}) = ${n0(c.cp * (u.co - u.ci), 0)} kW taken in.`}`, "First law");
+  const need = fin(u.approachReq) ? u.approachReq : inp.dTmin;
+  add("Temperature check", `Hot end ${n0(u.hi, 1)} − ${n0(u.co, 1)} = ${n0(d.d1, 1)} °C; cold end ${n0(u.ho, 1)} − ${n0(u.ci, 1)} = ${n0(d.d2, 1)} °C. ${Math.min(d.d1, d.d2) >= need - 0.05 ? `Both are at least ${n0(need, 0)} °C, so <b>heat flows the right way</b>.` : `<span class="bad">Below the ${n0(need, 0)} °C needed.</span>`}`, "Second law; ΔTmin from Inputs");
+  add("LMTD", Math.abs(d.d1 - d.d2) < 1e-6 ? `Both ends are equal, so LMTD = <b>${n0(d.lm, 1)} °C</b>` : `(${n0(d.d1, 1)} − ${n0(d.d2, 1)}) / ln(${n0(d.d1, 1)} / ${n0(d.d2, 1)}) = <b>${n0(d.lm, 1)} °C</b>`, "Counter-current flow");
+  if (u.boiling) add("F correction", "One side stays at one temperature, so <b>F = 1</b>", "Kern (1950)");
+  else { const R = (u.hi - u.ho) / (u.co - u.ci), P = (u.co - u.ci) / (u.hi - u.ci); add("F correction", `R = ${n0(R, 2)}, P = ${n0(P, 2)}, ${d.nSeries} shell${d.nSeries > 1 ? "s in series" : ""}, two tube passes: <b>F = ${n0(d.F, 3)}</b>`, "Bowman, Mueller and Nagle (1940)"); }
+  add("Design U", `1 / (1/${wm(hh)} + 1/${wm(hc)} + ${n0(d.rf / 1000, 6)}) = <b>${wm(d.ud)} W/m²·K</b> with fouling`, "Film coefficients: Turton Table 11.11. Fouling: TEMA RGP-T-2.4");
+  add("Area", `Q / (U · F · LMTD) = ${n0(Q, 0)} / (${n0(d.ud, 4)} × ${n0(d.F, 3)} × ${n0(d.lm, 1)}) = <b>${n0(d.aReq, 0)} m²</b>`, "Kern (1950)");
+  add("Standard exchanger", `${d.nParallel > 1 ? `${d.nParallel} trains, ` : ""}${d.shells} shell${d.shells > 1 ? "s" : ""} of ${n0(d.shellIn, d.shellIn % 1 ? 2 : 0)} in. with ${d.tubes} tubes (3/4 in. OD, 20 ft): ${d.shells} × ${d.tubes} × π × 0.01905 × 6.096 = <b>${n0(d.aInst, 0)} m²</b>`, "Kern Table 9");
+  if (r) {
+    const nameT = r.tubeFluid === "hot" ? u.hs : u.cs, nameS = r.tubeFluid === "hot" ? u.cs : u.hs, lim = sv => OM.DP_MAX[sv === "gas" ? "gas" : "liquid"], svT = r.tubeFluid === "hot" ? (u.viaLoop ? "oil" : OM.SERVICE[u.hot]) : OM.SERVICE[u.cold], svS = r.tubeFluid === "hot" ? OM.SERVICE[u.cold] : (u.viaLoop ? "oil" : OM.SERVICE[u.hot]);
+    add("Tube side", r.t.v ? `${esc(nameT)}: ${n0(r.t.v, 2)} m/s, Re ${n0(r.t.Re, 0)}, h = <b>${wm(r.t.h)} W/m²·K</b>, pressure drop ${n0(r.t.dp, 0)} of ${lim(svT)} kPa allowed` : `${esc(nameT)} changes phase: design coefficient ${wm(r.t.h)} W/m²·K kept`, r.t.v ? (r.t.Re >= 2300 ? "Gnielinski (1976)" : "Sieder and Tate (1936), laminar") : "Turton Table 11.11");
+    add("Shell side", r.s.v ? `${esc(nameS)}: baffles every ${n0(r.s.B, 2)} m, ${n0(r.s.v, 2)} m/s, Re ${n0(r.s.Re, 0)}, h = <b>${wm(r.s.h)} W/m²·K</b>, pressure drop ${n0(r.s.dp, 0)} of ${lim(svS)} kPa allowed` : `${esc(nameS)} changes phase: design coefficient ${wm(r.s.h)} W/m²·K kept`, r.s.v ? "Kern (1950), shell side" : "Turton Table 11.11");
+    add("Rating", `U from those coefficients = ${wm(r.uRated)} W/m²·K, which needs ${n0(r.aRated, 0)} m². Installed ${n0(d.aInst, 0)} m² covers both areas, so <b>it does the duty</b>`, "Larger of the two areas governs");
+  } else add("Rating", "Finned coil in the exhaust duct; its film coefficients and pressure drop are on Operability.", "Briggs and Young (1963)");
+  if (u.status === "Existing") add("Cost", "Already in the plant with enough area, so no charge", "Installed area credited");
+  else { const k = u.viaLoop ? d.cost : u.costNew; add("Cost", `Pressure factor ${n0(d.fP, 3)}, bare-module factor ${n0(d.fBM, 2)}: ${money(k, 2)} installed; × 1.3 retrofit × 1.2 contingency = <b>${money(k * 1.56 * (Number(inp.capexFactor) || 1), 2)}</b>`, "Turton et al., 4th ed., Appendix A"); }
+  return out;
+}
+// AutoCAD drawings of the new equipment in the option on screen.
+let cadPick = null;
+function cadList() { if (!window.CadModel || !m || (sel !== "S1" && sel !== "S2")) return []; const d = new Date(), info = { date: `${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]} ${d.getFullYear()}` }; try { return CadModel.drawings(opt(sel), sel === "S2" ? m.streams : m.proc, info); } catch (e) { return []; } }
+function drawCad() {
+  const L = cadList(); $("cad-card").hidden = !L.length; if (!L.length) return;
+  if (!L.some(d => d.id === cadPick)) cadPick = L[0].id; const d = L.find(x => x.id === cadPick), M = d.mech;
+  $("cad-tabs").innerHTML = L.map(x => `<button type="button" class="btn${x.id === cadPick ? " on" : ""}" data-cad="${esc(x.id)}" aria-pressed="${x.id === cadPick}">${esc(x.id)} ${esc(x.title)}</button>`).join("");
+  $("cad-sub").textContent = d.id === "WHRU" ? `${M.tubes} finned tubes, ${fx(M.kg / 1000, 1)} t` : `TEMA ${M.type}, ${M.shells > 1 ? M.shells + " shells, " : ""}shell ${fx(M.shell.t, 1)} mm thick, ${fx(M.dry / 1000, 1)} t each`;
+  $("cad-v").innerHTML = d.draw().svg(); $("cad-all").hidden = L.length < 2;
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-cad]"); if (b) { cadPick = b.dataset.cad; drawCad(); const n = document.querySelector(`[data-cad="${CSS.escape(cadPick)}"]`); if (n) n.focus(); return; }
+  if (ev.target.id === "cad-zoom") { const on = $("cad-v").classList.toggle("big"); ev.target.textContent = on ? "Zoom out" : "Zoom in"; return; }
+  if (ev.target.id === "cad-one") { const d = cadList().find(x => x.id === cadPick); if (d) saveOut(d.name, d.draw().text12(), $("cad-msg")); return; }
+  if (ev.target.id === "cad-all" && window.JSZip) { const z = new JSZip(); cadList().forEach(d => z.file(d.name, d.draw().text12())); z.generateAsync({ type: "blob", compression: "DEFLATE" }).then(bl => saveOut(`Heat Recovery drawings ${sel}.zip`, bl, $("cad-msg"))); }
+});
+const METHODS = [["Fired-heat and cooling targets", "Problem table on shifted temperatures", "Linnhoff and Flower, AIChE J. 24, 633 (1978); Kemp, Pinch Analysis and Process Integration, 2nd ed. (2007); Smith, Chemical Process Design and Integration, 2nd ed. (2016)"],
+  ["Matching streams", "Pairs read off the interval table. Working down the list, each exchanger takes the most heat that its two streams and the minimum approach allow; new exchangers under 250 kW are left out", "Linnhoff and Hindmarsh, Chem. Eng. Sci. 38, 745 (1983)"],
+  ["F correction and shells in series", "1 shell pass, 2 tube passes; F at least 0.8", "Bowman, Mueller and Nagle, Trans. ASME 62, 283 (1940)"],
+  ["Standard shells and shell side", "Tube counts, equivalent diameter, film coefficient, pressure drop", "Kern, Process Heat Transfer (1950)"],
+  ["Tube side", "Turbulent and laminar film coefficients", "Gnielinski, Int. Chem. Eng. 16, 359 (1976); Sieder and Tate, Ind. Eng. Chem. 28, 1429 (1936)"],
+  ["Fouling", "Design fouling resistances by service", "TEMA Standards, RGP-T-2.4"],
+  ["Finned exhaust coil", "Gas-side heat transfer and pressure drop", "Briggs and Young, Chem. Eng. Prog. Symp. Ser. 59(41), 1 (1963); Robinson and Briggs (1966)"],
+  ["Thickness, tubesheets and nozzles", "Shell and head thickness, bending of the tubesheet, momentum limit at each nozzle", "ASME BPVC Section VIII Div. 1, UG-27 and UG-32; TEMA Standards, class R; ASME B16.5"],
+  ["Equipment cost", "Floating-head and pump correlations with pressure factors", "Turton, Bailie, Whiting and Shaeiwitz, 4th ed., Appendix A"]];
+
 function network() {
   const id = sel, d = netData(id);
   if (!d.units.some(u => u.id === netSel)) netSel = (d.units.find(u => u.type === "recovery" && u.status !== "Existing") || d.units.find(u => u.type === "recovery") || d.units[0] || {}).id || null;
@@ -2190,13 +2338,27 @@ function network() {
   const u = d.units.find(x => x.id === netSel);
   $("ds-sub").textContent = u ? u.id : "";
   $("ds").innerHTML = u ? `<table class="ds"><tbody>${unitRows(u).map(([l, v]) => `<tr><th>${l}</th><td>${v}</td></tr>`).join("")}</tbody></table>` : `<p class="hint">Tap or click a unit in the diagram.</p>`;
+  const v = ivData(id), small = ($("ivl").clientWidth || innerWidth) < 640, pr = v && v.pairs.find(z => z.unit === netSel);
+  $("ivl-card").hidden = $("pairs-card").hidden = !v;
+  if (v) {
+    $("ivl-sub").textContent = `${v.iv.length} intervals, ΔTmin ${fx(inp.dTmin, 0)} °C`;
+    $("ivl").innerHTML = ivSvg(v, netSel, small);
+    $("ivl-note").innerHTML = pr ? pairText(pr) : fin(v.t.pinchShifted) ? "Pick an exchanger to see which intervals it works in." : "No pinch here: the exhaust can cover every cold stream, so the fired-heat target is zero.";
+    $("pairs").innerHTML = pairTable(v);
+  }
+  const wk = u && u.type === "recovery" && u.dz && OM ? workRows(u) : null;
+  $("work-card").hidden = !wk;
+  if (wk) { $("work-sub").textContent = `${u.id}, ${nm(u.hot, true)} to ${nm(u.cold, true)}`; $("work").innerHTML = `<thead><tr><th>Step</th><th>Working</th><th>Source</th></tr></thead><tbody>${wk.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td>${b}</td><td class="src">${esc(c)}</td></tr>`).join("")}</tbody>`; }
+  $("tq-sub").textContent = u ? u.id : "";
+  $("methods").innerHTML = `<thead><tr><th>Step</th><th>Method</th><th>Source</th></tr></thead><tbody>${METHODS.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td>${b}</td><td class="src">${esc(c)}</td></tr>`).join("")}</tbody>`;
+  drawTq(); if (screen === "network") drawCad();
   const minApp = Math.min(...rec.filter(x => [x.hi, x.ho, x.ci, x.co].every(fin)).map(x => Math.min(x.hi - x.co, x.ho - x.ci)), Infinity);
   $("net-tiles").innerHTML = [["Heat recovered", mw(sum(rec)) + " MW"], ["Fired heat", mw(fired) + " MW"], ["Air cooling", mw(sum(cl)) + " MW"], ["Exhaust to stack", mw(d.vent) + " MW"],
     ["Recovery exchangers", `${rec.length} <small style="display:inline">(${rec.filter(x => x.status && x.status !== "Existing").length} new or enlarged)</small>`], ["All units, incl. heaters and coolers", `${d.units.length}${fin(d.minUnits) ? ` <small style="display:inline">(minimum ${d.minUnits})</small>` : ""}`],
-    ["Recovery area", fx(rec.reduce((t, x) => t + (x.area || 0), 0), 0) + " m²"], ["Smallest approach", fin(minApp) ? fx(minApp, 1) + " °C" : "–"]].map(([l, v]) => `<div class="tile"><small>${l}</small><b>${v}</b></div>`).join("");
+    ["Recovery area", fx(rec.reduce((t, x) => t + ((x.dz ? x.dz.aInst : x.area) || 0), 0), 0) + " m²"], ["Smallest approach", fin(minApp) ? fx(minApp, 1) + " °C" : "–"]].map(([l, v]) => `<div class="tile"><small>${l}</small><b>${v}</b></div>`).join("");
   $("units").innerHTML = `<thead><tr><th>ID</th><th>Type</th><th>Hot side</th><th>Cold side</th><th class="n">MW</th><th class="n">Hot, °C</th><th class="n">Cold, °C</th><th class="n">LMTD</th><th class="n">U, W/m²K</th><th class="n">m²</th><th>Status</th></tr></thead><tbody>` +
-    d.units.map(x => { const ok = [x.hi, x.ho, x.ci, x.co].every(fin), L = ok ? E.lmtd(x.hi - x.co, x.ho - x.ci) : null, U = x.area > 0 && L ? (fin(x.u) && x.u > 0 ? x.u : x.duty / (x.area * L)) : null;
-      return `<tr data-unit="${esc(x.id)}" style="cursor:pointer"${x.id === netSel ? ' class="on"' : ""}><td><b>${esc(x.id)}</b></td><td>${UNAME[x.type]}</td><td>${esc(trunc(x.hs, 30))}</td><td>${esc(trunc(x.cs, 30))}</td><td class="n">${mw(x.duty)}</td><td class="n">${fin(x.hi) && fin(x.ho) ? `${fx(x.hi, 0)} → ${fx(x.ho, 0)}` : "–"}</td><td class="n">${fin(x.ci) && fin(x.co) ? `${fx(x.ci, 0)} → ${fx(x.co, 0)}` : "–"}</td><td class="n">${L ? fx(L, 1) : "–"}</td><td class="n">${U ? fx(U * 1000, 0) : "–"}</td><td class="n">${x.area > 0 ? fx(x.area, 0) : "–"}</td><td>${x.status ? `<span class="pill${x.status === "New" ? " new" : ""}">${esc(x.status === "Existing, enlarged" ? "Enlarged" : x.status)}</span>` : ""}</td></tr>`; }).join("") + `</tbody>`;
+    d.units.map(x => { const ok = [x.hi, x.ho, x.ci, x.co].every(fin), L = ok ? E.lmtd(x.hi - x.co, x.ho - x.ci) : null, U = x.dz ? x.dz.ud : x.area > 0 && L ? (fin(x.u) && x.u > 0 ? x.u : x.duty / (x.area * L)) : null, AR = x.dz ? x.dz.aInst : x.area;
+      return `<tr data-unit="${esc(x.id)}" style="cursor:pointer"${x.id === netSel ? ' class="on"' : ""}><td><b>${esc(x.id)}</b></td><td>${UNAME[x.type]}</td><td>${esc(trunc(x.hs, 30))}</td><td>${esc(trunc(x.cs, 30))}</td><td class="n">${mw(x.duty)}</td><td class="n">${fin(x.hi) && fin(x.ho) ? `${fx(x.hi, 0)} → ${fx(x.ho, 0)}` : "–"}</td><td class="n">${fin(x.ci) && fin(x.co) ? `${fx(x.ci, 0)} → ${fx(x.co, 0)}` : "–"}</td><td class="n">${L ? fx(L, 1) : "–"}</td><td class="n">${U ? fx(U * 1000, 0) : "–"}</td><td class="n">${AR > 0 ? fx(AR, 0) : "–"}</td><td>${x.status ? `<span class="pill${x.status === "New" ? " new" : ""}">${esc(x.status === "Existing, enlarged" ? "Enlarged" : x.status)}</span>` : ""}</td></tr>`; }).join("") + `</tbody>`;
 }
 document.addEventListener("click", ev => { const hu = ev.target.closest("[data-unit]"); if (hu) { netSel = hu.dataset.unit; network(); const g = document.querySelector(`.hu[data-unit="${CSS.escape(netSel)}"]`); if (g && hu.tagName === "TR") g.scrollIntoView({ block: "nearest", inline: "center" }); } });
 document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches(".hu")) { ev.preventDefault(); netSel = ev.target.dataset.unit; network(); const g = document.querySelector(`.hu[data-unit="${CSS.escape(netSel)}"]`); if (g) g.focus(); } });
@@ -2283,7 +2445,7 @@ function mcSpec() { const u = inp.utilPct / 100; return [
 function runMc(id) {
   const key = JSON.stringify([id, inp]); if (mcCache && mcCache.key === key) return mcCache;
   const o = opt(id); if (!o || id === "A") return (mcCache = { key, none: true });
-  const r = rng(482), spec = mcSpec(), life = m.utilization.length, base = { deltaQh: o.dQh ?? m.base.qh - o.qh, deltaQc: o.dQc ?? m.base.qc - o.qc, econ: m.econIn, extraPowerKw: o.pumpKw || 0 };
+  const r = rng(482), spec = mcSpec(), life = m.utilization.length, base = { deltaQh: o.dQh ?? m.base.qh - o.qh, deltaQc: o.dQc ?? m.base.qc - o.qc, econ: m.econIn, extraPowerKw: (o.pumpKw || 0) + (o.dpKw || 0) };
   const npvs = new Float64Array(MC_N);
   for (let i = 0; i < MC_N; i++) {
     const v = Object.fromEntries(spec.map(x => [x.k, tri(r, x.lo, x.ml, x.hi)]));
@@ -2325,7 +2487,7 @@ function reportHtml() {
   const checks = [...RULES.map(rl => [`Rule: ${esc(rl.label)}`, rl.test(inp) ? "Pass" : "Fail"]), ...modelChecks(m).map(c => [esc(c.label), c.pass ? "Pass" : "Fail"])];
   return `<div class="bar"></div><div class="gold"></div>
   <h1>Heat Recovery design report</h1>
-  <p class="meta">Heat integration retrofit of a ${volFmt(inp.capacity)} sour-gas plant. Trevor van den Heuvel, CHE 482, University of Waterloo. Advisor: Prof. N. M. Abukhdeir. ${today}. Heat Recovery ${APP_VERSION}.</p>
+  <p class="meta">Heat integration retrofit of a ${volFmt(inp.capacity)} sour-gas plant. Trevor van den Heuvel, CHE 482, University of Waterloo. ${today}. Heat Recovery ${APP_VERSION}.</p>
   <h2>Result</h2>
   <p>${id === m.recommended.id ? `${id} ranks first.` : `${id} is the option shown.`} ${esc(id === "A" ? "" : SF.OPTION_INFO[id].what)} Fired heat goes from ${mw(m.base.qh)} MW today to ${mw(o.qh)} MW; after-tax NPV ${money(o.econ.npv)} at ${fx(inp.discountPct, 1)} %, payback ${fin(o.econ.payback) ? fx(o.econ.payback, 1) + " years" : "none"}, ${fx((o.econ.co2Year1 || 0) / 1000, 1)} kt CO₂e avoided in the first year.${r && !r.none ? ` Over ${MC_N.toLocaleString("en-CA")} runs varying gas price, carbon value, capital cost and utilization, NPV is ${money(r.p10)} (P10), ${money(r.p50)} (P50) and ${money(r.p90)} (P90), with a ${fx(r.loss * 100, 1)} % chance of a negative NPV.` : ""}</p>
   <h2>Design basis</h2>
@@ -2600,8 +2762,7 @@ async function exportExcel() {
   toast("Building the Excel model…");
   xlBusy = true;
   try {
-    const mcId = ["S1", "S2", "S4"].includes(sel) ? sel : "S2";
-    const data = XLExport.caseData(m, SF, OM, { selected: sel, appVersion: APP_VERSION, exported: (d => `${d.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]} ${d.getFullYear()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`)(new Date()), mc: XLExport.mcRuns(m, mcId, E), sim: simDuty });
+    const data = XLExport.caseData(m, SF, OM, { selected: sel, appVersion: APP_VERSION, exported: (d => `${d.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]} ${d.getFullYear()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`)(new Date()), sim: simDuty });
     const bytes = await XLExport.patchWorkbook(JSZip, b64ToBytes(XL_TEMPLATE), XL_MAP, data);
     const name = `Heat Recovery model - ${(projName || "case").replace(/[\\/:*?"<>|]/g, "_")} - ${new Date().toISOString().slice(0, 10)}.xlsm`;
     const r = await window.nativeApp.saveFile(name, bytesToB64(bytes), "base64");

@@ -5,7 +5,7 @@
      1. Hot-oil loop between the turbine-exhaust WHRU and the amine reboiler,
         sized against the amine heat-flux limit.
      2. Fouling allowance (TEMA design resistances) for every exchanger.
-     3. Off-design rating of the as-built network (fixed areas, e-NTU) at
+     3. Off-design rating of the network (required areas, e-NTU) at
         50, 75 and 100 % throughput, winter and summer, with bypass control.
      4. Turbine-trip response of the hot-oil loop and the fired backup.
      5. Control structure: one manipulated variable per controlled variable,
@@ -78,7 +78,7 @@
     if (!serve.length) return null;
     // Return temperature: dTmin above the coldest process inlet on the loop plus a 5 °C margin, rounded up to 5 °C.
     const ret = finite(retIn) ? retIn : Math.ceil((Math.max(...serve.map(x => x.coldIn)) + dTmin + OPS.returnMargin) / 5) * 5;
-    const ex = by.get(serve[0].hot), checks = [], tIn = ex.ts;
+    const ex = by.get(serve[0].hot), checks = [], tIn = ex.ts - sum(direct.map(x => x.duty)) / ex.cp;     // a direct coil sits first in the duct
     // The WHRU cold end must stay dTmin + 20 °C above the oil return; heat the network wanted below that is
     // not available through the loop and returns to the fired heaters (deficit).
     const Qnet = sum(serve.map(x => x.duty)), Qmax = Math.max(0, ex.cp * (tIn - (ret + dTmin + OPS.whruExtraDt)));
@@ -155,35 +155,102 @@
     const a = Math.min(cost.aMax, Math.max(cost.aMin, area / shells)), lg = Math.log10(a);
     return Math.pow(10, cost.k1 + cost.k2 * lg + cost.k3 * lg * lg) * (1.63 + 1.66 * fP) * (cost.cepciNow / cost.cepciBase) * cost.fx * shells;
   }
-  function sizeExchanger({ q, thi, tho, tci, tco, hh, hc, rf, iso, pHot, pCold, cost }) {
+  /* Thermal and hydraulic rating of a candidate bundle.
+     Tube side: Gnielinski (Re >= 2300) or Sieder-Tate laminar; pressure drop with the Petukhov friction factor and four
+     velocity heads per pass for the returns. Shell side: Kern's method, 25 % cut segmental baffles.
+     Physical properties are typical mean values; they are inputs to confirm in the process simulation. */
+  const TUBE_ID = 0.01483, TUBE_K = 45;                       // m (3/4 in. OD, 14 BWG), W/m.K carbon steel
+  const PITCH = { pt: 0.0254, gap: 0.00635, de: 0.0185 };      // m; De = 0.73 in. for 3/4 in. tubes on 1 in. triangular pitch (Kern)
+  const BAFFLES = [0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0];         // baffle spacing as a fraction of the shell ID (TEMA: 1/5 to 1)
+  const DP_MAX = { gas: 50, liquid: 70 };                      // kPa allowable per side
+  const V_MAX = { gas: 20, liquid: 3 };                        // m/s in the tubes
+  const PROPS = {                                              // cp kJ/kg.K, rho kg/m3, mu Pa.s, k W/m.K
+    gas: { cp: 40 / 18, mw: 18, z: 0.90, mu: 1.5e-5, k: 0.042, kind: "gas" },
+    amine: { cp: 3.6, rho: 1000, mu: 1.4e-3, k: 0.42, kind: "liquid" },
+    glycol: { cp: 2.3, rho: 1050, mu: 3.5e-3, k: 0.19, kind: "liquid" },
+    oil: { cp: 2.3, rho: 900, mu: 1.6e-3, k: 0.115, kind: "liquid" },
+  };
+  const GAS_EFF = 0.75;                                        // compressor efficiency used to price gas-side pressure drop
+  function fluid(svc, pKpag, tMean) {
+    const p = PROPS[svc]; if (!p) return null;
+    const rho = p.kind === "gas" ? (pKpag + 101.3) * p.mw / (p.z * 8.314 * (tMean + 273.15)) : p.rho;
+    return { ...p, rho, pr: p.cp * 1000 * p.mu / p.k };
+  }
+  function tubeSide(m, f, tubes, nSer) {                       // m = kg/s per parallel path
+    const at = tubes / 2 * Math.PI / 4 * TUBE_ID * TUBE_ID, v = m / (f.rho * at), Re = f.rho * v * TUBE_ID / f.mu, L = TUBE.len * 2;
+    let Nu, fd;
+    if (Re >= 2300) { fd = Math.pow(0.79 * Math.log(Re) - 1.64, -2); Nu = (fd / 8) * (Re - 1000) * f.pr / (1 + 12.7 * Math.sqrt(fd / 8) * (Math.pow(f.pr, 2 / 3) - 1)); }
+    else { fd = 64 / Re; Nu = Math.max(3.66, 1.86 * Math.pow(Re * f.pr * TUBE_ID / TUBE.len, 1 / 3)); }
+    const dp = (fd * L / TUBE_ID + 4 * 2) * f.rho * v * v / 2 / 1000 * nSer;
+    return { v, Re, Nu, hi: Nu * f.k / TUBE_ID / 1000, h: Nu * f.k / TUBE_ID / 1000 * TUBE_ID / TUBE.od, dp };      // kW/m2.K; h on the outside area
+  }
+  function shellSide(m, f, shellIn, spacing, nSer) {
+    const Ds = shellIn * 0.0254, B = spacing * Ds, as = Ds * PITCH.gap * B / PITCH.pt, G = m / as, v = G / f.rho, Re = G * PITCH.de / f.mu;
+    const h = 0.36 * Math.pow(Re, 0.55) * Math.pow(f.pr, 1 / 3) * f.k / PITCH.de / 1000, ff = Math.exp(0.576 - 0.19 * Math.log(Re));
+    const cross = Math.max(1, Math.round(TUBE.len / B)), dp = ff * G * G * cross * Ds / (2 * f.rho * PITCH.de) / 1000 * nSer;
+    return { v, Re, h, dp, B, spacing, cross };
+  }
+  // side = { svc, m, p, t, h }: service, total mass flow, design pressure, mean temperature, design film coefficient.
+  function rateBundle(row, nSer, par, sT, sS, rf, need) {
+    const wall = TUBE.od * Math.log(TUBE.od / TUBE_ID) / (2 * TUBE_K) * 1000, A = nSer * par * row[1] * A_TUBE;
+    const ft = sT.phase ? null : fluid(sT.svc, sT.p, sT.t), fs = sS.phase ? null : fluid(sS.svc, sS.p, sS.t);
+    const t = ft ? tubeSide(sT.m / par, ft, row[1], nSer) : { h: sT.h, dp: 0, v: null, Re: null };
+    const tOk = !ft || (t.dp <= DP_MAX[ft.kind] && t.v <= V_MAX[ft.kind]);
+    let best = null;
+    (fs ? BAFFLES : [null]).forEach(b => {
+      const s = fs ? shellSide(sS.m / par, fs, row[0], b, nSer) : { h: sS.h, dp: 0, v: null, Re: null, spacing: null };
+      const uc = 1 / (1 / t.h + 1 / s.h + wall), ur = 1 / (1 / uc + rf), aRated = need.q / (ur * need.F * need.lm);
+      const ok = tOk && (!fs || s.dp <= DP_MAX[fs.kind]) && A >= aRated && A >= need.aReq;
+      const c = { t, s, uCalc: uc, uRated: ur, aRated, ok, A };
+      if (!best || (ok && !best.ok) || (ok === best.ok && ok && uc > best.uCalc) || (!ok && !best.ok && s.dp < best.s.dp)) best = c;
+    });
+    return best;
+  }
+  function sizeExchanger({ q, thi, tho, tci, tco, hh, hc, rf, iso, pHot, pCold, cost, hot, cold }) {
     const E = engine(), d1 = thi - tco, d2 = tho - tci, lm = E.lmtd(d1, d2), u = 1 / (1 / hh + 1 / hc), ud = 1 / (1 / u + rf);
     let n = 1, F = iso ? 1 : fCorr(thi, tho, tci, tco, 1);
     while (!iso && !(F >= F_MIN) && n < 8) { n++; F = fCorr(thi, tho, tci, tco, n); }
     if (!(F > 0)) F = 1;     // no correction available (temperature cross): treated as true counter-current
-    const aReq = q / (ud * F * lm);
-    let par = 1, pick = null;
-    for (; par < 20 && !pick; par++) { const need = Math.ceil(aReq / (n * par) / A_TUBE); pick = KERN9.find(r => r[1] >= need) || null; if (pick) break; }
-    if (!pick) pick = KERN9[KERN9.length - 1];
-    const shells = n * par, aInst = shells * pick[1] * A_TUBE, fP = fPress(pHot, pCold);
+    let aReq = q / (ud * F * lm); const fP = fPress(pHot, pCold);
+    let par = 1, pick = null, rate = null, hydraulic = !!(hot && cold && (hot.m > 0 || hot.phase) && (cold.m > 0 || cold.phase || iso) && hot.svc !== "flue");
+    if (hydraulic) {
+      // the higher-pressure fluid goes in the tubes (cold side on a tie); cheapest standard bundle that passes every check
+      const hotTube = pHot > pCold, sH = { ...hot, h: hh, p: pHot, t: (thi + tho) / 2 }, sC = { ...cold, h: hc, p: pCold, t: (tci + tco) / 2, phase: cold.phase || iso };
+      const sT = hotTube ? sH : sC, sS = hotTube ? sC : sH;
+      let best = null;
+      // n shells in series is the fewest that keeps F at 0.8; more in series raises velocity, so up to three more are tried
+      for (let ns = n; ns <= n + 3; ns++) {
+        const Fn = iso ? 1 : ns === n ? F : fCorr(thi, tho, tci, tco, ns); if (!(Fn > 0)) continue;
+        const need = { q, F: Fn, lm, aReq: q / (ud * Fn * lm) };
+        for (let p = 1; p <= 12; p++) {
+          const floor = shellCost(Math.max(need.aReq, 10 * ns * p), ns * p, fP, cost); if (best && floor > best.c) break;
+          for (const row of KERN9) { if (ns * p * row[1] * A_TUBE < need.aReq) continue; const c = rateBundle(row, ns, p, sT, sS, rf, need); if (!c.ok) continue;
+            const k = shellCost(c.A, ns * p, fP, cost); if (!best || k < best.c - 1e-6) best = { c: k, row, p, ns, F: Fn, aReq: need.aReq, r: c }; break; }
+        }
+      }
+      if (best) { pick = best.row; par = best.p; n = best.ns; F = best.F; aReq = best.aReq; rate = { ...best.r, tubeFluid: hotTube ? "hot" : "cold", ok: true }; }
+      else hydraulic = false;
+    }
+    if (!pick) {
+      for (par = 1; par < 20 && !pick; par++) { const need = Math.ceil(aReq / (n * par) / A_TUBE); pick = KERN9.find(r => r[1] >= need) || null; if (pick) break; }
+      if (!pick) pick = KERN9[KERN9.length - 1];
+    }
+    const shells = n * par, aInst = shells * pick[1] * A_TUBE;
     return { d1, d2, lm, u, ud, rf, F, nSeries: n, nParallel: par, shells, aReq, shellIn: pick[0], tubes: pick[1], aInst, excess: aInst / aReq - 1, fP, fBM: 1.63 + 1.66 * fP,
-      cost: shellCost(aInst, shells, fP, cost) };
+      cost: shellCost(aInst, shells, fP, cost), rate, hydraulic };
+  }
+  // Mass flow and phase of a stream for the rating. Boiling and condensing sides keep their design coefficient.
+  const side = s => ({ svc: SERVICE[s.id], m: PROPS[SERVICE[s.id]] ? s.cp / PROPS[SERVICE[s.id]].cp : 0, phase: BOILING.has(s.id) || s.id === "H4" });
+  // Shaft power needed to push the gas through the pressure drop the new exchangers add, kW.
+  function gasDpPower(x, streams) {
+    const d = x.design, r = d && d.rate; if (!r || x.existing) return 0;
+    const by = new Map(streams.map(s => [s.id, s])), T = r.tubeFluid === "hot" ? x.hot : x.cold, S = r.tubeFluid === "hot" ? x.cold : x.hot;
+    const one = (id, dp, t) => { const sd = side(by.get(id)); if (sd.svc !== "gas") return 0; return sd.m / fluid("gas", PRESSURE[id], t).rho * dp / GAS_EFF; };
+    const tm = id => id === x.hot ? (x.hotIn + x.hotOut) / 2 : (x.coldIn + x.coldOut) / 2;
+    return one(T, r.t.dp, tm(T)) + one(S, r.s.dp, tm(S));
   }
   // Process-gas heat into a boiling stream that the hot-oil loop already serves moves onto the loop: one reboiler
   // bundle instead of two, and no high-pressure gas inside a low-pressure reboiler (tube-rupture case).
-  function mergeIntoLoop(network, streams) {
-    const by = new Map(streams.map(s => [s.id, s])), X = network.exchangers;
-    const onLoop = X.filter(x => x.type === "recovery" && by.get(x.hot) && by.get(x.hot).soft && BOILING.has(x.cold));
-    const moved = [];
-    onLoop.forEach(lx => X.filter(x => x.type === "recovery" && x.cold === lx.cold && !(by.get(x.hot) || {}).soft).forEach(x => {
-      lx.duty += x.duty; moved.push({ id: x.id, hot: x.hot, cold: x.cold, duty: x.duty });
-      let left = x.duty; (network.vented || []).filter(v => v.hot === lx.hot).forEach(v => { const t = Math.min(v.q, left); v.q -= t; left -= t; });
-      addUtility(network, "cooler", x.hot, x.duty);
-      network.qc += x.duty; X.splice(X.indexOf(x), 1);
-    }));
-    let k = 0; X.filter(x => x.type === "recovery").forEach(x => { x.idSynth = x.id; x.id = `E-${String(++k).padStart(2, "0")}`; });
-    network.moved = moved;
-    return moved;
-  }
   // Series order along a stream. On a hot stream the match serving the hottest cold target takes the hot end; on a
   // cold stream the coolest hot source preheats first. Ties (two matches on one pair) keep the synthesis interval order.
   function seriesOrder(by) {
@@ -192,16 +259,6 @@
       hot: (a, b) => tt(b.cold) - tt(a.cold) || (b.hotIn ?? -1e9) - (a.hotIn ?? -1e9),
       cold: (a, b) => ts(a.hot) - ts(b.hot) || (a.coldIn ?? 1e9) - (b.coldIn ?? 1e9),
     };
-  }
-  // Utility unit for a stream: add to the one the synthesizer made, or open a new one with the next free tag.
-  function addUtility(network, type, sid, q) {
-    const X = network.exchangers, side = type === "cooler" ? "hot" : "cold";
-    const u = X.find(k => k.type === type && k[side] === sid);
-    if (u) { u.duty += q; return u; }
-    const pre = type === "cooler" ? "AC" : "F", n = X.filter(k => k.type === type).length + 1;
-    const nu = { key: `${type === "cooler" ? sid + "|CU" : "HU|" + sid}|single`, type, hot: type === "cooler" ? sid : "HU", cold: type === "cooler" ? "CU" : sid,
-      region: "single", duty: q, area: 0, u: 0, id: `${pre}-${String(n).padStart(2, "0")}` };
-    X.push(nu); return nu;
   }
   // Temperatures by energy balance along each stream, matches in series in the order above, utilities at the end.
   function seriesTemps(network, streams) {
@@ -218,37 +275,35 @@
       }
     });
   }
-  // The interval allocation meets ΔTmin inside each temperature interval, but once a stream's matches are put in series
-  // an end can fall below it (and a reboiler boils at one temperature, which the allocation treats as a glide). Each
-  // such match is cut back, by bisection, to the duty its approach allows; the rest returns to the fired heater and the
-  // air cooler (or the stack, for exhaust). Cutting a match never worsens another, so the repair converges.
-  function repairApproaches(network, streams, dTmin) {
-    const by = new Map(streams.map(s => [s.id, s])), X = network.exchangers, trimmed = [];
-    const req = x => dTmin + ((by.get(x.hot) || {}).soft ? OPS.whruExtraDt : 0);
-    const margin = x => Math.min(x.hotIn - x.coldOut, x.hotOut - x.coldIn) - req(x);
-    for (let pass = 0; pass < 60; pass++) {
-      seriesTemps(network, streams);
-      const bad = X.filter(x => x.type === "recovery" && x.duty > 0.5 && margin(x) < -0.05).sort((a, b) => margin(a) - margin(b));
-      if (!bad.length) break;
-      const x = bad[0], q0 = x.duty;
-      let lo = 0, hi = q0;
-      x.duty = 0; seriesTemps(network, streams);
-      if (margin(x) >= -0.05) { for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; x.duty = mid; seriesTemps(network, streams); if (margin(x) >= 0) lo = mid; else hi = mid; } }
-      x.duty = lo; const cut = q0 - lo;
-      trimmed.push({ id: x.id, hot: x.hot, cold: x.cold, from: q0, to: lo, cut });
-      if ((by.get(x.hot) || {}).soft) (network.vented = network.vented || []).push({ q: cut, hot: x.hot, reason: "approach" });
-      else { addUtility(network, "cooler", x.hot, cut); network.qc += cut; }
-      addUtility(network, "heater", x.cold, cut); network.qh += cut;
-    }
-    for (let i = X.length - 1; i >= 0; i--) if (X[i].type === "recovery" && X[i].duty < 1) {
-      const x = X[i];
-      if (x.duty > 1e-9) { if ((by.get(x.hot) || {}).soft) (network.vented = network.vented || []).push({ q: x.duty, hot: x.hot, reason: "approach" }); else { addUtility(network, "cooler", x.hot, x.duty); network.qc += x.duty; } addUtility(network, "heater", x.cold, x.duty); network.qh += x.duty; }
-      X.splice(i, 1);
-    }
-    if (trimmed.length) { let k = 0; X.filter(x => x.type === "recovery").forEach(x => { if (!x.idSynth) x.idSynth = x.id; x.id = `E-${String(++k).padStart(2, "0")}`; }); }
-    seriesTemps(network, streams);
-    network.trimmed = trimmed;
-    return trimmed;
+  // The network, built from a short list of stream pairs read off the interval table (SF.MATCHES). Working down the list,
+  // each exchanger takes the most heat its two streams, the approach at both ends and (through the oil) the exhaust allow.
+  // A pair that cannot reach the smallest duty worth an exchanger is left out, unless the plant already has it.
+  const LIMITS = { cold: "The cold stream is finished", hot: "The hot stream is used up", hotEnd: "Approach at the hot end", coldEnd: "Approach at the cold end", exhaust: "Oil return temperature limits the exhaust" };
+  function matchNetwork({ streams, targets, dTmin, list, minDuty, existing, oilSupply, hotUtility, coldUtility }) {
+    const by = new Map(streams.map(s => [s.id, s])), duty = s => s.cp * Math.abs(s.ts - s.tt), usedH = {}, usedC = {}, X = [], pairs = [], keep = new Set((existing || []).map(p => p.join("|")));
+    const tag = (pre, n) => `${pre}-${String(n).padStart(2, "0")}`, pinch = targets.pinchShifted;
+    list.forEach(([hid, cid, oil, note]) => {
+      const h = by.get(hid), c = by.get(cid); if (!h || !c || !(h.cp > 0) || !(c.cp > 0) || !(duty(c) > 0)) return;
+      const iso = ISO.has(cid), thi = h.ts - (usedH[hid] || 0) / h.cp, before = (usedC[cid] || 0) / c.cp, tci = iso ? c.tt : c.ts + before, need = dTmin + (h.soft ? OPS.whruExtraDt : 0);
+      const lim = { cold: Math.max(0, duty(c) - (usedC[cid] || 0)), hot: Math.max(0, h.cp * (thi - h.tt)),
+        hotEnd: oil ? (oilSupply - dTmin >= c.tt ? Infinity : c.cp * Math.max(0, oilSupply - dTmin - tci)) : iso ? (thi - tci >= need ? Infinity : 0) : c.cp * Math.max(0, thi - need - tci),
+        coldEnd: oil ? Infinity : h.cp * Math.max(0, thi - tci - need),
+        exhaust: oil ? h.cp * Math.max(0, thi - (Math.ceil((tci + dTmin + OPS.returnMargin) / 5 - 1e-9) * 5 + need)) : Infinity };
+      const most = Math.min(...Object.values(lim)), set = Object.keys(lim).find(k => lim[k] <= most + 0.01), has = keep.has(`${hid}|${cid}`), q = most < 1 || (most < minDuty && !has) ? 0 : most;
+      const pair = { hot: hid, cold: cid, oil: !!oil, note: note || "", most, set, q, unit: "", thi, tcLin: c.ts + before };
+      pairs.push(pair); if (!q) return;
+      usedH[hid] = (usedH[hid] || 0) + q; usedC[cid] = (usedC[cid] || 0) + q;
+      pair.unit = tag("E", X.length + 1);
+      const mid = c.ts + before + q / c.cp / 2 + dTmin / 2 + (c.dtc || 0);
+      X.push({ key: `${hid}|${cid}`, id: pair.unit, type: "recovery", hot: hid, cold: cid, duty: q, region: !finite(pinch) ? "single" : mid >= pinch ? "above" : "below", hotIn: thi, hotOut: thi - q / h.cp, coldIn: tci, coldOut: iso ? tci : tci + q / c.cp, boiling: iso });
+    });
+    let nf = 0, nc = 0; const vented = [];
+    streams.filter(s => s.type === "cold").forEach(s => { const q = duty(s) - (usedC[s.id] || 0); if (q < 0.5) return; const c0 = s.ts + (usedC[s.id] || 0) / s.cp; X.push({ key: `HU|${s.id}`, id: tag("F", ++nf), type: "heater", hot: "HU", cold: s.id, duty: q, area: 0, u: 0, region: !finite(pinch) ? "single" : (c0 + s.tt) / 2 + dTmin / 2 >= pinch ? "above" : "below" }); });
+    streams.filter(s => s.type === "hot").forEach(s => { const q = duty(s) - (usedH[s.id] || 0); if (q < 0.5) return; if (s.soft) { vented.push({ hot: s.id, q }); return; } const h0 = s.ts - (usedH[s.id] || 0) / s.cp; X.push({ key: `${s.id}|CU`, id: tag("AC", ++nc), type: "cooler", hot: s.id, cold: "CU", duty: q, area: 0, u: 0, region: !finite(pinch) ? "single" : (h0 + s.tt) / 2 - dTmin / 2 >= pinch ? "above" : "below" }); });
+    // fewest units for this problem: streams plus utilities less one, on each side of the pinch
+    const on = streams.filter(s => s.cp > 0 && duty(s) > 0), rng = s => { const k = dTmin / 2 + (s.dtc || 0); return s.type === "hot" ? [s.tt - k, s.ts - k] : [s.ts + k, s.tt + k]; };
+    const count = f => on.filter(f).length, min1 = finite(pinch) ? Math.max(0, count(s => rng(s)[1] > pinch + 1e-7) + (targets.qhMin > 1 ? 1 : 0) - 1) + Math.max(0, count(s => rng(s)[0] < pinch - 1e-7) + (targets.qcMin > 1 ? 1 : 0) - 1) : Math.max(0, on.length + (targets.qhMin > 1 ? 1 : 0) + (targets.qcMin > 1 ? 1 : 0) - 1);
+    return { dTmin, targets, exchangers: X, pairs, vented, qh: sum(X.filter(x => x.type === "heater").map(x => x.duty)), qc: sum(X.filter(x => x.type === "cooler").map(x => x.duty)), recovery: sum(X.filter(x => x.type === "recovery").map(x => x.duty)), minUnitsTarget: min1, minDuty, hotUtility, coldUtility };
   }
   function designNetwork({ network, streams, base, dTmin, fouling, cost }) {
     const by = new Map(streams.map(s => [s.id, s])), X = network.exchangers, rfOn = fouling !== false;
@@ -256,21 +311,22 @@
     const baseDesign = new Map();
     (base.matches || []).filter(m => m.q > 0).forEach(m => { const h = by.get(m.hot), c = by.get(m.cold);
       baseDesign.set(`${m.hot}|${m.cold}`, sizeExchanger({ q: m.q, thi: h.ts, tho: m.hotOut, tci: c.ts, tco: m.coldOut, hh: h.h, hc: c.h,
-        rf: rfOn ? foulR(m.hot) + foulR(m.cold) : 0, pHot: PRESSURE[m.hot] || 0, pCold: PRESSURE[m.cold] || 0, cost })); });
+        rf: rfOn ? foulR(m.hot) + foulR(m.cold) : 0, pHot: PRESSURE[m.hot] || 0, pCold: PRESSURE[m.cold] || 0, cost, hot: side(h), cold: side(c) })); });
     const credit = new Map([...baseDesign].map(([k, v]) => [k, v.aInst]));
     X.filter(x => x.type === "recovery").forEach(x => {
       const h = by.get(x.hot), c = by.get(x.cold), soft = h && h.soft;
       x.approachReq = dTmin + (soft ? OPS.whruExtraDt : 0);
       const d = sizeExchanger({ q: x.duty, thi: x.hotIn, tho: x.hotOut, tci: x.coldIn, tco: x.coldOut, hh: h.h, hc: c.h, iso: x.boiling,
-        rf: rfOn ? foulR(x.hot) + foulR(x.cold) : 0, pHot: PRESSURE[x.hot] || 0, pCold: PRESSURE[x.cold] || 0, cost });
+        rf: rfOn ? foulR(x.hot) + foulR(x.cold) : 0, pHot: PRESSURE[x.hot] || 0, pCold: PRESSURE[x.cold] || 0, cost, hot: side(h), cold: side(c) });
       Object.assign(x, { design: d, minApproach: Math.min(d.d1, d.d2), approachOk: Math.min(d.d1, d.d2) >= x.approachReq - 0.05 });
       const k = `${x.hot}|${x.cold}`, have = credit.get(k) || 0;
       if (have > 0) {
-        const used = Math.min(have, d.aReq); credit.set(k, have - used);
-        const extra = d.aReq - used;
-        if (extra > Math.max(1, 0.05 * d.aReq)) {
-          const add = sizeExchanger({ q: x.duty * extra / d.aReq, thi: x.hotIn, tho: x.hotOut, tci: x.coldIn, tco: x.coldOut, hh: h.h, hc: c.h, iso: x.boiling,
-            rf: d.rf, pHot: PRESSURE[x.hot] || 0, pCold: PRESSURE[x.cold] || 0, cost });
+        const need = Math.max(d.aReq, d.rate ? d.rate.aRated : 0), used = Math.min(have, need); credit.set(k, have - used);
+        const extra = need - used;
+        if (extra > Math.max(1, 0.05 * need)) {
+          const add = sizeExchanger({ q: x.duty * extra / need, thi: x.hotIn, tho: x.hotOut, tci: x.coldIn, tco: x.coldOut, hh: h.h, hc: c.h, iso: x.boiling,
+            rf: d.rf, pHot: PRESSURE[x.hot] || 0, pCold: PRESSURE[x.cold] || 0, cost,
+            hot: { ...side(h), m: side(h).m * extra / need }, cold: { ...side(c), m: side(c).m * extra / need } });
           Object.assign(x, { existing: true, statusD: "Existing, enlarged", areaNew: add.aInst, costNew: add.cost, shellsNew: add.shells, areaDesign: have + add.aInst });
         } else Object.assign(x, { existing: true, statusD: "Existing", areaNew: 0, costNew: 0, shellsNew: 0, areaDesign: have });
       } else Object.assign(x, { existing: false, statusD: "New", areaNew: d.aInst, costNew: d.cost, shellsNew: d.shells, areaDesign: d.aInst });
@@ -280,13 +336,15 @@
     network.baseDesign = Object.fromEntries([...baseDesign].map(([k, v]) => [k, v.aInst]));
     return { baseDesign };
   }
-  // Rigorous sizing of the loop's oil-heated users (kettle, isothermal boiling) replaces the loop's screening area.
+  // Rigorous sizing of the loop's oil-heated users (horizontal thermosyphon, oil in the tubes, isothermal boiling)
+  // replaces the loop's screening area. A thermosyphon uses the floating-head cost correlation; a kettle would cost more.
   function designLoopUsers(loop, streams, fouling, cost) {
     if (!loop) return loop;
     const by = new Map(streams.map(s => [s.id, s]));
     loop.users.forEach((r, i) => { const c = by.get(r.cold), iso = ISO.has(r.cold), tc = iso ? c.tt : null;
       const d = sizeExchanger({ q: r.duty, thi: loop.supply, tho: loop.ret, tci: iso ? tc : r.coldIn, tco: iso ? tc : r.coldOut, hh: OPS.oilH, hc: c.h, iso,
-        rf: fouling !== false ? FOUL.oil + foulR(r.cold) : 0, pHot: PRESSURE.OIL, pCold: PRESSURE[r.cold] || 0, cost });
+        rf: fouling !== false ? FOUL.oil + foulR(r.cold) : 0, pHot: PRESSURE.OIL, pCold: PRESSURE[r.cold] || 0, cost,
+        hot: { svc: "oil", m: r.duty / (PROPS.oil.cp * Math.max(1, loop.supply - loop.ret)), phase: false }, cold: side(c) });
       Object.assign(r, { design: d, area: d.aReq, areaInst: d.aInst, d2: d.d2, lm: d.lm });
       if (iso) { r.coldIn = tc; r.coldOut = tc; }
       loop.costs.users[i] = d.cost; });
@@ -294,6 +352,16 @@
     loop.costs.allowance = loop.equip * OPS.loopAllowance; loop.total = loop.equip * (1 + OPS.loopAllowance);
     return loop;
   }
+
+  // Heat a stream pair exchanges in each temperature interval: given by the hot side, taken by the cold side, and passed down.
+  function pairIntervals(p, network, streams, q = p.q || p.most) {
+    const by = new Map(streams.map(s => [s.id, s])), h = by.get(p.hot), c = by.get(p.cold), dT = network.dTmin;
+    const part = (s, hi, lo, sg) => { const k = dT / 2 + (s.dtc || 0), H = hi - sg * k, L = lo - sg * k; return network.targets.intervals.map(v => Math.max(0, Math.min(H, v.hi) - Math.max(L, v.lo)) * s.cp); };
+    const hot = part(h, p.thi, p.thi - q / h.cp, 1), cold = part(c, p.tcLin + q / c.cp, p.tcLin, -1); let run = 0;
+    const down = hot.map((x, i) => (run += x - cold[i]));
+    return { hotQ: hot, coldQ: cold, down, lowest: Math.min(...down), hotInts: hot.map((x, i) => x > 0.5 ? i + 1 : 0).filter(Boolean), coldInts: cold.map((x, i) => x > 0.5 ? i + 1 : 0).filter(Boolean) };
+  }
+  const matchTable = (network, streams) => (network.pairs || []).map(p => ({ ...p, why: p.q ? LIMITS[p.set] : p.most < 1 ? "No heat to exchange at this approach" : `Under ${network.minDuty} kW, not worth a new exchanger`, ...pairIntervals(p, network, streams) }));
 
   /* ---------------------------------------------------------------- WHRU finned coil */
   // Finned-tube coil in the turbine exhaust, hot oil inside the tubes, staggered equilateral pitch.
@@ -347,6 +415,9 @@
     const wg = r => Object.assign(r, { inH2O: r.dp / 0.24909 });
     const design = wg(coilAt(loop, mGas, COIL.gDesign));
     const table = COIL.gList.map(G => wg(coilAt(loop, mGas, G)));
+    // Oil film at the hottest tube: flux on the finned surface carried to the inside of the tube, at the design oil coefficient.
+    design.filmT = loop.supply + design.uO * (loop.exhaustIn - loop.supply) * design.aPerM / design.aI / (OPS.oilH * 1000);
+    loop.filmT = design.filmT; const ck = loop.checks.find(c => c.key === "film"); ck.value = design.filmT; ck.pass = design.filmT <= OPS.oilFilmMax; loop.ok = loop.checks.every(c => c.pass);
     return Object.assign(design, { mGas, table, modelArea: loop.aW, basis: COIL });
   }
 
@@ -378,6 +449,9 @@
     const L = id === "S2" && o.loop ? o.loop : null, served = new Set(L ? L.users.flatMap(r => r.ids) : []), ex = m.exhaust;
     const parts = { fired: 0, stack: 0, air: 0, rec: 0, loop: 0 }, rows = [];
     let fuel = 0, elec = 0, exhDuty = 0;
+    // A stream that boils at one temperature is taken at that temperature everywhere, so the balance closes exactly.
+    hu.streams = hu.streams.map(s => ISO.has(s.id) ? { ...s, iso: s.tt } : s); const isoT = new Map(hu.streams.filter(s => s.iso !== undefined).map(s => [s.id, s.iso]));
+    hu.units = hu.units.map(u => isoT.has(u.cold) ? { ...u, ci: isoT.get(u.cold), co: isoT.get(u.cold) } : u);
     // rows: [place, unit, kind, Q kW, hot in, hot out, cold in, cold out, CP, loss]
     hu.units.forEach(u => {
       if (!(u.duty >= 1)) return;
@@ -393,11 +467,13 @@
       elec += L.pumpKw; parts.loop += L.pumpKw; rows.push(["loop", "P-01", "power", L.pumpKw, "", "", "", "", "", L.pumpKw, "pump"]);
       exhDuty += L.Q;
     }
+    { const dp = (id === "S1" || id === "S2") ? o.n.exchangers.reduce((t, x) => t + (x.dpKw || 0), 0) : 0;
+      if (dp > 0) { elec += dp; parts.rec += dp; rows.push(["rec", "Gas ΔP", "power", dp, "", "", "", "", "", dp, "compression"]); } }
     const tStack = ex ? ex.ts - exhDuty / ex.cp : null;
     if (ex) { parts.stack = xFlow(ex.cp, tStack); rows.push(["stack", "Stack", "stack", ex.cp * (tStack - XD.t0), tStack, XD.t0, "", "", ex.cp, parts.stack, ex.id]); }
     const procHot = hu.streams.filter(x => x.type === "hot" && !x.soft), cold = hu.streams.filter(x => x.type === "cold");
     const hotIn = procHot.reduce((a, x) => a + xQ(x.cp * (x.ts - x.tt), x.ts, x.tt), 0), exhIn = ex ? xFlow(ex.cp, ex.ts) : 0;
-    const out = cold.reduce((a, x) => a + xQ(x.cp * (x.tt - x.ts), x.ts, x.tt), 0);
+    const out = cold.reduce((a, x) => a + xQ(x.cp * (x.tt - x.ts), x.iso ?? x.ts, x.iso ?? x.tt), 0);
     const lost = Object.values(parts).reduce((a, v) => a + v, 0), input = fuel + elec + hotIn + exhIn;
     return { id, parts, rows, fuel, elec, hotIn, exhIn, out, lost, input, psi: input > 0 ? out / input : 0, residual: input - out - lost, tStack };
   }
@@ -622,7 +698,7 @@
     return out;
   }
 
-  const api = { analyse, TUBE, A_TUBE, KERN9, fCorr, fPress, shellCost, sizeExchanger, mergeIntoLoop, repairApproaches, seriesTemps, addUtility, designNetwork, designLoopUsers, XD, exergy, heatUnits, COIL, whruCoil, coilAt, gasProps, OPS, BOILING, AMINE, FOUL, SERVICE, SERVICE_NAME, PRESSURE, TRIP_MODES, PUMP, foulR, fouledU, pumpCost, maxOilSupply, hotOilLoop, unitsFor, epsCounter, rateUnit, rateLoop, rate, operatingRange, trip, controlStructure, tubeRupture, bathArea, tacCurve };
+  const api = { analyse, TUBE, A_TUBE, TUBE_ID, TUBE_K, PITCH, BAFFLES, DP_MAX, V_MAX, PROPS, GAS_EFF, SERVICE, fluid, tubeSide, shellSide, rateBundle, side, gasDpPower, matchTable, pairIntervals, KERN9, fCorr, fPress, shellCost, sizeExchanger, matchNetwork, LIMITS, seriesTemps, designNetwork, designLoopUsers, XD, exergy, heatUnits, COIL, whruCoil, coilAt, gasProps, OPS, BOILING, AMINE, FOUL, SERVICE, SERVICE_NAME, PRESSURE, TRIP_MODES, PUMP, foulR, fouledU, pumpCost, maxOilSupply, hotOilLoop, unitsFor, epsCounter, rateUnit, rateLoop, rate, operatingRange, trip, controlStructure, tubeRupture, bathArea, tacCurve };
   if (typeof module === "object" && module.exports) module.exports = api;
   root.OperateModel = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
