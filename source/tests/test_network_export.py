@@ -42,10 +42,21 @@ with sync_playwright() as p:
             pg.click('.rail [data-go="network"]')
             pg.wait_for_timeout(300)
             rows = pg.evaluate("[...document.querySelectorAll('#pairs tbody tr')].map(r => [...r.children].map(c => c.innerText.trim()))")
-            good = bool(rows) and all(re.match(r"H\d ", r[0]) and re.match(r"C\d ", r[1]) and r[2] in ("Direct", "Hot oil") and r[7] for r in rows)
+            good = bool(rows) and all(re.match(r"H\d ", r[0]) and re.match(r"C\d ", r[1]) and r[2] in ("Direct", "Hot oil") and r[8] for r in rows)
             check(good, f"{name}, {opt}: {len(rows)} stream pairs named, with a reason each")
-            built = [r for r in rows if r[8] != "–"]
+            built = [r for r in rows if r[6] != "Not built"]
             check(all(re.fullmatch(r"[\d–, ]+", r[3]) and re.fullmatch(r"[\d–, ]+", r[4]) for r in built), f"{name}, {opt}: every exchanger shows its intervals")
+            tags = pg.evaluate("[...document.querySelectorAll('#units tbody tr')].map(r => r.dataset.unit)")
+            for t in tags:                                              # every unit opens its sheet, with each tab it has
+                pg.click(f'#units tr[data-unit="{t}"]')
+                for tab in ("calc", "dwg", "data"):
+                    if pg.is_visible(f'[data-netbot="{tab}"]'):
+                        pg.click(f'[data-netbot="{tab}"]')
+                        body = pg.inner_text(f"#nb-{tab}")
+                        if len(body) < 20 or re.search(r"undefined|NaN", body) or t not in pg.inner_text("#ds-h"):
+                            fails.append(f"{name}, {opt}, {t}, {tab}")
+                            print("FAIL ", fails[-1])
+            check(pg.evaluate("[...document.querySelectorAll('#hen .hu')].every(g => document.querySelector(`#units tr[data-unit='${g.dataset.unit}']`))"), f"{name}, {opt}: {len(tags)} units, all in the list and the diagram")
             check(re.search(r"\d,\d+,\d+,", pg.inner_text("#ivl-note")) is None and "undefined" not in pg.inner_text("#network, [data-page=network], main"), f"{name}, {opt}: no raw values on the page")
         for scr in pg.evaluate("[...new Set([...document.querySelectorAll('.rail [data-go]')].map(e => e.dataset.go))]"):
             pg.click(f'.rail [data-go="{scr}"]')
