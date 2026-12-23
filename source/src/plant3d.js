@@ -372,7 +372,7 @@
     place(column(1.05, 18, COL.vessel), -2, 13, info("Amine regenerator", "Boils acid gas out of rich amine so it can be reused.", [["Reboiler duty", MW(D.duty.C2 || 0) + " MW"], ["Overhead to cool (H4)", MW(D.duty.H4 || 0) + " MW"]], { key: "amr" }), "Amine regenerator");
     P.amrFeed = V(-2, 16, 11.6); P.amrBot = V(-2, 2.2, 11.8); P.amrTop = V(-2, 21.5, 13);
     const rebFired = (D.fired.C2 || 0) > 1, rebColor = D.s2 && !rebFired ? NEWC : COL.vessel;
-    place(drum(0.9, 7, rebColor, { kettle: true }), -12, 17, info("Amine reboiler", D.s2 ? "Heated by hot oil from the WHRU loop; fired trim covers the rest." : "Boils the regenerator bottoms; heat comes from fired hot oil today.", [["Duty", MW(D.duty.C2 || 0) + " MW"], ["Fired share", MW(D.fired.C2 || 0) + " MW"]], { key: "reb" }), "Amine reboiler");
+    place(drum(0.9, 7, rebColor, { kettle: !D.s2 }), -12, 17, info("Amine reboiler", D.s2 ? "Heated by hot oil from the WHRU loop; fired trim covers the rest." : "Boils the regenerator bottoms; heat comes from fired hot oil today.", [["Duty", MW(D.duty.C2 || 0) + " MW"], ["Fired share", MW(D.fired.C2 || 0) + " MW"]], { key: "reb" }), "Amine reboiler");
     P.reb = V(-12, 2.6, 15.6); P.rebOil = V(-15, 2.4, 17);
     const drumR = drum(0.6, 3.2, COL.vessel, { elev: 4 }); place(drumR, 5, 18, info("Reflux drum", "Collects condensed water from the regenerator overhead."), null);
     place(column(0.45, 4.5, COL.vessel, { skirt: 4.5, nozzles: false }), 16, 15, info("Glycol still", "Strips water from rich TEG."), null);

@@ -14,7 +14,7 @@ Skip that step with:  python build_app.py --no-excel   (the app then embeds the 
 import base64, hashlib, json, pathlib, re, sys
 from PIL import Image  # pip install pillow
 
-VERSION = "1.11.0"
+VERSION = "1.12.0"
 R = pathlib.Path(__file__).parent
 import subprocess
 X = R / "excel" / "out"
@@ -29,6 +29,7 @@ eng = (R / "src" / "engine.js").read_text(encoding="utf-8")
 sim = (R / "src" / "simple.js").read_text(encoding="utf-8")
 opm = (R / "src" / "operate.js").read_text(encoding="utf-8")
 xle = (R / "src" / "xlexport.js").read_text(encoding="utf-8")
+cad = (R / "src" / "cad.js").read_text(encoding="utf-8")
 jsz = (R / "vendor" / "jszip.min.js").read_text(encoding="utf-8")
 p3d = (R / "src" / "plant3d.js").read_text(encoding="utf-8")
 nom = json.loads((R / "src" / "nomenclature.json").read_text(encoding="utf-8"))
@@ -36,8 +37,8 @@ thr = (R / "vendor" / "three.min.js").read_text(encoding="utf-8")
 orb = (R / "vendor" / "three-OrbitControls.js").read_text(encoding="utf-8")
 xlt = base64.b64encode((X / "Heat-Recovery-Model.xlsm").read_bytes()).decode()
 xlm = json.loads((X / "Heat-Recovery-Model.xlsm.map.json").read_text())
-xlm = {k: xlm[k] for k in ("sections", "mc", "appSheet", "mcSheet", "mime")}
-for n, x in [("engine", eng), ("simple", sim), ("operate", opm), ("xlexport", xle), ("jszip", jsz), ("plant3d", p3d), ("three", thr), ("orbit", orb)]:
+xlm = {k: xlm[k] for k in ("cells", "results", "sim", "paths", "mime")}
+for n, x in [("engine", eng), ("simple", sim), ("operate", opm), ("xlexport", xle), ("cad", cad), ("jszip", jsz), ("plant3d", p3d), ("three", thr), ("orbit", orb)]:
     if "</script" in x.lower():
         sys.exit(n + ".js contains a closing script tag")
 logo = base64.b64encode((R / "src" / "uw_logo_black.png").read_bytes()).decode()
@@ -48,7 +49,7 @@ for fam, f, w in [("Barlow", "barlow", 400), ("Barlow", "barlow", 500), ("Barlow
     faces.append(f'@font-face{{font-family:"{fam}";font-style:normal;font-weight:{w};font-display:swap;src:url(data:font/woff2;base64,{b}) format("woff2")}}')
 t, k = re.subn(r'<link rel="preconnect"[^>]*>\n<link rel="preconnect"[^>]*>\n<link href="https://fonts.googleapis.com[^>]*>', "<style>" + "".join(faces) + "</style>", t)
 assert k == 1, "font links not found"
-for a, b in [("/*ENGINE*/", eng), ("/*SIMPLE*/", sim), ("/*OPERATE*/", opm), ("/*XLEXPORT*/", xle), ("/*JSZIP*/", jsz), ("%LOGO%", logo), ("%VERSION%", VERSION),
+for a, b in [("/*ENGINE*/", eng), ("/*SIMPLE*/", sim), ("/*OPERATE*/", opm), ("/*XLEXPORT*/", xle), ("/*CADMODEL*/", cad), ("/*JSZIP*/", jsz), ("%LOGO%", logo), ("%VERSION%", VERSION),
              ("%XL_TEMPLATE%", xlt), ("/*XL_MAP*/null", json.dumps(xlm)), ("/*PLANT3D*/", p3d), ("/*NOMEN*/null", json.dumps(nom, ensure_ascii=False))]:
     assert t.count(a) == 1, a
     t = t.replace(a, b)

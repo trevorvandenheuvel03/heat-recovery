@@ -3,7 +3,7 @@
 | Date | Milestone |
 |---|---|
 | Nov 25, 2026 | Task 1: individual project defined (heat-integration retrofit of a sour-gas plant). |
-| Nov 26, 2026 | Kick-off meeting with Prof. Abukhdeir (online). Base-case and proposed process-flow slides. |
+| Nov 26, 2026 | Kick-off meeting (online). Base-case and proposed process-flow slides. |
 | Dec 2, 2026 | Task 2 submitted: kick-off deck (8 slides), meeting minutes, Gantt chart. |
 | Dec 2, 2026 | Task 3 ready: initial literature review (due Dec 8). |
 | Dec 2, 2026 | App 1.0: dashboard with heat-flow map, options, value and pinch screens; Windows installer. |
@@ -12,6 +12,7 @@
 | Dec 3, 2026 | App 1.3: Build with Claude in the PFD designer (new designs or changes, checked against the connection rules); auto-arrange. |
 | Dec 10, 2026 | Revised Task 2 (deck, minutes, Gantt chart) and Task 3 (literature review) submitted. |
 | Dec 15, 2026 | App 1.4: standalone on every device. Project files (.hrproj) with New, Open and Save; installable phone and tablet version that works offline; Windows app opens .hrproj files; Ask works with your own API key everywhere. |
+| Dec 23, 2026 | App 1.12.0, traceable network design, standalone Excel model and AutoCAD drawings. **Network:** each option is built from a short list of stream pairs read off the interval table, with the reason for each; working down the list, every exchanger takes the most heat its two streams, the approach at both ends and (through the oil) the exhaust allow, and new units under 250 kW are left out. This replaces the interval-by-interval allocation, merging and approach repair of 1.11.0. **Exchangers:** the cheapest standard bundle that passes area, velocity and pressure-drop limits is picked and rated with calculated coefficients (Gnielinski, Sieder and Tate, Kern shell side); the larger of design and rated area governs, and new gas pressure drop is charged as compressor power. **Network screen:** interval diagram, pair table, temperature profile, step-by-step calculation, methods and sources; interval numbers on the PFD. **Excel:** no app numbers in the calculation any more (AppData removed); 28 tabs, about 75,000 formulas, bank formatting conventions, nine cases that also change plant size and acid gas, 1,000 live Monte Carlo runs, side check against the app. **Drawings:** ASME VIII-1 and TEMA sizing of the new exchangers and the exhaust coil, dimensioned general arrangements as DXF. **From the review of 1.11.0:** the WHRU starts at the exhaust temperature the direct coil leaves and the loop never delivers less than the network uses (tested over 480 plants); oil film temperature on the finned surface (275 °C, limit 340); exergy balance closes exactly with the amine boiling at 121 °C (ψ 12.9 % today, 24.8 % S2); off-design rating described as on required area. S2: fired heat 0.25 to 0.17 MW, capital $3.44M to $3.65M, NPV $8.61M to $8.42M, IRR 38.7 to 36.6 %. S1: capital $0.77M to $0.60M, NPV $0.94M to $0.81M. |
 | Dec 21, 2026 | App 1.11.0, rigorous network design: every match is put in series on its streams and its temperatures set by energy balance (amine reboiler boiling at 121 °C, TEG reboiler keeps its glide); any match that breaks its approach is cut back by bisection, the rest going to utilities. S2 moves the sales-compressor duty (H2 to C2, 332 kW) onto the hot-oil loop. Exchangers are sized from film coefficients, TEMA fouling and the Bowman F correction (shells in series for F ≥ 0.8), fitted to Kern standard bundles and costed per shell with the Turton pressure factor; existing exchangers are credited with their estimated installed shells. Inlet heater counted in the heating season only (new input, default 58 % = Oct to Apr). Network datasheets show approaches, F, bundle and cost; PFD shows temperatures at every tag. Excel Network tab rebuilds every design column; 4 new checks. S2: capital $3.44M (was $4.32M), NPV $8.60M (was $8.87M), IRR 38.7 % (34.0 %), payback 2.7 yr (3.1); $9.73M with the heater all year. Interim report rebuilt (HEN synthesis by interval, feasibility, data sheet, references). |
 | Dec 20, 2026 | App 1.10.1, fixes from ChatGPT's review of pull request 1: Build S2 itemizes every new item at its own installed cost (direct exhaust coils such as E-06 at 200 MMscf/d were missing and their cost was spread over the other items), shows the existing plant without duty readings until the build is complete, and draws the shared pump and tank once when several users take oil heat; Operating range tags every exchanger with its duty in the case shown, marks idle exchangers and stops their flow, and ends the build sequence when opened; heat flux and its limit shown to two decimals with the margin; Play all 12 cases stops on the last case; Start here follows the recommended option (no build promised for S4); the More menu stays on screen on phones. New portable test tests/test_3d_tools.py. No model results changed. |
 | Dec 20, 2026 | App 1.10.0: Build S2 in the 3D model (each new item appears in turn with its installed cost, adding up to the option capital: WHRU, oil-heated reboiler bundle, pump, loop piping, then each new or enlarged exchanger); Operating range in the 3D model (throughput 100/75/50 %, winter or summer, fouled or clean, from the Operate off-design rating: bypass valves, WHRU diverter, fired make-up, reboiler heat flux, Play all 12 cases); Start-here guide on the Overview; secondary 3D tools moved to a More menu. No model results changed. |
@@ -25,19 +26,17 @@
 | Dec 16, 2026 | App 1.6: Operate screen (hot-oil loop sized to the 8,000 Btu/h·ft² reboiler flux limit; ε-NTU rating at 50/75/100 % throughput, winter/summer, clean/fouled; bypass sizing; turbine-trip simulation with three backup standby modes; control structure; API 521 tube-rupture screen; TEMA fouling in capital); total annualised cost vs ΔTmin; simulator cross-check; Excel model export (19 tabs, toggles, macros, reconciles to the app to the dollar). |
 | Dec 15, 2026 | App 1.5: exchanger network grid diagram with unit datasheets (LMTD, U, area, cost); grand composite curve and problem table; validation against published problems (Smith; Linnhoff/Kemp), all targets reproduced; NPV range from 2,000 runs (P10/P50/P90); assumptions with sources; one-click PDF report; phone version published on GitHub Pages. |
 
-## Results at the kick-off inputs (100 MMscf/d, 2 % acid gas, ΔTmin 10 °C), app 1.6
-
-S2 now carries the hot-oil loop (WHRU, oil-heated reboiler, pump, 25 % loop allowance) and every exchanger includes the TEMA fouling allowance,
-so its capital is higher and its NPV lower than in the Dec 2 deck.
+## Results at the kick-off inputs (100 MMscf/d, 2 % acid gas, ΔTmin 10 °C), app 1.12
 
 | Case | Fired heat, MW | Capital | After-tax NPV | IRR | Payback |
 |---|---|---|---|---|---|
 | Today | 7.47 | none | none | none | none |
 | S4 steam trim | 6.58 | $0.25M | $1.42M | 72 % | 1.4 yr |
-| S1 process recovery | 5.88 | $1.81M | $1.18M | 18 % | 5.4 yr |
-| S2 exhaust heat + hot oil | 0.25 | $4.32M | $8.87M | 34 % | 3.1 yr |
+| S1 process recovery | 6.08 | $0.60M | $0.81M | 26 % | 3.9 yr |
+| S2 exhaust heat + hot oil | 0.17 | $3.65M | $8.42M | 37 % | 2.9 yr |
 
-Without carbon credits S2's NPV is −$0.44M and S4 ranks first (Excel scenario 5).
+Without carbon credits S2's NPV is −$0.24M and S4 ranks first (Excel case 5). At half the gas and carbon price S2 still returns $2.17M.
+S2 leads on the decision matrix from about 40 to 300 MMscf/d at 2 % acid gas; S4 leads for very small plants, above about 4 % acid gas and with little or no carbon value.
 
 ## Next
 

@@ -9,11 +9,14 @@ This repository holds Trevor van den Heuvel's CHE 482 capstone software (Univers
 | `index.html`, `sw.js`, `manifest.webmanifest`, icons | The built web app served by GitHub Pages. Generated; do not edit by hand. |
 | `source/src/engine.js` | Pinch analysis, exchanger sizing, Turton costing, after-tax cash flow (`optionEconomics`). |
 | `source/src/simple.js` | Plant basis (`BASIS`, `ECON`, `TIER`, `COST`, `DEFAULTS`), the four options and the decision matrix. |
-| `source/src/operate.js` | Hot-oil loop, WHRU finned coil, off-design rating, turbine trip, exergy balance. |
-| `source/src/xlexport.js` | Writes the current case into the Excel model's AppData tab. |
+| `source/src/operate.js` | Network matching (`matchNetwork`), exchanger rating, hot-oil loop, WHRU finned coil, off-design rating, turbine trip, exergy balance. The stream pairs and their reasons are in `simple.js` (`MATCHES`). |
+| `source/src/cad.js` | ASME/TEMA sizing and the general arrangement drawings of the new equipment, as DXF (AutoCAD R12) and SVG. |
+| `source/src/xlexport.js` | Exports the current case to the Excel model: inputs into the blue cells, results into the side-check tab. The model calculates everything itself. |
 | `source/src/plant3d.js` | 3D plant model (three.js). |
 | `source/src/app-template.html` | The app's interface. |
-| `source/excel/build_model.py`, `make_xlsm.py` | Build the Excel model (openpyxl). |
+| `source/excel/build_model.py`, `make_xlsm.py` | Build the Excel model (openpyxl) and add the macros. `Heat Recovery Model.xlsm` is the built file with calculated values. |
+| `source/cad/` | Command-line DXF and PDF writers, an ezdxf audit, and the current drawings. |
+| `source/tests/` | App tests (Playwright), heat-balance and drawing tests (Node), workbook audits and stress test (LibreOffice). |
 | `source/build_app.py` | Builds every version: single HTML file, Windows app page, web app, Excel model. |
 | `source/PROGRESS.md` | Dated log of every version. |
 
@@ -24,7 +27,15 @@ cd source
 python build_app.py            # needs Node.js, Python 3, pillow, openpyxl, ms_ovba
 ```
 
-After any change to the engine or the Excel builder, recalculate the workbook in Excel or LibreOffice and confirm the Checks tab: `Checks_Failing` must be 0, which means the Excel model still reconciles to the app.
+After any change to the engine or the Excel builder, recalculate the workbook in Excel or LibreOffice and confirm the Checks tab: `Checks_Failing` must be 0. The workbook is a second calculation of the same design, so any difference from the app shows there.
+
+Tests:
+
+```
+node source/tests/test_heat_balance.js      # exhaust, loop, fired heat and exergy balances, 480 plants
+node source/tests/test_cad.js               # every drawing over 400 plants
+python source/tests/stress_workbook.py "source/excel/Heat Recovery Model.xlsm"   # every switch and driver, needs LibreOffice
+```
 
 ## Rules for both agents
 

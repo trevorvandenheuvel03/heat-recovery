@@ -23,6 +23,17 @@
   const COST = { k1: 4.8306, k2: -0.8509, k3: 0.3187, aMin: 10, aMax: 1000, cepciBase: 397, cepciNow: 800, fx: 1.37, fbm: 3.29 };
   const UTIL = { hot: { supply: 300, return: 250, h: 0.8 }, cold: { supply: 30, return: 40, h: 0.45 } };
   const BASE_MATCHES = [["H3", "C1"], ["H5", "C3"]];
+  // Stream pairs each option is built from, read off the interval table: hot stream, cold stream, through the hot oil, reason.
+  // Order matters: the match that needs the hottest part of a hot stream comes first.
+  const MATCHES = {
+    S1: [["H5", "C3", false, "Already in the plant"], ["H3", "C1", false, "Already in the plant"],
+      ["H2", "C2", false, "The only process gas hot enough for the 121 °C reboiler plus the approach"],
+      ["H2", "C5", false, "The hottest gas gives the smallest exchanger, and only one compressor line is tied in"]],
+    S2: [["H6", "C4", false, "Only the exhaust is hot enough for the 204 °C glycol reboiler; the oil is not"],
+      ["H6", "C2", true, "Largest duty. The exhaust is the only hot stream that can cover it, and the oil keeps amine out of the exhaust duct"],
+      ["H3", "C1", false, "Already in the plant"],
+      ["H1", "C5", false, "Same raw gas at the same pressure on both sides, so a tube leak does not reach the sales gas"],
+      ["H5", "C3", false, "Already in the plant"]] }, MIN_DUTY = 250;
   const WEIGHTS = { npv: 30, co2: 20, capex: 15, payback: 10, units: 15, robust: 10 };
   const DEFAULTS = { capacity: 100, acidGasPct: 2, utilPct: 90, inletHeater: true, dTmin: 10, gasPrice: 2.73, carbonPct: 100, discountPct: 10, s4CutPct: 15, stackT: 150, capexFactor: 1, life: 20, fouling: true, inletPct: 58, oilSupply: 165, units: "mscf" };
   const OPTION_INFO = {
@@ -69,10 +80,7 @@
     };
     const network = (id, ss) => {
       const t = E.problemTable(ss, dT);
-      const n = E.synthesizeNetwork(ss, dT, { targets: t, utilities: UTIL, minRecoveryDuty: 250, keepPairs: BASE_MATCHES,
-        maxRelaxedDuty: Math.max(0, base.qh - t.qhMin) });
-      if (id === "S2") OM.mergeIntoLoop(n, ss);
-      OM.repairApproaches(n, ss, dT);
+      const n = OM.matchNetwork({ streams: ss, targets: t, dTmin: dT, list: MATCHES[id], minDuty: MIN_DUTY, existing: BASE_MATCHES, oilSupply, hotUtility: UTIL.hot, coldUtility: UTIL.cold });
       OM.designNetwork({ network: n, streams: ss, base, dTmin: dT, fouling, cost: COST });
       const loop = id === "S2" ? OM.hotOilLoop({ exchangers: n.exchangers, streams: ss, dTmin: dT, supply: oilSupply, cost: COST, fouling }) : null;
       if (loop) {
@@ -83,7 +91,8 @@
       const loopCapex = loop ? loop.total * 1.3 * 1.2 : 0;
       const coil = loop ? OM.whruCoil(loop, gen.derived) : null;
       return { id, t, n, qh: n.qh + (loop ? loop.deficit : 0), qhNetwork: n.qh, qc: n.qc, capex: (c.capex + loopCapex) * cf, capexHx: c.capex * cf, capexLoop: loopCapex * cf, units: c.units + (loop ? 1 + loop.users.length : 0),
-        status: c.status, loop, coil, fouling, pumpKw: loop ? loop.pumpKw : 0 };
+        status: c.status, loop, coil, fouling, pumpKw: loop ? loop.pumpKw : 0,
+        dpKw: n.exchangers.filter(x => x.type === "recovery" && !x.viaLoop).reduce((a, x) => a + (x.dpKw = OM.gasDpPower(x, ss)) * (x.cold === "C5" ? inletShare : 1), 0) };
     };
     const S1 = network("S1", proc);
     const S2 = network("S2", streams);
@@ -97,7 +106,7 @@
       // and goes back to the air coolers for the rest.
       o.q5rec = o.n ? o.n.exchangers.filter(x => x.type === "recovery" && x.cold === "C5").reduce((a, x) => a + x.duty, 0) : 0;
       o.dQh = base.qh - o.qh - (1 - inletShare) * o.q5rec; o.dQc = base.qc - o.qc - (1 - inletShare) * o.q5rec;
-      const d = { deltaQh: o.dQh, deltaQc: o.dQc, utilization, econ, extraPowerKw: o.pumpKw || 0 };
+      const d = { deltaQh: o.dQh, deltaQc: o.dQc, utilization, econ, extraPowerKw: (o.pumpKw || 0) + (o.dpKw || 0) };
       o.econ = E.optionEconomics({ ...d, capex: o.capex });
       o.low = E.optionEconomics({ ...d, capex: o.capex, priceFactor: 0.5, carbonFactor: 0.5 });
       o.noCarbon = E.optionEconomics({ ...d, capex: o.capex, carbonFactor: 0 });
@@ -439,7 +448,7 @@
     return { refresh: recompute, compute: () => m };
   }
 
-  const api = { compute, mount, DEFAULTS, OPTION_INFO, BASIS, ECON, TIER, COST, UTIL, WEIGHTS, BASE_MATCHES };
+  const api = { compute, mount, DEFAULTS, OPTION_INFO, BASIS, ECON, TIER, COST, UTIL, WEIGHTS, BASE_MATCHES, MATCHES, MIN_DUTY };
   if (typeof module === "object" && module.exports) module.exports = api;
   root.SimpleFacility = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

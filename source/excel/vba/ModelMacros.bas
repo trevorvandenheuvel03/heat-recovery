@@ -31,25 +31,16 @@ Private Sub ClearOverrides()
     On Error Resume Next
     Nm("Ovr_Gas").ClearContents
     Nm("Ovr_Capex").ClearContents
-    Nm("MC_Gas").Value = 1
-    Nm("MC_Carbon").Value = 1
-    Nm("MC_Capex").Value = 1
-    Nm("MC_Util").ClearContents
 End Sub
 
-Private Function Tri(ByVal a As Double, ByVal m As Double, ByVal b As Double) As Double
-    Dim u As Double, f As Double
-    If b <= a Then
-        Tri = m
-        Exit Function
-    End If
-    u = Rnd()
-    f = (m - a) / (b - a)
-    If u < f Then
-        Tri = a + Sqr(u * (b - a) * (m - a))
-    Else
-        Tri = b - Sqr((1 - u) * (b - a) * (b - m))
-    End If
+' Number of cases on Toggles: headings run to the right of Case_First until the first blank.
+Private Function CaseCount() As Long
+    Dim k As Long
+    Do While Len(CStr(Nm("Case_First").Offset(0, k).Value)) > 0 And k < 30
+        If CStr(Nm("Case_First").Offset(0, k).Value) = "Live" Then Exit Do
+        k = k + 1
+    Loop
+    CaseCount = k
 End Function
 
 ' ------------------------------------------------------------------ protection
@@ -118,15 +109,16 @@ End Sub
 
 ' ------------------------------------------------------------------ scenarios
 Public Sub RunScenarios()
-    Dim outRow As Range, keepCase As Variant, i As Long, j As Long, vals As Variant, relock As Boolean
+    Dim outRow As Range, keepCase As Variant, i As Long, j As Long, vals As Variant, relock As Boolean, nc As Long
     Set outRow = Nm("Scn_Out")
+    nc = CaseCount()
     keepCase = Nm("Live_Case_Name").Value
     relock = BeginEdit()
     On Error GoTo Fail
     FastMode True
     ClearOverrides
-    For i = 1 To 7
-        Status "Running case " & i & " of 7"
+    For i = 1 To nc
+        Status "Redesigning the plant for case " & i & " of " & nc
         Nm("Live_Case_Name").Value = Nm("Case_First").Offset(0, i - 1).Value
         Application.Calculate
         vals = Array(Nm("Case_First").Offset(0, i - 1).Value, Empty, Nm("Out_NPV_S1").Value, Nm("Out_NPV_S2").Value, Nm("Out_NPV_S4").Value, _
@@ -141,7 +133,7 @@ Public Sub RunScenarios()
     EndEdit relock
     ThisWorkbook.Worksheets("Roll-Up").Activate
     outRow.Select
-    MsgBox "Seven cases run. Results are on Roll-Up under Scenario outputs.", vbInformation, "Run scenarios"
+    MsgBox nc & " cases run. Results are on Roll-Up under Scenario outputs.", vbInformation, "Run scenarios"
     Exit Sub
 Fail:
     Nm("Live_Case_Name").Value = keepCase
@@ -152,66 +144,31 @@ End Sub
 
 ' ------------------------------------------------------------------ Monte Carlo
 Public Sub RunMonteCarlo()
-    Dim n As Long, i As Long, opt As String, seed As Double
-    Dim gl As Double, gm As Double, gh As Double, cl As Double, cm As Double, ch As Double
-    Dim kl As Double, km As Double, kh As Double, ul As Double, um As Double, uh As Double
-    Dim g As Double, c As Double, k As Double, u As Double
-    Dim res() As Variant, ws As Worksheet, relock As Boolean
-    n = CLng(Nm("MC_Runs").Value)
-    If n < 10 Then n = 10
-    If n > 2000 Then n = 2000
-    opt = CStr(Nm("Sel_Option").Value)
-    Set ws = ThisWorkbook.Worksheets("MC")
+    ' The 1,000 runs on MC are live formulas. This macro replaces the random numbers behind them.
+    Const MCN As Long = 1000
+    Dim u() As Variant, i As Long, j As Long, relock As Boolean
+    ReDim u(1 To MCN, 1 To 4)
+    Randomize
+    For i = 1 To MCN
+        For j = 1 To 4
+            u(i, j) = Rnd()
+        Next j
+    Next i
     relock = BeginEdit()
-    ClearOverrides
-    Application.Calculate
-    gl = Nm("MC_gas_lo").Value: gm = Nm("MC_gas_ml").Value: gh = Nm("MC_gas_hi").Value
-    cl = Nm("MC_carbon_lo").Value: cm = Nm("MC_carbon_ml").Value: ch = Nm("MC_carbon_hi").Value
-    kl = Nm("MC_capex_lo").Value: km = Nm("MC_capex_ml").Value: kh = Nm("MC_capex_hi").Value
-    ul = Nm("MC_util_lo").Value: um = Nm("MC_util_ml").Value: uh = Nm("MC_util_hi").Value
-    seed = Nm("MC_Seed").Value
-    If seed <> 0 Then
-        Rnd -1
-        Randomize seed
-    Else
-        Randomize
-    End If
-    ReDim res(1 To n, 1 To 6)
     On Error GoTo Fail
     FastMode True
-    For i = 1 To n
-        g = Tri(gl, gm, gh)
-        c = Tri(cl, cm, ch)
-        k = Tri(kl, km, kh)
-        u = Tri(ul, um, uh)
-        Nm("MC_Gas").Value = g
-        Nm("MC_Carbon").Value = c
-        Nm("MC_Capex").Value = k
-        Nm("MC_Util").Value = u
-        Application.Calculate
-        res(i, 1) = i
-        res(i, 2) = g
-        res(i, 3) = c
-        res(i, 4) = k
-        res(i, 5) = u
-        res(i, 6) = Nm("Out_NPV_" & opt).Value
-        If i Mod 25 = 0 Then Status "Monte Carlo run " & i & " of " & n
-    Next i
     ClearOverrides
-    ws.Range("B7").Resize(2000, 6).ClearContents
-    ws.Range("B7").Resize(n, 6).Value = res
-    Nm("MC_Source").Value = "Excel"
-    Nm("MC_OptionRun").Value = opt
+    Nm("MC_Draws").Resize(MCN, 4).Value = u
     FastMode False
+    Application.Calculate
     EndEdit relock
     ThisWorkbook.Worksheets("MC").Activate
-    MsgBox n & " runs of " & opt & " done. P10 / P50 / P90 are on MC.", vbInformation, "Run Monte Carlo"
+    MsgBox "New set of 1,000 random draws. P10, P50 and P90 are on MC.", vbInformation, "New Monte Carlo draw"
     Exit Sub
 Fail:
-    ClearOverrides
     FastMode False
     EndEdit relock
-    MsgBox "Monte Carlo stopped: " & Err.Description, vbExclamation, "Run Monte Carlo"
+    MsgBox "Monte Carlo stopped: " & Err.Description, vbExclamation, "New Monte Carlo draw"
 End Sub
 
 ' ------------------------------------------------------------------ operating cases
@@ -253,7 +210,7 @@ Public Sub RunOperatingCases()
     EndEdit relock
     ThisWorkbook.Worksheets("Operability").Activate
     outRow.Select
-    MsgBox "Twelve operating cases rated. Excel and app columns sit side by side on Operability.", vbInformation, "Run operating cases"
+    MsgBox "Twelve operating cases rated. Results are on Operability.", vbInformation, "Run operating cases"
     Exit Sub
 Fail:
     Nm("Op_Season").Value = keepS
@@ -306,7 +263,7 @@ Public Sub ResetToggles()
     Nm("In_Hurdle").Value = 0.12
     Nm("SwIn_Carbon").Value = "On"
     Nm("SwIn_Tax").Value = "On"
-    Nm("SwIn_Fouling").Formula = "%FOULING_FORMULA%"
+    Nm("SwIn_Fouling").Value = "%FOULING_DEFAULT%"
     Nm("SwIn_Pump").Value = "On"
     Nm("SwIn_MidYear").Value = "Off"
     Nm("Sel_Option").Value = "S2"
@@ -318,7 +275,7 @@ Public Sub ResetToggles()
     ClearOverrides
     Application.Calculate
     EndEdit relock
-    MsgBox "Back to the app case with default switches.", vbInformation, "Reset toggles"
+    MsgBox "Back to case 1 with default switches.", vbInformation, "Reset toggles"
 End Sub
 
 Private Function FolderExists(ByVal p As String) As Boolean
@@ -456,16 +413,17 @@ End Sub
 
 ' ------------------------------------------------------------------ case stepping
 Private Sub StepCase(ByVal d As Long)
-    Dim i As Long, k As Long, cur As String, relock As Boolean
+    Dim i As Long, k As Long, nc As Long, cur As String, relock As Boolean
     cur = CStr(Nm("Live_Case_Name").Value)
     k = 0
-    For i = 0 To 6
+    nc = CaseCount()
+    For i = 0 To nc - 1
         If CStr(Nm("Case_First").Offset(0, i).Value) = cur Then
             k = i
             Exit For
         End If
     Next i
-    k = (k + d + 7) Mod 7
+    k = (k + d + nc) Mod nc
     relock = BeginEdit()
     Nm("Live_Case_Name").Value = Nm("Case_First").Offset(0, k).Value
     Application.Calculate
@@ -487,7 +445,7 @@ Private Sub ShowAllLevels(ByVal lvl As Long)
     Application.ScreenUpdating = False
     On Error Resume Next
     For Each ws In ThisWorkbook.Worksheets
-        ws.Outline.ShowLevels RowLevels:=lvl
+        ws.Outline.ShowLevels RowLevels:=lvl, ColumnLevels:=lvl
     Next ws
     On Error GoTo 0
     Application.ScreenUpdating = True
