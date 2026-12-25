@@ -40,6 +40,7 @@ python source/tests/stress_workbook.py "source/excel/Heat Recovery Model.xlsm"  
 python source/tests/check_excel_rules.py "source/excel/Heat Recovery Model.xlsm"  # limits that Excel enforces and LibreOffice does not
 python source/tests/check_vba.py source/excel/vba                                  # what the VBA compiler refuses
 python source/tests/test_network_export.py                                         # workbook exported from the app against the app
+python source/tests/compare_plants.py                                              # app against workbook on nine plants, every exchanger size
 ```
 
 ## Rules for both agents

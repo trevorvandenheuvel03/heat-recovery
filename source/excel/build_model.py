@@ -1359,7 +1359,7 @@ hy = S["HX_Trials"]
 for c in range(2, 2 + len(THD)):
     hy.ws.column_dimensions[CL(c)].width = 10
 hy.ws.column_dimensions["B"].width = 12
-hy.title("Exchanger trials", "Every arrangement tried, with its velocities, film coefficients and pressure drops. A blank cost means it fails a check.", 1 + len(THD), units="kW, °C, m², SI units")
+hy.title("Exchanger trials", "Every arrangement tried, with its velocities, film coefficients and pressure drops. A blank cost means it fails a check or a smaller shell already passes.", 1 + len(THD), units="kW, °C, m², SI units")
 hy.section(T0C - 2, "Trials", 2, 1 + len(THD))
 hy.heads(T0C - 1, 2, THD, height=36)
 BRAT = [0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0]
@@ -1394,7 +1394,8 @@ for e_, key in enumerate(SELKEYS):
                     (25, W(f"IF({x('pS')}=1,{x('hdS')},IF(OR($X{r_}<=0,$I{r_}=0),0,0.36*({x('mS')}/$D{r_}/($I{r_}*0.0254*{I['pitchG']}*($X{r_}*$I{r_}*0.0254)/{I['pitchT']})*{I['pitchDe']}/{x('muS')})^0.55*{x('prS')}^(1/3)*{x('kS')}/{I['pitchDe']}/1000))"), "n3"),
                     (26, W(f"IF(OR($Y{r_}<=0,$O{r_}<=0,$F{r_}<=0),1E9,{x('q')}*(1/$O{r_}+1/$Y{r_}+{x('wall')}+{x('rf')})/($F{r_}*{x('lm')}))"), "n1"),
                     (27, W(f"IF(AND($J{r_}>0,$F{r_}>={I['fMin']}-0.0000001,$P{r_}<={x('dpT')},$L{r_}<={x('vT')},$X{r_}>=0,$K{r_}>=$Z{r_},$K{r_}>=$G{r_}-0.000001),1,0)"), "flag"),
-                    (28, W(f"IF($AA{r_}=1,{turton_shell('MIN(' + I['aMax'] + ',MAX(' + I['aMin'] + f',$K{r_}/($C{r_}*$D{r_})))')}*{x('fbm')}*{I['cepciNow']}/{I['cepciBase']}*{I['fx']}*$C{r_}*$D{r_},\"\")"), "usd")]
+                    # the smallest shell that passes in each arrangement: under about 20 m² the cost curve turns back up, and a bigger shell would look cheaper
+                    (28, W((f"IF($AA{r_}=1," if st_ == 0 else f"IF(AND($AA{r_}=1,SUM($AA{r_ - st_}:$AA{r_ - 1})=0),") + f"{turton_shell('MIN(' + I['aMax'] + ',MAX(' + I['aMin'] + f',$K{r_}/($C{r_}*$D{r_})))')}*{x('fbm')}*{I['cepciNow']}/{I['cepciBase']}*{I['fx']}*$C{r_}*$D{r_},\"\")"), "usd")]
                 for cc, v, fmt in rowv:
                     cell = hy.ws.cell(row=r_, column=cc, value=v)
                     cell.font = font(BLUE if not isinstance(v, str) else "000000", size=8)
@@ -1832,7 +1833,9 @@ _n("st", "Status", "", lambda h, x: h("status"), None, "Existing exchangers are 
 _n("ID", "Shell inside diameter", "mm", lambda h, x: f'{h("sid")}*25.4', "n1", "HX_S2")
 _n("nt", "Tubes per shell", "", lambda h, x: h("nt"), "int", "")
 _n("boil", "Boiling on the shell side (1 = yes)", "", lambda h, x: h("boil"), "int", "")
-_n("pT0", "Tube side, process design pressure", "kPag", lambda h, x: f'IF({h("ht")}=1,IF({h("oil")}=1,{I["p_OIL"]},INDEX({SC["pd"]},MATCH({h("hot")},{SC["id"]},0))),INDEX({SC["pd"]},MATCH({h("cold")},{SC["id"]},0)))', "n0", "Streams: operating pressure plus the margin on gas. The higher pressure goes in the tubes")
+_n("oT", "Tube side, operating pressure", "kPag", lambda h, x: f'IF({h("ht")}=1,IF({h("oil")}=1,{I["p_OIL"]},INDEX({SC["p"]},MATCH({h("hot")},{SC["id"]},0))),INDEX({SC["p"]},MATCH({h("cold")},{SC["id"]},0)))', "n0", "Streams. The higher pressure goes in the tubes")
+_n("oS", "Shell side, operating pressure", "kPag", lambda h, x: f'IF({h("ht")}=1,INDEX({SC["p"]},MATCH({h("cold")},{SC["id"]},0)),IF({h("oil")}=1,{I["p_OIL"]},INDEX({SC["p"]},MATCH({h("hot")},{SC["id"]},0))))', "n0", "Sets the gas density at the nozzles")
+_n("pT0", "Tube side, process design pressure", "kPag", lambda h, x: f'IF({h("ht")}=1,IF({h("oil")}=1,{I["p_OIL"]},INDEX({SC["pd"]},MATCH({h("hot")},{SC["id"]},0))),INDEX({SC["pd"]},MATCH({h("cold")},{SC["id"]},0)))', "n0", "Operating pressure plus the margin on gas")
 _n("pS0", "Shell side, process design pressure", "kPag", lambda h, x: f'IF({h("ht")}=1,INDEX({SC["pd"]},MATCH({h("cold")},{SC["id"]},0)),IF({h("oil")}=1,{I["p_OIL"]},INDEX({SC["pd"]},MATCH({h("hot")},{SC["id"]},0))))', "n0", "")
 _n("pT", "Tube side, design pressure used", "kPag", lambda h, x: f'CEILING(MAX({x("pT0")},{MI["rup"]}*{x("pS0")})-0.000001,10)', "n0", "Raised to 10/13 of the other side where that is higher")
 _n("pS", "Shell side, design pressure used", "kPag", lambda h, x: f'CEILING(MAX({x("pS0")},{MI["rup"]}*{x("pT0")})-0.000001,10)', "n0", "")
@@ -1867,7 +1870,7 @@ for tag_, side_, io, lab_ in (("S1", "S", "in", "Shell in"), ("S2", "S", "out", 
     _n("sec", f"Nozzle {tag_}: {lab_.lower()}")
     only = (lambda e, tag_=tag_: (lambda h, x: f'IF({x("boil")}=1,{e(h, x)},"")')) if tag_ == "S3" else (lambda e: e)
     _n(tag_ + "m", "Flow", "kg/s", only(lambda h, x, side_=side_, tag_=tag_: flow_(h, x, side_) if tag_ not in ("S2", "S3") else f'{flow_(h, x, side_)}/IF({x("boil")}=1,2,1)'), "n2", "Per shell. A boiling side carries steam made / vapour share" if tag_ == "S1" else "")
-    _n(tag_ + "r", "Density", "kg/m³", only(lambda h, x, side_=side_, io=io, P_=P_: f'IF(AND({x("boil")}=1,"{side_}"="S"),' + (f'{I["amine_rho"]}*{MI["hotL"]}' if io == "in" else f'1/({MI["x"]}/{MI["rhoV"]}+(1-{MI["x"]})/({I["amine_rho"]}*{MI["hotL"]}))') + f',{SVC_RHO(sv_(h, side_), x(P_ + "0"), tio(h, side_, io))})'), "n1", "")
+    _n(tag_ + "r", "Density", "kg/m³", only(lambda h, x, side_=side_, io=io, P_=P_: f'IF(AND({x("boil")}=1,"{side_}"="S"),' + (f'{I["amine_rho"]}*{MI["hotL"]}' if io == "in" else f'1/({MI["x"]}/{MI["rhoV"]}+(1-{MI["x"]})/({I["amine_rho"]}*{MI["hotL"]}))') + f',{SVC_RHO(sv_(h, side_), x("o" + side_), tio(h, side_, io))})'), "n1", "")
     _n(tag_ + "l", "ρv² limit", "kg/m·s²", only(lambda h, x, side_=side_, io=io: f'IF(AND({x("boil")}=1,"{side_}"="S"),{MI["rvB"] if io == "in" else MI["rvR"]},IF({sv_(h, side_)}="gas",{MI["rvG"]},{MI["rvL"]}))'), "n0", "")
     _n(tag_ + "i", "Bore needed", "mm", only(lambda h, x, t=tag_: f'SQRT(4*{x(t + "m")}/(PI()*SQRT({x(t + "l")}*{x(t + "r")})))*1000'), "n0", "From ṁ = ρ v A with v at the limit" if tag_ == "S1" else "")
     _n(tag_ + "n", "Nominal pipe size", "in", only(lambda h, x, t=tag_, P_=P_: f'INDEX({{PN}},MIN({len(PT_)},1+IF({x(P_)}>2000,COUNTIF({{PH}},"<"&{x(t + "i")}),COUNTIF({{PS}},"<"&{x(t + "i")}))))'), "int", "Standard wall to 2,000 kPag, schedule 80 above (ASME B36.10M)" if tag_ == "S1" else "")

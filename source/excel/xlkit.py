@@ -109,7 +109,7 @@ class Sheet:
         c = ws.cell(row=2, column=2, value=text)
         c.font = font("D6DCE4", True, 11)
         c.alignment = Alignment(vertical="center")
-        line = ("(" + units + ")" if units else "") + ("   " + sub if sub else "")
+        line = "   ".join(t for t in ("(" + units + ")" if units else "", sub) if t)
         if line:
             c = ws.cell(row=3, column=2, value=line)
             c.font = font("D6DCE4", False, 8, italic=True)
