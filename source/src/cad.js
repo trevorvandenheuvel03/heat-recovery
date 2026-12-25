@@ -36,6 +36,23 @@
   // NPS, outside diameter, standard wall, extra-heavy (Sch. 80) wall, mm (ASME B36.10M)
   const PIPE = [[2, 60.3, 3.91, 5.54], [3, 88.9, 5.49, 7.62], [4, 114.3, 6.02, 8.56], [6, 168.3, 7.11, 10.97], [8, 219.1, 8.18, 12.7], [10, 273.0, 9.27, 15.09], [12, 323.8, 9.53, 17.48],
     [14, 355.6, 9.53, 19.05], [16, 406.4, 9.53, 21.44], [18, 457, 9.53, 23.83], [20, 508, 9.53, 26.19], [24, 609.6, 9.53, 30.96]];
+  // Weld-neck flange outside diameter and thickness, mm, by class and NPS (ASME B16.5)
+  const FLANGE = {
+    150: { 2: [152.4, 19.1], 3: [190.5, 23.9], 4: [228.6, 23.9], 6: [279.4, 25.4], 8: [342.9, 28.4], 10: [406.4, 30.2], 12: [482.6, 31.8], 14: [533.4, 35.1], 16: [596.9, 36.6], 18: [635, 39.6], 20: [698.5, 42.9], 24: [812.8, 47.8] },
+    300: { 2: [165.1, 22.4], 3: [209.6, 28.4], 4: [254, 31.8], 6: [317.5, 36.6], 8: [381, 41.1], 10: [444.5, 47.8], 12: [520.7, 50.8], 14: [584.2, 53.8], 16: [647.7, 57.2], 18: [711.2, 60.5], 20: [774.7, 63.5], 24: [914.4, 69.9] },
+    600: { 2: [165.1, 25.4], 3: [209.6, 31.8], 4: [273.1, 38.1], 6: [355.6, 47.8], 8: [419.1, 55.6], 10: [508, 63.5], 12: [558.8, 66.5], 14: [603.3, 69.9], 16: [685.8, 76.2], 18: [743, 82.6], 20: [812.8, 88.9], 24: [939.8, 101.6] },
+    900: { 2: [215.9, 38.1], 3: [241.3, 38.1], 4: [292.1, 44.5], 6: [381, 55.6], 8: [469.9, 63.5], 10: [546.1, 69.9], 12: [609.6, 79.2], 14: [641.4, 85.9], 16: [704.9, 88.9], 18: [787.4, 101.6], 20: [857.3, 108], 24: [1041.4, 139.7] },
+    1500: { 2: [215.9, 38.1], 3: [266.7, 47.8], 4: [311.2, 53.8], 6: [393.7, 82.6], 8: [482.6, 91.9], 10: [584.2, 108], 12: [673.1, 124], 14: [749.3, 133.4], 16: [825.5, 146.1], 18: [914.4, 162.1], 20: [984.3, 177.8], 24: [1168.4, 203.2] },
+  };
+  const up = (v, k) => Math.ceil(v / k - 1e-9) * k;
+  // Body-flange studs: size, diameter mm, root area mm2 (UNC to 1 in., 8UN above). 1.25 x pressure end load at 172 MPa (SA-193 B7), 2.4 to 5 diameters apart
+  const STUDS = [["3/4", 19.05, 195], ["7/8", 22.2, 270], ["1", 25.4, 355], ["1-1/8", 28.6, 470], ["1-1/4", 31.8, 599], ["1-3/8", 34.9, 745], ["1-1/2", 38.1, 906], ["1-5/8", 41.3, 1084], ["1-3/4", 44.5, 1277], ["1-7/8", 47.6, 1486], ["2", 50.8, 1711]];
+  function studsFor(p, G, bc) {
+    const need = 1.25 * p / 1000 * Math.PI / 4 * G * G / 172, arc = 2 * Math.PI * bc;
+    for (const [nm, d, a] of STUDS) { const n = Math.max(16, up(Math.max(need / a, arc / (5 * d)), 4)); if (arc / n >= 2.4 * d && n <= 36) return { n, nm, d }; }
+    const [nm, d, a] = STUDS[STUDS.length - 1]; return { n: Math.max(16, up(need / a, 4)), nm, d };
+  }
+  const flangeSize = n => (FLANGE[n.cls] || FLANGE[1500])[n.nps] || [up(n.od * 1.7, 5), up(20 + n.od * 0.06 * Math.sqrt(n.cls / 150), 1)];
   // ASME B16.5 Group 1.1 (SA-105, SA-350 LF2) working pressure, bar, against temperature, °C
   const RATING_T = [38, 50, 100, 150, 200, 250, 300];
   const RATING = { 150: [19.6, 19.2, 17.7, 15.8, 13.8, 12.1, 10.2], 300: [51.1, 50.1, 46.6, 45.1, 43.8, 41.9, 39.8], 600: [102.1, 100.2, 93.2, 90.2, 87.6, 83.9, 79.6], 900: [153.2, 150.4, 139.8, 135.2, 131.4, 125.8, 119.5], 1500: [255.3, 250.6, 233.0, 225.4, 219.0, 209.7, 199.1] };
@@ -44,7 +61,6 @@
   const FLUID = { H1: "Raw gas, compressor discharge", H2: "Sales gas, compressor discharge", H3: "Lean amine", H4: "Regenerator overhead", H5: "Lean glycol", H6: "Turbine exhaust", C1: "Rich amine", C2: "Boiling amine", C3: "Rich glycol", C4: "Boiling glycol", C5: "Cold raw gas" };
   const TITLE = { C1: "Rich amine preheater", C2: "Amine reboiler", C3: "Rich glycol preheater", C4: "Glycol reboiler", C5: "Inlet gas preheater" };
   const plate = t => PLATE.find(p => p >= t - 1e-9) || Math.ceil(t / 5) * 5;
-  const up = (v, k) => Math.ceil(v / k - 1e-9) * k;
   const temaShell = din => din < 13 ? (din <= 10 ? 7.8 : 8.4) : din < 30 ? 9.5 : din < 40 ? 11.1 : 12.7;   // TEMA Table R-3.13, carbon steel
   const tieRods = din => din <= 15.25 ? [4, 9.5] : din < 28 ? [6, 9.5] : din < 34 ? [6, 12.7] : [8, 12.7];   // TEMA Table R-4.71
   const baffleT = (din, span) => { const i = span <= 610 ? 0 : span <= 914 ? 1 : 2; return din < 15 ? [4.8, 6.4, 9.5][i] : din < 29 ? [6.4, 9.5, 9.5][i] : [7.9, 9.5, 12.7][i]; };   // close to TEMA Table R-4.41
@@ -69,12 +85,12 @@
     const user = x.viaLoop && loop ? loop.users.find(z => z.ids.includes(x.id)) : null, d = user ? user.design : x.design; if (!d || !d.tubes || (!user && OM.SERVICE[x.hot] === "flue")) return null;   // a direct exhaust coil is not a shell-and-tube unit
     const h = by.get(x.hot), c = by.get(x.cold), oil = !!user, boil = oil ? Math.abs(user.coldIn - user.coldOut) < 0.01 : !!x.boiling, P = OM.PRESSURE;
     const hotT = d.rate ? d.rate.tubeFluid === "hot" : false, q = oil ? user.duty : x.duty;
-    const hot = { name: oil ? "Hot oil" : FLUID[h.id] || h.name, id: oil ? "OIL" : h.id, svc: oil ? "oil" : OM.SERVICE[h.id], tin: oil ? loop.supply : x.hotIn, tout: oil ? loop.ret : x.hotOut, p: oil ? P.OIL : P[h.id] };
-    const cold = { name: FLUID[c.id] || c.name, id: c.id, svc: OM.SERVICE[c.id], tin: oil ? user.coldIn : x.coldIn, tout: oil ? user.coldOut : x.coldOut, p: P[c.id], boil };
+    const hot = { name: oil ? "Hot oil" : FLUID[h.id] || h.name, id: oil ? "OIL" : h.id, svc: oil ? "oil" : OM.SERVICE[h.id], tin: oil ? loop.supply : x.hotIn, tout: oil ? loop.ret : x.hotOut, p: oil ? P.OIL : P[h.id], pd: oil ? P.OIL : OM.designP(OM.SERVICE[h.id], P[h.id]) };
+    const cold = { name: FLUID[c.id] || c.name, id: c.id, svc: OM.SERVICE[c.id], tin: oil ? user.coldIn : x.coldIn, tout: oil ? user.coldOut : x.coldOut, p: P[c.id], pd: OM.designP(OM.SERVICE[c.id], P[c.id]), boil };
     const flow = s => s.boil ? q / MECH.latent / MECH.vapFrac : OM.PROPS[s.svc] ? q / (OM.PROPS[s.svc].cp * Math.abs(s.tin - s.tout)) : 0;
     [hot, cold].forEach(s => { s.m = flow(s) / d.nParallel; s.rho = t => OM.fluid(s.svc, s.p, t).rho; });
-    const T = hotT ? hot : cold, S = hotT ? cold : hot, pMax = Math.max(T.p, S.p);
-    const pT = up(Math.max(T.p, MECH.rupture * pMax), 10), pS = up(Math.max(S.p, MECH.rupture * pMax), 10), tD = up(Math.max(hot.tin, hot.tout, cold.tin, cold.tout) + MECH.dTdesign, 5);
+    const T = hotT ? hot : cold, S = hotT ? cold : hot, pMax = Math.max(T.pd, S.pd);
+    const pT = up(Math.max(T.pd, MECH.rupture * pMax), 10), pS = up(Math.max(S.pd, MECH.rupture * pMax), 10), tD = up(Math.max(hot.tin, hot.tout, cold.tin, cold.tout) + MECH.dTdesign, 5);
     const ID = d.shellIn * 25.4, CA = MECH.CA, SE = MECH.S * MECH.E;
     const cyl = p => p / 1000 * (ID / 2 + CA) / (SE - 0.6 * p / 1000), head = p => p / 1000 * (ID + 2 * CA) / (2 * SE - 0.2 * p / 1000);
     const tMin = temaShell(d.shellIn), wall = (t) => plate(Math.max(t + CA, tMin));
@@ -104,6 +120,7 @@
     const tN = N.filter(n => n.side === "tube"), chL = up(Math.max(...tN.map(n => n.od)) + 2 * 110 + fT.t, 10), depth = ID / 4 + 38;
     const revL = up(0.45 * ID + 60, 10), covID = ID + 2 * fS.w * 0.55;
     const xR = L + 40, x0 = -chL - depth - headT.t, x1 = xR + revL + covID / 4 + coverT.t;
+    const studs = { channel: studsFor(pT, sheet.G, ID / 2 + channel.t + fT.w * 0.6), cover: studsFor(pS, ID + 2 * shell.t, ID / 2 + shell.t + fS.w * 0.75) };
     const steel = MECH.rho / 1e9, tubeKg = d.tubes * Math.PI * (od - MECH.tubeWall) * MECH.tubeWall * L * steel, por = d.tubes * od * od / (field.otl * field.otl);
     const kg = { tubes: tubeKg, shell: Math.PI * (ID + shell.t) * shell.t * xR * steel, channel: (Math.PI * (ID + channel.t) * channel.t * chL + 1.084 * ID * ID * headT.t) * steel, cover: (Math.PI * (covID + coverT.t) * coverT.t * revL + 1.084 * covID * covID * coverT.t) * steel,
       sheets: 2 * Math.PI / 4 * (ID + 60) ** 2 * sheet.t * (1 - por * 0.9) * steel, baffles: nB * Math.PI / 4 * ID * ID * 0.75 * bT * (1 - por) * steel,
@@ -112,7 +129,7 @@
     const vol = (Math.PI / 4 * ID * ID * (xR + chL) + Math.PI / 4 * covID * covID * revL + 0.1309 * (ID ** 3 + covID ** 3)) / 1e9 - (tubeKg + kg.sheets + kg.baffles) / MECH.rho;
     const proj = up(Math.max(...N.map(n => n.od)) * 0.35 + 230, 10), saddle = { a: up(0.2 * L, 50), b: L - up(0.2 * L, 50), w: 200, len: up(0.87 * (ID + 2 * shell.t), 10), h: up((ID + 2 * shell.t) / 2 + proj + 75, 25) };
     return { tag: x.id, title: (oil ? "Oil-heated " : "") + (oil ? (TITLE[c.id] || c.name).toLowerCase() : TITLE[c.id] || c.name), oil, boil, type: S.boil ? "BJS" : "BES", duty: q, hot, cold, T, S, hotInTubes: hotT, series: d.nSeries, parallel: d.nParallel, shells: d.shells, ID, OD: ID + 2 * shell.t, pT, pS, tD, mdmt: MECH.mdmt, shell, channel, headT, coverT, tMin, sheet,
-      tubes: d.tubes, tubeOd: od, tubeWall: MECH.tubeWall, pitch, L, field, nB, spacing, endGap, bT, rods, cut: S.boil ? "vertical" : 0.25, noz: N, proj, fS, fT, chL, depth, revL, covID, xR, x0, x1, len: x1 - x0, saddle, kg, dry, full: dry + vol * 1000, bundle: kg.tubes + kg.sheets + kg.baffles, design: d, status: x.statusD || "New" };
+      tubes: d.tubes, tubeOd: od, tubeWall: MECH.tubeWall, pitch, L, field, nB, spacing, endGap, bT, rods, cut: S.boil ? "vertical" : 0.25, noz: N, proj, fS, fT, studs, chL, depth, revL, covID, xR, x0, x1, len: x1 - x0, saddle, kg, dry, full: dry + vol * 1000, bundle: kg.tubes + kg.sheets + kg.baffles, design: d, status: x.statusD || "New" };
   }
 
   // Exhaust coil: oil circuits, tube and header sizes from the coil that the thermal design picked.
@@ -150,7 +167,7 @@
       dim(p1, p2, at, vert, k = 1, label, h = 2.5) {
         const name = `*D${++nd}`, ang = vert ? 90 : 0, val = Math.abs(vert ? p2[1] - p1[1] : p2[0] - p1[0]) / k, s = label ? label.replace("<>", Math.round(val).toString()) : Math.round(val).toString(), S = scale;
         const a = vert ? [at, p1[1]] : [p1[0], at], b = vert ? [at, p2[1]] : [p2[0], at], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], len = Math.hypot(b[0] - a[0], b[1] - a[1]), tw = clean(s).length * h * tf * 0.95 * S;
-        const small = len < tw + 6 * S, tx = small ? (vert ? [mid[0] - 1.2 * S, Math.max(a[1], b[1]) + tw / 2 + 4 * S] : [Math.max(a[0], b[0]) + tw / 2 + 4 * S, mid[1] + 1.2 * S]) : vert ? [mid[0] - 1.2 * S, mid[1]] : [mid[0], mid[1] + 1.2 * S];
+        const small = len < tw + 5.4 * S, tx = small ? (vert ? [mid[0] - 1.2 * S, Math.max(a[1], b[1]) + tw / 2 + 4 * S] : [Math.max(a[0], b[0]) + tw / 2 + 4 * S, mid[1] + 1.2 * S]) : vert ? [mid[0] - 1.2 * S, mid[1]] : [mid[0], mid[1] + 1.2 * S];
         const keep = buf; buf = blocks; g(0, "BLOCK", 8, "0", 2, name, 70, "1", 10, 0, 20, 0, 30, 0, 3, name, 1, "");
         const L = "DIMENSIONS", u = len ? [(b[0] - a[0]) / len, (b[1] - a[1]) / len] : [1, 0], ex = (p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], n = Math.hypot(dx, dy) || 1; D.line(L, p[0] + dx / n * 1.2 * S, p[1] + dy / n * 1.2 * S, q[0] + dx / n * 1.5 * S, q[1] + dy / n * 1.5 * S); };
         ex(p1, a); ex(p2, b);
@@ -166,8 +183,8 @@
       table(x, y, cols, rows, title, mid = [], rh = 8.4, h = 3) {
         const S = scale, W = sum(cols); let yy = y;
         if (title) { D.text("TEXT", x * S, (yy + 2.5) * S, 3.8, title); }
-        rows.forEach((r, i) => { const yb = yy - rh; if (i === 0) D.solid("METAL", [x * S, yb * S], [(x + W) * S, yb * S], [(x + W) * S, yy * S], [x * S, yy * S], 254); let xx = x; r.forEach((t, j) => { if (t !== "" && t != null) { const c = mid.includes(j); D.text("TEXT", (c ? xx + cols[j] / 2 : xx + 2) * S, (yb + (rh - h) / 2) * S, h, t, c ? 1 : 0); } xx += cols[j]; }); yy = yb; });
-        for (let i = 0; i <= rows.length; i++) D.line("TABLES", x * S, (y - i * rh) * S, (x + W) * S, (y - i * rh) * S);
+        rows.forEach((r, i) => { const yb = yy - rh; let xx = x; r.forEach((t, j) => { if (t !== "" && t != null) { const c = mid.includes(j); D.text("TEXT", (c ? xx + cols[j] / 2 : xx + 2) * S, (yb + (rh - h) / 2) * S, h, t, c ? 1 : 0); } xx += cols[j]; }); yy = yb; });
+        for (let i = 0; i <= rows.length; i++) i < 2 ? D.poly("TABLES", [[x * S, (y - i * rh) * S], [(x + W) * S, (y - i * rh) * S]], false, 0.35 * S) : D.line("TABLES", x * S, (y - i * rh) * S, (x + W) * S, (y - i * rh) * S);
         let xx = x; [0, ...cols].forEach(w => { xx += w; D.line("TABLES", xx * S, y * S, xx * S, yy * S); }); return yy;
       },
       notes(x, y, title, list, h = 2.8) { const S = scale; D.text("TEXT", x * S, y * S, 3.8, title); list.forEach((t, i) => D.text("TEXT", x * S, (y - 7 - i * h * 1.9) * S, h, t)); },
@@ -215,7 +232,7 @@
   function exchangerDrawing(M, info = {}) {
     const S = [10, 12.5, 15, 20, 25, 30].find(s => M.len / s <= 508) || 40, k = [5, 4, 3, 2.5, 2, 1.5, 1].find(z => M.OD * z / S <= 170) || 1, D = Dxf(S, info.tf); D.detail = k;
     const nTop = M.OD / 2 + M.proj + 90 + 9 * S, oy = 540 * S - nTop, ox = 28 * S - M.x0, X = v => ox + v, Y = v => oy + v, R = M.ID / 2, ts = M.shell.t, tc = M.channel.t, Rs = R + ts, Rc = R + tc, w = 0.35 * S, sh = M.sheet.t, tail = M.tag.replace(/[^A-Z0-9]/gi, "");
-    D.sheet({ title: `${M.tag}  ${M.title}`, sub: `General arrangement, TEMA ${n0(M.ID / 25.4, M.ID / 25.4 % 1 ? 2 : 0)}-240 type ${M.type}, class R`, no: `HR-${tail}-GA`, date: info.date || "", rev: info.rev });
+    D.sheet({ title: `${M.tag}  ${M.title}`, sub: `General arrangement, TEMA ${+(M.ID / 25.4).toFixed(2)}-240 type ${M.type}, class R`, no: `HR-${tail}-GA`, date: info.date || "", rev: info.rev });
     const mir = fn => { fn(1); fn(-1); }, xF = -M.fT.t, xSf = sh + M.fS.t, xR = M.xR, Rv = M.covID / 2, tv = M.coverT.t;
     // cut metal
     mir(s => { const r = (x1, a, x2, b) => D.fillRect(X(x1), Y(s * a), X(x2), Y(s * b));
@@ -240,7 +257,7 @@
     // nozzles
     const N = M.noz, proj = M.proj, place = {}, nx = n => n.side === "tube" ? -M.chL + (M.chL - M.fT.t) / 2 : n.at === "mid" ? sh + (M.L - 2 * sh) / 2 + (M.nB % 2 ? M.spacing / 2 : 0) : n.at === "front" ? xSf + n.od / 2 + 90 : M.L - sh - n.od / 2 - (M.boil ? 0.18 * M.L : 60);
     if (M.boil) N.filter(n => n.at === "front").forEach(n => { n.x0 = 0.18 * M.L; });
-    N.forEach(n => { const x = n.x0 || nx(n), s = n.top ? 1 : -1, r0 = n.side === "tube" ? Rc : Rs, r1 = Rs + proj, fw = up(n.od * 0.28 + 45, 5), ft = up(20 + n.od * 0.06 * Math.sqrt(n.cls / 150), 1); place[n.tag] = { x, s, r1, r0, fw };
+    N.forEach(n => { const x = n.x0 || nx(n), s = n.top ? 1 : -1, r0 = n.side === "tube" ? Rc : Rs, r1 = Rs + proj, [fo, ft] = flangeSize(n), fw = (fo - n.od) / 2; place[n.tag] = { x, s, r1, r0, fw, ft };
       D.fillRect(X(x - n.od / 2), Y(s * r0), X(x - n.id / 2), Y(s * (r1 - ft))); D.fillRect(X(x + n.id / 2), Y(s * r0), X(x + n.od / 2), Y(s * (r1 - ft)));
       D.rect("NOZZLES", X(x - n.od / 2 - fw), Y(s * (r1 - ft)), X(x + n.od / 2 + fw), Y(s * r1), w); [-1, 1].forEach(e => { D.poly("NOZZLES", [[X(x + e * n.od / 2), Y(s * r0)], [X(x + e * n.od / 2), Y(s * (r1 - ft))]], false, w); D.line("NOZZLES", X(x + e * n.id / 2), Y(s * (r0 - (n.side === "tube" ? tc : ts))), X(x + e * n.id / 2), Y(s * r1)); });
       D.line("CENTRE", X(x), Y(s * (R - 60)), X(x), Y(s * (r1 + 90))); D.circle("TEXT", X(x), Y(s * (r1 + 90 + 4.2 * S)), 4.2 * S); D.text("TEXT", X(x), Y(s * (r1 + 90 + 4.2 * S)) - 1.3 * S * Math.min(1.5, info.tf || 1), info.tf ? 4 / info.tf : 2.6, n.tag, 1);
@@ -250,9 +267,12 @@
     D.line("CENTRE", X(M.x0 - 5 * S), Y(0), X(M.x1 + 7 * S), Y(0)); D.line("CENTRE", X(sd.a), Y(base - 60), X(sd.a), Y(R * 0.2)); D.line("CENTRE", X(sd.b), Y(base - 60), X(sd.b), Y(R * 0.2));
     // dimensions
     const topY = Math.max(...Object.values(place).map(p => p.r1)) + 90 + 9 * S, d1 = Y(topY + 5 * S), d2 = Y(topY + 13 * S), low = Math.min(Y(base - 13 * S), Y(-(topY - 9 * S + 9 * S) - 5 * S)), low2 = low - 8 * S, tops = Object.values(place).filter(p => p.s > 0).sort((a, b) => a.x - b.x), bots = Object.values(place).filter(p => p.s < 0).sort((a, b) => a.x - b.x);
-    D.dim([X(M.x0), Y(0)], [X(M.x1), Y(0)], d2, false); tops.forEach(p => D.dim([X(0), Y(Rs + M.fS.w)], [X(p.x), Y(p.r1)], d1 - (p.x < 0 ? 0 : 0), false));
+    D.dim([X(M.x0), Y(0)], [X(M.x1), Y(0)], d2, false);
+    // nozzles in a chain from the tubesheet, so that every figure is the distance between the two arrows it sits on
+    const chain = (list, from, at) => { let a = from; list.filter(p => p.x < 0).forEach(p => D.dim(from, [X(p.x), Y(p.s * p.r1)], at, false)); list.filter(p => p.x >= 0).forEach(p => { const b = [X(p.x), Y(p.s * p.r1)]; D.dim(a, b, p.s > 0 ? at : at - 8 * S, false); a = b; }); };
+    chain(tops, [X(0), Y(Rs + M.fS.w)], d1);
     D.dim([X(sd.a), Y(base)], [X(sd.b), Y(base)], low, false); D.dim([X(0), Y(-Rs - M.fS.w)], [X(sd.a), Y(base)], low, false); D.dim([X(0), Y(-Rs)], [X(M.L), Y(-rf)], low2, false, 1, "<> TUBE LENGTH");
-    bots.forEach(p => D.dim([X(0), Y(-Rs)], [X(p.x), Y(-p.r1)], low2 - (p.x < 0 ? 0 : 8 * S), false));
+    chain(bots, [X(0), Y(-Rs)], low2);
     D.dim([X(sd.b + sd.w / 2 + 30), Y(base)], [X(M.x1 - 40), Y(0)], X(M.x1) + 9 * S, true); if (tops.length) { const p = tops[tops.length - 1]; D.dim([X(M.x1 - 40), Y(0)], [X(p.x + 60), Y(p.r1)], X(M.x1) + 9 * S, true); }
     if (bx.length > 1) D.dim([X(bx[0]), Y(-R * 0.5)], [X(bx[1]), Y(-R * 0.5)], Y(-R * 0.62), false);
     if (M.cut !== "vertical" && bx.length) D.dim([X(sh), Y(R * 0.5)], [X(bx[0]), Y(R * 0.5)], Y(R * 0.4), false);
@@ -274,8 +294,8 @@
     D.text("TEXT", px + M.pitch / 2 * K2, py - M.tubeOd / 2 * K2 - 15 * S, 4, "TUBE PITCH   1:1", 1);
 
     /* view on the bonnet end, same scale as the elevation */
-    const ex = 312 * S, ey = cy, Rf = Rc + M.fT.w, bc = Rc + M.fT.w * 0.6, nb = up(bc * 2 * Math.PI / 130, 4); D.circle("OUTLINE", ex, ey, Rf); D.circle("OUTLINE", ex, ey, Rc); D.circle("CENTRE", ex, ey, bc); for (let i = 0; i < nb; i++) { const a = Math.PI * 2 * (i + 0.5) / nb; D.circle("OUTLINE", ex + bc * Math.cos(a), ey + bc * Math.sin(a), 16); }
-    N.filter(n => n.side === "tube").forEach(n => { const p = place[n.tag], s = p.s, y0 = Math.sqrt(Rf * Rf - n.od * n.od / 4); D.rect("NOZZLES", ex - n.od / 2 - p.fw, ey + s * (p.r1 - 45), ex + n.od / 2 + p.fw, ey + s * p.r1, w); [-1, 1].forEach(e => D.poly("NOZZLES", [[ex + e * n.od / 2, ey + s * y0], [ex + e * n.od / 2, ey + s * (p.r1 - 45)]], false, w)); D.text("TEXT", ex + n.od / 2 + p.fw + 2 * S, ey + s * (p.r1 - 22) - 1.5 * S, 3, n.tag); });
+    const ex = 312 * S, ey = cy, Rf = Rc + M.fT.w, bc = Rc + M.fT.w * 0.6, nb = M.studs.channel.n; D.circle("OUTLINE", ex, ey, Rf); D.circle("OUTLINE", ex, ey, Rc); D.circle("CENTRE", ex, ey, bc); for (let i = 0; i < nb; i++) { const a = Math.PI * 2 * (i + 0.5) / nb; D.circle("OUTLINE", ex + bc * Math.cos(a), ey + bc * Math.sin(a), M.studs.channel.d / 2 + 1.6); }
+    N.filter(n => n.side === "tube").forEach(n => { const p = place[n.tag], s = p.s, y0 = Math.sqrt(Rf * Rf - n.od * n.od / 4); D.rect("NOZZLES", ex - n.od / 2 - p.fw, ey + s * (p.r1 - p.ft), ex + n.od / 2 + p.fw, ey + s * p.r1, w); [-1, 1].forEach(e => D.poly("NOZZLES", [[ex + e * n.od / 2, ey + s * y0], [ex + e * n.od / 2, ey + s * (p.r1 - p.ft)]], false, w)); D.text("TEXT", ex + n.od / 2 + p.fw + 2 * S, ey + s * (p.r1 - 22) - 1.5 * S, 3, n.tag); });
     const sl = sd.len / 2, yk = Math.sqrt(Math.max(0, Rf * Rf - sl * sl)); D.poly("SUPPORTS", [[ex - sl, ey - yk], [ex - sl, ey + base + 20]], false, w); D.poly("SUPPORTS", [[ex + sl, ey - yk], [ex + sl, ey + base + 20]], false, w); D.rect("SUPPORTS", ex - sl - 25, ey + base, ex + sl + 25, ey + base + 20, w);
     D.line("CENTRE", ex - Rf - 5 * S, ey, ex + Rf + 5 * S, ey); D.line("CENTRE", ex, ey - Rf - 3 * S, ex, ey + Rf + 3 * S); const eb = Math.min(base, ...bots.filter(p => p.x < 0).map(p => -p.r1 - 7 * S));
     D.dim([ex - sl - 25, ey + base], [ex + sl + 25, ey + base], ey + eb - 6 * S, false); D.dim([ex + sl + 25, ey + base], [ex + Rf, ey], ex + Math.max(Rf, sl) + 9 * S, true); D.dim([ex - Rf, ey], [ex + Rf, ey], ey + Math.max(...tops.map(p => p.r1)) + 10 * S, false, 1, "%%c<> FLANGE");
@@ -287,8 +307,8 @@
     y = D.table(tx, y - 4, [96, 170], [["PERFORMANCE", ""], ["Duty, all shells", `${n0(M.duty)} kW`], ["Shells", `${M.shells} (${M.parallel} in parallel, ${M.series} in series)`], ["Area needed / installed", `${n0(M.design.aReq, 1)} / ${n0(M.design.aInst, 1)} m2`], ["U design, fouled", `${n0(M.design.ud * 1000)} W/m2.K`], ["Mean temperature difference", `${n0(M.design.lm * M.design.F, 1)} °C (F = ${n0(M.design.F, 3)})`]], "");
     y = D.table(tx, y - 12, [13, 87, 16, 18, 20, 25, 37, 50], [["TAG", "SERVICE", "NPS", "SCH.", "CLASS", "VEL., m/s", "RHO V2", "REMARK"], ...N.map(n => [n.tag, n.service, String(n.nps), n.sch, String(n.cls), n0(n.v, 1), `${n0(n.rv2)} / ${n0(n.limit)}`, n.plate ? "Impingement plate" : n.twoPhase ? "Two-phase return" : ""])], "NOZZLES (rho v2 against its limit, kg/m.s2)", [2, 3, 4, 5, 6]);
     const thk = (a, t) => `${n0(a.calc, 1)} + ${n0(MECH.CA, 1)}`;
-    y = D.table(tx, y - 12, [82, 46, 36, 102], [["PART", "CALCULATED, mm", "USED, mm", "RULE AND MATERIAL"], ["Shell", thk(M.shell), n0(M.shell.t, 1), `UG-27, TEMA min. ${n0(M.tMin, 1)}; SA-516-70N`], ["Shell cover", thk(M.coverT), n0(M.coverT.t, 1), "UG-32, 2:1 ellipsoidal; SA-516-70N"], ["Channel", thk(M.channel), n0(M.channel.t, 1), "UG-27; SA-516-70N"], ["Bonnet head", thk(M.headT), n0(M.headT.t, 1), "UG-32, 2:1 ellipsoidal; SA-516-70N"], ["Tubesheets (2)", `${n0(M.sheet.calc, 1)} + ${n0(2 * MECH.CA, 1)}`, n0(M.sheet.t), "TEMA RCB-7.13 bending; SA-350 LF2"], ["Tubes", `${M.tubes} off`, `${n0(M.tubeOd, 2)} OD`, `14 BWG x ${n0(M.L)} long; SA-179`], [M.cut === "vertical" ? "Support plates" : "Baffles, 25 % cut", `${M.nB} at ${n0(M.spacing)}`, n0(M.bT, 1), "TEMA R-4.4; carbon steel"], ["Tie rods", `${M.rods[0]} off`, n0(M.rods[1], 1), "TEMA R-4.7; carbon steel"], ["Weight empty / full of water", "", "", `${n0(up(M.dry, 50))} / ${n0(up(M.full, 50))} kg, bundle ${n0(up(M.bundle, 50))} kg (estimate)`]], "PLATE AND BUNDLE (calculated + corrosion allowance)", [1, 2]);
-    D.notes(tx, y - 12, "NOTES", ["1. Pressure parts to ASME BPVC Section VIII Div. 1 with S = 138 MPa and E = 1.0; TEMA class R.", "2. Sour service: NACE MR0175 / ISO 15156, normalised plate, stress relief after welding.", "3. Low-pressure side is designed for at least 10/13 of the high-pressure side (tube rupture).", "4. Flanges, floating-head cover, nozzle reinforcement and saddles are outline only, for the fabricator to design.", "5. Vibration, external pressure and nozzle loads are not checked at this stage.", `6. Allow ${n0(up(M.L + 1500, 100))} mm clear at the bonnet end to pull the bundle.`]);
+    y = D.table(tx, y - 12, [82, 46, 36, 102], [["PART", "CALCULATED, mm", "USED, mm", "RULE AND MATERIAL"], ["Shell", thk(M.shell), n0(M.shell.t, 1), `UG-27, TEMA min. ${n0(M.tMin, 1)}; SA-516-70N`], ["Shell cover", thk(M.coverT), n0(M.coverT.t, 1), "UG-32, 2:1 ellipsoidal; SA-516-70N"], ["Channel", thk(M.channel), n0(M.channel.t, 1), "UG-27; SA-516-70N"], ["Bonnet head", thk(M.headT), n0(M.headT.t, 1), "UG-32, 2:1 ellipsoidal; SA-516-70N"], ["Tubesheets (2)", `${n0(M.sheet.calc, 1)} + ${n0(2 * MECH.CA, 1)}`, n0(M.sheet.t), "TEMA RCB-7.13 bending; SA-350 LF2"], ["Tubes", `${M.tubes} off`, `${n0(M.tubeOd, 2)} OD`, `14 BWG x ${n0(M.L)} long; SA-179`], [M.cut === "vertical" ? "Support plates" : "Baffles, 25 % cut", `${M.nB} at ${n0(M.spacing)}`, n0(M.bT, 1), "TEMA R-4.4; carbon steel"], ["Tie rods", `${M.rods[0]} off`, n0(M.rods[1], 1), "TEMA R-4.7; carbon steel"], ["Body studs, channel / cover", `${M.studs.channel.n} / ${M.studs.cover.n} off`, `${M.studs.channel.nm} / ${M.studs.cover.nm} in.`, "SA-193 B7, 1.25 x pressure load"], ["Weight empty / full of water", "", "", `${n0(up(M.dry, 50))} / ${n0(up(M.full, 50))} kg, bundle ${n0(up(M.bundle, 50))} kg (estimate)`]], "PLATE AND BUNDLE (calculated + corrosion allowance)", [1, 2]);
+    D.notes(tx, y - 12, "NOTES", ["1. Pressure parts to ASME BPVC Section VIII Div. 1 with S = 138 MPa and E = 1.0; TEMA class R.", "2. Sour service: NACE MR0175 / ISO 15156, normalised plate, stress relief after welding.", "3. Low-pressure side is designed for at least 10/13 of the high-pressure side (tube rupture).", "4. Nozzle flanges are ASME B16.5 weld neck. Body flanges, floating head, nozzle reinforcement and saddles are outline only.", "5. Vibration, external pressure and nozzle loads are not checked at this stage.", `6. Allow ${n0(up(M.L + 1500, 100))} mm clear at the bonnet end to pull the bundle.`]);
     return D;
   }
 
@@ -335,7 +355,7 @@
     if (option.coil && L) { const C = coilMech(option.coil, L); out.push({ id: "WHRU", name: "HR-WHRU-GA.dxf", title: "Exhaust heat recovery coil", mech: C, draw: () => coilDrawing(C, info) }); }
     return out;
   }
-  const api = { MECH, PLATE, PIPE, RATING, RATING_T, flangeClass, temaShell, tieRods, baffleT, nozzle, tubeField, mechanical, coilMech, exchangerDrawing, coilDrawing, drawings, Dxf };
+  const api = { MECH, PLATE, PIPE, FLANGE, RATING, RATING_T, flangeClass, temaShell, tieRods, baffleT, nozzle, tubeField, mechanical, coilMech, exchangerDrawing, coilDrawing, drawings, Dxf };
   if (typeof module === "object" && module.exports) module.exports = api;
   root.CadModel = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

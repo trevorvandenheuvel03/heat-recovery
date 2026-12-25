@@ -31,14 +31,54 @@
    "Closed loop: WHRU heats the oil, the amine reboiler cools it, a pump returns it. An expansion tank takes up thermal growth."
   ],
   [
-   "P-01",
-   "Hot-oil circulation pump",
-   "Pumps the oil around the loop (3-D model only)."
+   "P-01A/B",
+   "Hot-oil circulation pumps",
+   "One runs and one is spare. They move the oil round the loop."
   ],
   [
    "TK-01",
    "Hot-oil expansion tank",
-   "Nitrogen-blanketed tank that absorbs oil expansion and sets loop pressure (3-D model only)."
+   "Nitrogen-blanketed tank above the loop. It takes up the oil as it expands and holds pressure on the pump suction."
+  ],
+  [
+   "TV-102",
+   "Three-way valve on the oil",
+   "Sends hot oil to the amine reboiler or round it, to hold the regenerator temperature."
+  ],
+  [
+   "TV-103",
+   "Hot-gas bypass valve",
+   "Lets some hot compressor gas pass E-03, so the raw gas is not overheated."
+  ],
+  [
+   "FE-101",
+   "Oil flow orifice",
+   "Measures the oil flow. Low flow trips the coil, because still oil overheats."
+  ],
+  [
+   "DM-01, DM-02",
+   "Exhaust dampers",
+   "DM-01 turns the exhaust to the coil or to the bypass stack. DM-02A/B isolate each turbine."
+  ],
+  [
+   "HO-, AM-, NG-, EX-",
+   "Line numbers",
+   "Pipes and ducts on the drawings: HO hot oil, AM amine, NG natural gas, EX exhaust."
+  ],
+  [
+   "TP-01 to TP-09",
+   "Tie-in points",
+   "Where the new work joins the existing plant."
+  ],
+  [
+   "HV-, PSV-",
+   "Hand valves, relief valves",
+   "HV is opened and closed by hand. PSV opens by itself when the pressure is too high."
+  ],
+  [
+   "HR- numbers",
+   "Drawing numbers",
+   "PFD flow diagram, PID piping and instrumentation diagram, PLT plot plan, GA general arrangement, ISO isometric views, LST lists."
   ]
  ],
  "streams_note": "H = hot stream that must be cooled; C = cold stream that must be heated. Numbers are the order used in the stream table.",
@@ -199,6 +239,41 @@
    "Finned coil",
    "Extended-surface WHRU coil",
    "Tubes with helical fins that carry the hot oil across the exhaust; fins add surface on the low-coefficient gas side."
+  ],
+  [
+   "NPS",
+   "Nominal pipe size",
+   "Pipe size in inches. The true bore depends on the wall (schedule)."
+  ],
+  [
+   "Kv",
+   "Valve capacity",
+   "Water flow in m³/h that passes the open valve with a loss of 1 bar."
+  ],
+  [
+   "NPSH",
+   "Net positive suction head",
+   "Pressure margin over boiling at the pump inlet, in metres of oil. Too little and the pump cavitates."
+  ],
+  [
+   "ρv²",
+   "Momentum of the flow",
+   "Density times velocity squared, Pa. TEMA limits it at the nozzles to prevent erosion."
+  ],
+  [
+   "Valve authority",
+   "Valve's share of the pressure drop",
+   "Pressure drop over the open control valve divided by that of the whole branch. Above 0.5 the valve controls well."
+  ],
+  [
+   "BJS, BES",
+   "TEMA exchanger types",
+   "B bonnet head, J divided-flow or E one-pass shell, S floating head that lets the bundle grow and be pulled out."
+  ],
+  [
+   "DWG, DXF, STEP",
+   "Drawing file types",
+   "DWG and DXF open in AutoCAD. STEP holds the 3D solids and opens in SolidWorks and AutoCAD."
   ]
  ],
  "money": [

@@ -239,7 +239,7 @@ def mc_plot():
 
 def crop_3d():
     from PIL import Image
-    src = pathlib.Path("/tmp/figs/s2_3d.png")
+    src = OUT / "s2_3d.png"                  # screenshot of the 3D view, if one was put there
     if src.exists():
         im = Image.open(src); w, h = im.size
         im.crop((0, int(h * 0.11), w, int(h * 0.93))).save(OUT / "fig_3d.png")

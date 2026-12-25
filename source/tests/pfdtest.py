@@ -1,5 +1,5 @@
 from playwright.sync_api import sync_playwright
-url = "file:///home/claude/capstone/app3/index.html"
+url = (__import__("pathlib").Path(__file__).resolve().parent.parent / "app" / "Heat Recovery.html").as_uri()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     errs = []

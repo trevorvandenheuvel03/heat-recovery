@@ -478,7 +478,7 @@
           if (!loopBuilt) {
             loopBuilt = true;
             place(pump(NEWC), pumpAt.x, pumpAt.z, info("P-01 hot-oil pump", "Circulates oil around the loop.", [["Power", (D.loop && D.loop.pumpKw ? Math.round(D.loop.pumpKw) : "–") + " kW"]], { key: "pump" }), "P-01", hl ? "new" : "");
-            place(drum(0.8, 4, NEWC, { elev: 5 }), -28, 26, info("TK-01 expansion tank", "Takes up oil expansion and sets the loop pressure.", [], { key: "tank" }), "TK-01", hl ? "new" : "");
+            place(drum(0.75, 3, NEWC, { elev: 5 }), -28, 26, info("TK-01 expansion tank", "Takes up oil expansion and sets the loop pressure.", [["Drawn for S2", "1.5 m ID × 3.0 m, 6.2 m³"]], { key: "tank" }), "TK-01", hl ? "new" : "");
             const lq = D.loop && D.loop.q ? D.loop.q : u.duty;
             add([V(-27, 6, -27), V(-27, 6, -22), V(-27, RACK.lv[1] + 0.7, -22), V(-27, RACK.lv[1] + 0.7, 26), V(-15, RACK.lv[1] + 0.7, 26), V(-15, 3, 26), V(-15, 3, 17.6)], COL.oil, 0.22, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil supply, WHRU to the users", t0: sup, t1: sup, isNew: true, mw: lq, loop: "sup" } });
             add([V(-12, 1.2, 18.6), V(-12, 0.7, 24), V(pumpAt.x + 0.6, 0.7, 24)], COL.oil, 0.2, { flow: true, meta: { svc: "Hot oil", name: "Hot-oil return to the pump", t0: ret, t1: ret, isNew: true, mw: lq, loop: "ret" } });
@@ -848,9 +848,9 @@
       const nu = 1.5e-6, rho = D.loop.rho || 900, Re = v * id / nu, eps = 4.5e-5, f = 0.25 / Math.pow(Math.log10(eps / (3.7 * id) + 5.74 / Math.pow(Re, 0.9)), 2);
       const Leq = oil.len + oil.elbows * 30 * id, dp = f * Leq / id * rho * v * v / 2 / 1000;
       oil.nps = pick[0]; oil.v = v; oil.dp = dp; oil.inchM = pick[0] * oil.len;
-      const allow = D.loop.dp || 300, kw = Q * dp / (D.loop.eff || 0.7);
+      const allow = D.loop.dp || 250, kw = Q * dp / (D.loop.eff || 0.7);
       out.oil = { nps: pick[0], v, Re, f, Leq, dp, allow, kwPipe: kw, kwModel: D.loop.pumpKw, inchM: oil.inchM, allowance: D.loop.allowance };
-      out.notes.push(`Hot-oil loop: ${Math.round(oil.len)} m of ${pick[0]}-inch pipe (${v.toFixed(1)} m/s), ${oil.elbows} bends. Friction loss ${dp.toFixed(0)} kPa of the ${allow} kPa the model allows for the loop; the rest covers the WHRU coil, the reboiler and the control valve.`);
+      out.notes.push(`Hot-oil loop: ${Math.round(oil.len)} m of ${pick[0]}-inch pipe (${v.toFixed(1)} m/s), ${oil.elbows} bends. Friction loss ${dp.toFixed(0)} kPa of the ${allow} kPa the pump is rated for; the rest covers the WHRU coil, the reboiler, the control valve and a margin.`);
       out.notes.push(`Piping quantity for the estimator: ${Math.round(oil.inchM)} inch-metres of insulated hot-oil line. The model's 25 % loop allowance is $${(D.loop.allowance / 1e3).toFixed(0)}k and also covers the expansion tank and instruments.`);
       out.notes.push("Assumptions: Schedule 40 pipe, 0.045 mm roughness, oil viscosity 1.5 mm²/s near 150 °C, each bend counted as 30 pipe diameters. Lengths come from the representative 3-D layout.");
     }

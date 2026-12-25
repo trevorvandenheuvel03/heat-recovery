@@ -14,8 +14,10 @@ This repository holds Trevor van den Heuvel's CHE 482 capstone software (Univers
 | `source/src/xlexport.js` | Exports the current case to the Excel model: inputs into the blue cells, results into the side-check tab. The model calculates everything itself. |
 | `source/src/plant3d.js` | 3D plant model (three.js). |
 | `source/src/app-template.html` | The app's interface. |
+| `source/excel/layout_tabs.py` | The tabs tied to the drawings: Piping, GA_Live, GA_Data, Flow, Drawings, Sweep. |
 | `source/excel/build_model.py`, `make_xlsm.py` | Build the Excel model (openpyxl) and add the macros. `Heat Recovery Model.xlsm` is the built file with calculated values. |
-| `source/cad/` | Command-line DXF and PDF writers, an ezdxf audit, and the current drawings. |
+| `source/cad/` | Command-line DXF and PDF writers, an ezdxf audit, and `drawings/` with the current set (`cad/README.md`). |
+| `source/cad/system/` | CAD set of the whole S2 system. `dump_basis.js` reads the design from the app's own code, `plant.py` lays it out in 3D, `design.py` checks the layout and writes `design.json` and `layout.json` (read by the workbook), `make_set.py` builds and checks every drawing. Needs cadquery and ezdxf. |
 | `source/tests/` | App tests (Playwright), heat-balance and drawing tests (Node), workbook audits and stress test (LibreOffice). |
 | `source/build_app.py` | Builds every version: single HTML file, Windows app page, web app, Excel model. |
 | `source/PROGRESS.md` | Dated log of every version. |
@@ -35,6 +37,9 @@ Tests:
 node source/tests/test_heat_balance.js      # exhaust, loop, fired heat and exergy balances, 480 plants
 node source/tests/test_cad.js               # every drawing over 400 plants
 python source/tests/stress_workbook.py "source/excel/Heat Recovery Model.xlsm"   # every switch and driver, needs LibreOffice
+python source/tests/check_excel_rules.py "source/excel/Heat Recovery Model.xlsm"  # limits that Excel enforces and LibreOffice does not
+python source/tests/check_vba.py source/excel/vba                                  # what the VBA compiler refuses
+python source/tests/test_network_export.py                                         # workbook exported from the app against the app
 ```
 
 ## Rules for both agents
@@ -45,7 +50,8 @@ python source/tests/stress_workbook.py "source/excel/Heat Recovery Model.xlsm"  
 4. Keep the decision-matrix weights and criteria as submitted in Task 2 (kick-off). Do not change them to move the ranking.
 5. The turbine back-pressure fuel cost is not charged to S2 (Trevor's decision, December 16). The WHRU pressure drop stays as a design check only.
 6. Every number in the interim report must come from the model. If you change a result, list the before and after values in the pull request.
-7. Bump `VERSION` in `source/build_app.py` and add a line to `source/PROGRESS.md` for each release.
+7. If a change moves the kick-off case of S2, rerun `source/cad/system` (basis, design, drawings) before the workbook: the Drawings tab compares both.
+8. Bump `VERSION` in `source/build_app.py` and add a line to `source/PROGRESS.md` for each release.
 
 ## Coordination
 

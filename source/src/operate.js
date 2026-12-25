@@ -24,8 +24,13 @@
   const FOUL = { gas: 0.176, amine: 0.352, glycol: 0.352, acidgas: 0.352, flue: 0.881, oil: 0.176, air: 0.176 };
   const SERVICE = { H1: "gas", H2: "gas", H3: "amine", H4: "acidgas", H5: "glycol", H6: "flue", C1: "amine", C2: "amine", C3: "glycol", C4: "glycol", C5: "gas", HU: "oil", CU: "air", OIL: "oil" };
   const SERVICE_NAME = { gas: "Natural gas", amine: "Amine solution", glycol: "TEG solution", acidgas: "Acid gas and steam", flue: "Natural gas flue gas", oil: "Hot oil (organic heat transfer fluid)", air: "Air" };
-  // Screening design pressures, kPa(g). Representative values; confirm against the plant P&IDs.
-  const PRESSURE = { H1: 7000, H2: 9500, H3: 1000, H4: 350, H5: 350, H6: 10, C1: 1000, C2: 350, C3: 700, C4: 350, C5: 7000, OIL: 1000 };
+  // Screening pressures, kPa(g). Representative values; confirm against the plant P&IDs. The gas values are operating
+  // pressures and set the gas density in the rating. Gas equipment is designed for 10 % more, so that a relief valve does
+  // not simmer; the liquid values are design pressures already. The inlet gas (C5) is upstream of the inlet
+  // compressor: 7,000 kPag at 130 °C from a 30 °C suction at 75 % efficiency and Cp 40 kJ/kmol.K is a ratio of 2.9, so 2,400 kPag.
+  const PRESSURE = { H1: 7000, H2: 9500, H3: 1000, H4: 350, H5: 350, H6: 10, C1: 1000, C2: 350, C3: 700, C4: 350, C5: 2400, OIL: 1000 };
+  const GAS_MARGIN = 0.10;     // design pressure of gas equipment above its operating pressure
+  const designP = (svc, p) => svc === "gas" ? Math.round(p * (1 + GAS_MARGIN) * 1000) / 1000 : p;
   const OPS = {
     heatFluxMax: 25.2,      // kW/m2 = 8,000 Btu/h.ft2, conservative amine reboiler limit
     amineSkinMax: 149,      // C (300 F) conservative amine-side tube wall limit
@@ -33,11 +38,11 @@
     oilRho: 900,            // kg/m3
     oilH: 0.8,              // kW/m2.K film coefficient
     oilFilmMax: 340,        // C, check against the chosen fluid's data sheet
-    loopDp: 300,            // kPa, loop pressure drop
+    loopDp: 250,            // kPa across the pump: 186 kPa calculated on the 3D layout for S2, plus about a third for fouling and cold oil
     pumpEff: 0.70,
     loopAllowance: 0.25,    // piping, expansion tank, oil inventory, controls as a fraction of loop equipment
-    oilInventory: 25,       // m3 in the loop
-    metalFactor: 1.3,       // loop heat capacity multiplier for pipe and exchanger metal
+    oilInventory: 15,       // m3 circulating, measured on the 3D layout (pipe 10.9, exchanger tubes and channels 2.4, coil and headers 1.6)
+    metalFactor: 1.45,      // loop heat capacity multiplier: 27.7 t of pipe, coil and tubes against 13.4 t of oil
     whruExtraDt: 20,        // C added to dTmin on exhaust matches (kick-off constraint C1)
     reboilerT: 120,         // C, mean amine boiling temperature in the reboiler
     exponent: 0.8,          // film coefficient scales with flow^0.8
@@ -190,7 +195,7 @@
     const cross = Math.max(1, Math.round(TUBE.len / B)), dp = ff * G * G * cross * Ds / (2 * f.rho * PITCH.de) / 1000 * nSer;
     return { v, Re, h, dp, B, spacing, cross };
   }
-  // side = { svc, m, p, t, h }: service, total mass flow, design pressure, mean temperature, design film coefficient.
+  // side = { svc, m, p, t, h }: service, total mass flow, pressure, mean temperature, design film coefficient.
   function rateBundle(row, nSer, par, sT, sS, rf, need) {
     const wall = TUBE.od * Math.log(TUBE.od / TUBE_ID) / (2 * TUBE_K) * 1000, A = nSer * par * row[1] * A_TUBE;
     const ft = sT.phase ? null : fluid(sT.svc, sT.p, sT.t), fs = sS.phase ? null : fluid(sS.svc, sS.p, sS.t);
@@ -211,7 +216,7 @@
     let n = 1, F = iso ? 1 : fCorr(thi, tho, tci, tco, 1);
     while (!iso && !(F >= F_MIN) && n < 8) { n++; F = fCorr(thi, tho, tci, tco, n); }
     if (!(F > 0)) F = 1;     // no correction available (temperature cross): treated as true counter-current
-    let aReq = q / (ud * F * lm); const fP = fPress(pHot, pCold);
+    let aReq = q / (ud * F * lm); const fP = fPress(designP(hot && hot.svc, pHot), designP(cold && cold.svc, pCold));
     let par = 1, pick = null, rate = null, hydraulic = !!(hot && cold && (hot.m > 0 || hot.phase) && (cold.m > 0 || cold.phase || iso) && hot.svc !== "flue");
     if (hydraulic) {
       // the higher-pressure fluid goes in the tubes (cold side on a tie); cheapest standard bundle that passes every check
@@ -607,7 +612,7 @@
       if (s.soft || s.cp <= 0) return;
       if (s.type === "cold") {
         const servedByLoop = loop && loop.users.some(r => r.cold === s.id);
-        if (s.id === "C2" && servedByLoop) rows.push({ cv: "Regenerator bottoms temperature", stream: s.id, mv: heat.has(s.id) ? `${heatU.get(s.id)} fired reboiler firing (trim)` : "Hot-oil 3-way valve at the reboiler", kind: heat.has(s.id) ? "Utility" : "3-way valve", size: heat.has(s.id) ? null : size(loop.users.find(r => r.cold === s.id).id), why: "Reboiler duty sets stripping and must follow amine circulation" });
+        if (s.id === "C2" && servedByLoop) rows.push({ cv: "Regenerator overhead temperature", stream: s.id, mv: heat.has(s.id) ? `${heatU.get(s.id)} fired reboiler firing (trim)` : "Hot-oil 3-way valve at the reboiler", kind: heat.has(s.id) ? "Utility" : "3-way valve", size: heat.has(s.id) ? null : size(loop.users.find(r => r.cold === s.id).id), why: "Follows the stripping steam from the reboiler; the bottoms temperature is fixed by the column pressure" });
         else if (heat.has(s.id)) rows.push({ cv: `${s.id} outlet temperature`, stream: s.id, mv: `${heatU.get(s.id)} fuel valve`, kind: "Utility", size: null, why: "Utility exchanger is last on the stream and absorbs disturbances" });
         else { const u = lastOn(s.id, "cold"); if (u) rows.push({ cv: `${s.id} outlet temperature`, stream: s.id, mv: `Bypass around ${u.id}`, kind: "Bypass", size: size(u.id), unit: u.id, why: "No utility on this stream, so a bypass is the only handle" }); }
       } else {
@@ -624,7 +629,7 @@
     const { units, loop } = unitsFor(m, id), out = [];
     const nm = sid => { const st = m.streams.find(x => x.id === sid); return st ? `${sid} ${st.name.replace(/ \(via WHRU \/ hot-oil loop\)/, "")}` : sid; };
     const row = (unit, a, aName, b, bName, note) => {
-      const pa = PRESSURE[a], pb = PRESSURE[b]; if (!finite(pa) || !finite(pb)) return;
+      const pa = designP(SERVICE[a], PRESSURE[a]), pb = designP(SERVICE[b], PRESSURE[b]); if (!finite(pa) || !finite(pb)) return;
       const hp = Math.max(pa, pb), lp = Math.min(pa, pb), ratio = lp / hp, credible = ratio < 10 / 13 - 1e-9;
       out.push({ unit, hpSide: pa >= pb ? aName : bName, lpSide: pa >= pb ? bName : aName, hp, lp, ratio, credible, need: Math.ceil(hp * 10 / 13 / 10) * 10, note });
     };
@@ -698,7 +703,7 @@
     return out;
   }
 
-  const api = { analyse, TUBE, A_TUBE, TUBE_ID, TUBE_K, PITCH, BAFFLES, DP_MAX, V_MAX, PROPS, GAS_EFF, SERVICE, fluid, tubeSide, shellSide, rateBundle, side, gasDpPower, matchTable, pairIntervals, KERN9, fCorr, fPress, shellCost, sizeExchanger, matchNetwork, LIMITS, seriesTemps, designNetwork, designLoopUsers, XD, exergy, heatUnits, COIL, whruCoil, coilAt, gasProps, OPS, BOILING, AMINE, FOUL, SERVICE, SERVICE_NAME, PRESSURE, TRIP_MODES, PUMP, foulR, fouledU, pumpCost, maxOilSupply, hotOilLoop, unitsFor, epsCounter, rateUnit, rateLoop, rate, operatingRange, trip, controlStructure, tubeRupture, bathArea, tacCurve };
+  const api = { analyse, TUBE, A_TUBE, TUBE_ID, TUBE_K, PITCH, BAFFLES, DP_MAX, V_MAX, PROPS, GAS_EFF, SERVICE, fluid, tubeSide, shellSide, rateBundle, side, gasDpPower, matchTable, pairIntervals, KERN9, fCorr, fPress, shellCost, sizeExchanger, matchNetwork, LIMITS, seriesTemps, designNetwork, designLoopUsers, XD, exergy, heatUnits, COIL, whruCoil, coilAt, gasProps, OPS, BOILING, AMINE, FOUL, SERVICE, SERVICE_NAME, PRESSURE, GAS_MARGIN, designP, TRIP_MODES, PUMP, foulR, fouledU, pumpCost, maxOilSupply, hotOilLoop, unitsFor, epsCounter, rateUnit, rateLoop, rate, operatingRange, trip, controlStructure, tubeRupture, bathArea, tacCurve };
   if (typeof module === "object" && module.exports) module.exports = api;
   root.OperateModel = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

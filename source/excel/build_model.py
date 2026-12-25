@@ -32,10 +32,11 @@ except Exception:
 HORET, HOSCALE = "'HotOil'!$D$8", "'HotOil'!$D$15"
 GROUPS = [("Summary", "1F3864", ["Cover", "Dashboard", "Roll-Up"]),
           ("Inputs", "0000FF", ["Toggles", "Inputs"]),
-          ("Process design", "2F5597", ["Streams", "Targets", "Matches", "Network", "HEN", "HX_Select", "HX_Trials", "HX_S1", "HX_S2", "HotOil", "Mech"]),
+          ("Drawings", "0F6FC6", ["Flow", "GA_Live", "Drawings"]),
+          ("Process design", "2F5597", ["Streams", "Targets", "Matches", "Network", "HEN", "HX_Select", "HX_Trials", "HX_S1", "HX_S2", "HotOil", "Mech", "Piping"]),
           ("Operation", "8497B0", ["Operability", "Trip", "Exergy"]),
-          ("Option economics", "A6A6A6", ["Capex", "CF_S1", "CF_S2", "CF_S4", "Sensitivity", "MC"]),
-          ("Control", "595959", ["Checks", "App_Check", "Nomenclature"])]
+          ("Option economics", "A6A6A6", ["Capex", "CF_S1", "CF_S2", "CF_S4", "Sensitivity", "Sweep", "MC"]),
+          ("Control", "595959", ["Checks", "App_Check", "GA_Data", "Nomenclature"])]
 ORDER = [n for g in GROUPS for n in g[2]]
 DESC = {
     "Cover": "Model status, contents, formatting key and macros",
@@ -54,7 +55,13 @@ DESC = {
     "HX_S2": "Exchanger data sheets, S2, including the hot-oil reboiler",
     "Network": "Exchanger networks S1 and S2: areas, existing-area credit and cost",
     "HotOil": "Hot-oil loop design: WHRU, reboiler, heat-flux limit, pump, loop cost and finned coil",
-    "Mech": "Wall thickness, tubesheets, baffles and nozzles for the S2 exchangers",
+    "Mech": "Wall thickness, tubesheets, baffles, nozzles, outline and weight of the S2 exchangers",
+    "Flow": "Flow diagram of S2 with the live temperatures, flows, pressures and duties",
+    "GA_Live": "Exchanger and coil drawings that redraw with the case; AutoCAD export",
+    "Sweep": "Any driver over a range, with a full redesign at every point",
+    "Drawings": "The 13 CAD sheets and the 3D views, and whether they still match the live case",
+    "GA_Data": "Coordinates behind GA_Live, read by the AutoCAD export",
+    "Piping": "Line sizes, loop pressure drop, pump, tank, expansion and ducts (3D layout)",
     "Capex": "Capital build-up by option",
     "CF_S1": "Annual after-tax cash flow, S1 process heat recovery",
     "CF_S2": "Annual after-tax cash flow, S2 exhaust heat and hot-oil loop",
@@ -275,11 +282,11 @@ block("Hot-oil loop and operability", [
     ("oilRho", "Hot-oil density", OPS["oilRho"], "kg/m³", "Supplier data sheets", "n0"),
     ("oilH", "Hot-oil film coefficient", OPS["oilH"], "kW/m²·K", "Turbulent organic liquid in tubes", "n2"),
     ("filmMax", "Hot-oil film temperature limit", OPS["oilFilmMax"], "°C", "Check against the chosen fluid's data sheet", "n0"),
-    ("loopDp", "Loop pressure drop", OPS["loopDp"], "kPa", "Model assumption", "n0"),
+    ("loopDp", "Loop pressure drop the pump is rated for", OPS["loopDp"], "kPa", "3D layout: 186 kPa calculated on Piping plus about a third", "n0"),
     ("pumpEff", "Pump efficiency", OPS["pumpEff"], "fraction", "Model assumption", "pct"),
     ("allowance", "Loop allowance (piping, expansion tank, oil, controls)", OPS["loopAllowance"], "of equipment", "Model assumption", "pct"),
-    ("inventory", "Oil inventory", OPS["oilInventory"], "m³", "Model assumption", "n0"),
-    ("metal", "Heat capacity multiplier for metal", OPS["metalFactor"], "x", "Model assumption", "x"),
+    ("inventory", "Oil in circulation", OPS["oilInventory"], "m³", "3D layout: pipes, coil and reboiler tubes, on Piping", "n0"),
+    ("metal", "Heat capacity multiplier for metal", OPS["metalFactor"], "x", "3D layout: steel that follows the oil temperature, on Piping", "x"),
     ("whruDt", "WHRU extra approach", OPS["whruExtraDt"], "°C", "Kick-off constraint C1", "n0"),
     ("retMargin", "Oil return margin", OPS["returnMargin"], "°C", "Above process inlet plus ΔTmin, then rounded up to 5 °C", "n0"),
     ("reboilerT", "Amine boiling temperature", OPS["reboilerT"], "°C", "Regenerator bottoms", "n0"),
@@ -324,8 +331,8 @@ for k_ in FOUL_KEYS:
     row += 1
 FOUL_R1 = row - 1
 row += 1
-inp.section(row, "Stream service and design pressure (tube-rupture screen)", 2, 5)
-inp.heads(row + 1, 2, ["Stream", "Design pressure", "Unit", "Service"])
+inp.section(row, "Stream service and pressure (gas density, pressure factor, metal thickness, tube-rupture screen)", 2, 5)
+inp.heads(row + 1, 2, ["Stream", "Pressure", "Unit", "Service"])
 row += 2
 PR_R0 = row
 SERV = K["SERVICE"]
@@ -333,10 +340,15 @@ for s in STREAMS + ["OIL"]:
     inp.put(row, 2, s if s != "OIL" else "OIL (hot-oil loop)", "label")
     inp.put(row, 3, PRESS[s], "input", "n0")
     inp.put(row, 4, "kPag", "note")
-    inp.put(row, 5, K["SERVICE_NAME"][SERV[s]] + "; screening value, confirm against the P&IDs", "note")
+    inp.put(row, 5, K["SERVICE_NAME"][SERV[s]] + ("; inlet compressor suction, from its 30 to 130 °C rise to 7,000 kPag at 75 % efficiency" if s == "C5" else ("; operating pressure, screening value" if SERV[s] == "gas" else "; screening value, confirm against the P&IDs")), "note")
     I["p_" + s] = inp.ref(row, 3)
     I["serv_" + s] = SERV[s]
     row += 1
+inp.put(row, 2, "Design margin, gas", "label")
+inp.put(row, 3, K["GAS_MARGIN"], "input", "pct")
+inp.put(row, 5, "On top of the operating pressure, so a relief valve does not simmer; liquids are at design already", "note")
+I["gasMargin"] = inp.ref(row, 3)
+row += 1
 row += 1
 inp.section(row, "Turbine-trip backup modes", 2, 5)
 inp.heads(row + 1, 2, ["Mode", "Delay, s", "Ramp, %/min", "Standby, share of duty"])
@@ -448,6 +460,8 @@ for k_, lab, unit, vals, fmt, appk, mult in DRV + PLANT:
     base = f"INDEX($D${rr}:${CLAST}${rr},Live_Case)"
     f_ = {"gas": f"=IF(ISNUMBER(Ovr_Gas),Ovr_Gas,{base})", "carbon": f"={base}*Sw_Carbon", "capex": f"=IF(ISNUMBER(Ovr_Capex),Ovr_Capex,{base})",
           "util": f"=MAX(0.05,MIN(1,{base}))", "life": f"=MAX(5,MIN({YEARS},ROUND({base},0)))"}.get(k_, "=" + base)
+    swi = [q[0] for q in DRV + PLANT].index(k_) + 1
+    f_ = f"=IF(AND(Swp_On={swi},ISNUMBER(Swp_Value)),Swp_Value,{f_[1:]})"
     tg.put(rr, C_LIVE, f_, "calc", fmt, bold=True)
     name({"dtmin": "Live_DTmin", "s4cut": "Live_S4cut"}.get(k_, "Live_" + k_.capitalize()), "Toggles", rr, C_LIVE)
     tg.ws.cell(row=rr, column=C_LIVE).fill = fill("D9E1F2")
@@ -492,6 +506,17 @@ tg.dv_list([f"D{42 + OF}"], "Mscf,BOE")
 tg.put(42 + OF, 6, "Pick BOE to show Roll-Up unit economics per barrel of oil equivalent (6:1)", "note")
 tg.put(36 + OF, 6, "S1 and S2 can be rated; S4 adds no exchangers", "note")
 tg.put(41 + OF, 6, "Pilot lit is the recommended standby (see Trip)", "note")
+for i, (nm, lab, v, opts, note) in enumerate([
+        ("Sel_Pipe", "Pipe and valve sizes on Piping", "As drawn", "As drawn,Sized for live case", "Sized for live case picks the smallest standard size within each line's limit"),
+        ("Sel_Loop", "Loop pressure drop, oil volume and metal", "Design values", "Design values,From the layout", "From the layout feeds the Piping results to the pump, the cash flows and the turbine trip")]):
+    rr = 43 + OF + i
+    tg.put(rr, 2, lab, "label")
+    tg.put(rr, 4, v, "input", None, align="center")
+    tg.ws.merge_cells(start_row=rr, start_column=4, end_row=rr, end_column=5)
+    tg.put(rr, 6, note, "note")
+    name(nm, "Toggles", rr, 4)
+    tg.dv_list([f"D{rr}"], opts)
+OF += 2
 tg.section(44 + OF, "Monte Carlo ranges", 2, C_NOTE)
 tg.heads(45 + OF, 2, ["Variable", "Unit", "Low", "Most likely", "High", "Basis"])
 MCV = [("gas", "Gas price multiplier", "x", 0.6, 1.0, 1.6, "Range around the AER ST98 forecast; assumption"),
@@ -534,9 +559,9 @@ tg.ws.freeze_panes = "C5"
 
 # ====================================================================================== Streams
 st = S["Streams"]
-for c, w in zip("BCDEFGHIJKLMNOPQRSTUVWX", [30, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 36, 10, 11, 11]):
+for c, w in zip("BCDEFGHIJKLMNOPQRSTUVWXY", [30, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 14, 40, 10, 11, 12, 12]):
     st.ws.column_dimensions[c].width = w
-st.title("Stream table", "Eleven streams built from the plant size, acid gas and basis on Toggles and Inputs.", 24, units="kW, kW/K, °C")
+st.title("Stream table", "Eleven streams built from the plant size, acid gas and basis on Toggles and Inputs.", 25, units="kW, kW/K, °C")
 st.section(5, "Plant quantities", 2, 4)
 st.heads(6, 2, ["Quantity", "Unit", "Value"])
 Q = {}
@@ -566,9 +591,9 @@ for i, (k_, lab, unit, f_, appk) in enumerate(DER):
     st.put(rr, 4, f_, "link" if k_ == "cap" else "calc", "n3")
     Q[k_] = st.ref(rr, 4)
 SR0 = 28
-st.section(SR0 - 2, "Streams", 2, 24, note="Shifted temperatures use ΔTmin/2 plus any extra approach")
+st.section(SR0 - 2, "Streams", 2, 25, note="Shifted temperatures use ΔTmin/2 plus any extra approach")
 st.heads(SR0 - 1, 2, ["ID", "Type", "Supply, °C", "Target, °C", "CP, kW/K", "h, kW/m²K", "Extra ΔT, °C", "Exhaust", "Present", "Duty, kW",
-                      "Shift, °C", "Shifted hi, °C", "Shifted lo, °C", "In process table", "In full table", "Warmest, °C", "Coolest, °C", "R_f, m²K/kW", "Design, kPag", "Name", "Service", "Boils or condenses", "At one temperature"], height=36)
+                      "Shift, °C", "Shifted hi, °C", "Shifted lo, °C", "In process table", "In full table", "Warmest, °C", "Coolest, °C", "R_f, m²K/kW", "Pressure, kPag", "Name", "Service", "Boils or condenses", "At one temperature", "Design, kPag"], height=36)
 SDEF = {
     "H1": ("hot", I["compDischargeT"], I["gasCoolT"], Q["cpGas"]),
     "H2": ("hot", I["compDischargeT"] + "+5", I["gasCoolT"], Q["cpGas"]),
@@ -613,9 +638,10 @@ for i, s in enumerate(STREAMS):
     st.put(rr, 22, SERV[s], "input")
     st.put(rr, 23, 1 if s in ("C2", "C4", "H4") else 0, "input", "flag")
     st.put(rr, 24, 1 if s == "C2" else 0, "input", "flag")
+    st.put(rr, 25, f'=T{rr}*IF(V{rr}="gas",1+{I["gasMargin"]},1)', "calc", "n0")
 SR1 = SR0 + len(STREAMS) - 1
 SC = {k_: st.rng(SR0, c, SR1, c) for k_, c in [("id", 2), ("type", 3), ("ts", 4), ("tt", 5), ("cp", 6), ("h", 7), ("soft", 9), ("present", 10), ("duty", 11),
-                                                 ("hi", 13), ("lo", 14), ("inP", 15), ("inF", 16), ("rf", 19), ("p", 20), ("name", 21), ("warm", 17), ("cool", 18), ("svc", 22), ("ph", 23), ("iso", 24)]}
+                                                 ("hi", 13), ("lo", 14), ("inP", 15), ("inF", 16), ("rf", 19), ("p", 20), ("name", 21), ("warm", 17), ("cool", 18), ("svc", 22), ("ph", 23), ("iso", 24), ("pd", 25)]}
 
 
 def srow(s):
@@ -629,7 +655,7 @@ st.put(SR1 + 4, 6, f'=SUMIFS(K{SR0}:K{SR1},C{SR0}:C{SR1},"cold",J{SR0}:J{SR1},1)
 COLD_TOTAL = st.ref(SR1 + 4, 6)
 st.footnotes(SR1 + 6, ["The amine reboiler (C2) boils at its outlet temperature; the glycol reboiler keeps its temperature rise because the glycol heats as water leaves.",
                        "Shift = ΔTmin/2, plus the extra gas-film approach for the exhaust. Hot streams shift down, cold streams shift up."],
-             "Plant basis, film coefficients, fouling and design pressures from Inputs; size, acid gas, inlet heater, stack limit and ΔTmin from Toggles.", c2=24)
+             "Plant basis, film coefficients, fouling, pressures and the design margin from Inputs; size, acid gas, inlet heater, stack limit and ΔTmin from Toggles.", c2=25)
 st.ws.freeze_panes = "C7"
 
 # ====================================================================================== Targets
@@ -852,7 +878,7 @@ SELKEYS = [("S1", i) for i in range(NMX)] + [("S2", i) for i in range(NMX)] + [(
 SELROW = {k_: 8 + i for i, k_ in enumerate(SELKEYS)}
 SELC = {}
 for i, k_ in enumerate(["key", "hot", "cold", "oil", "coil", "q", "thi", "tho", "tci", "tco", "iso", "hh", "hc", "rf", "svh", "svc", "phh", "phc", "mh", "mc", "ph", "pc", "ht", "d1", "d2", "lm", "ud", "af", "R", "P"]
-                       + [f"F{n}" for n in range(1, 8)] + ["n0", "fp", "fbm", "svT", "svS", "pT", "pS", "mT", "mS", "hdT", "hdS", "rhoT", "muT", "kT", "prT", "rhoS", "muS", "kS", "prS", "dpT", "vT", "dpS", "wall",
+                       + [f"F{n}" for n in range(1, 8)] + ["n0", "hpd", "lpd", "fp", "fbm", "svT", "svS", "pT", "pS", "mT", "mS", "hdT", "hdS", "rhoT", "muT", "kT", "prT", "rhoS", "muS", "kS", "prS", "dpT", "vT", "dpS", "wall",
                           "best", "ns", "np", "sid", "nt", "bs", "F", "areq", "ar", "ainst", "cost", "ok"]):
     SELC[k_] = CL(2 + i)
 sel = lambda key, col: f"'HX_Select'!${SELC[col]}${SELROW[key]}"
@@ -1071,7 +1097,7 @@ wr = [("uW", "WHRU U clean", "kW/m²K", f"=1/(1/{HO['hx']}+1/{I['oilH']})", "n4"
       ("film", "Oil film temperature at the hot end, finned coil", "°C", "", "n1"),
       ("mOil", "Oil mass flow", "kg/s", f"=IF({HO['q']}>0,{HO['q']}/({I['oilCp']}*MAX({HO['supply']}-{HO['ret']},0.000001)),0)", "n2"),
       ("m3h", "Oil circulation", "m³/h", f"=D{{m}}/{I['oilRho']}*3600", "n1"),
-      ("pumpKw", "Pump power", "kW", f"=D{{m}}/{I['oilRho']}*{I['loopDp']}/{I['pumpEff']}", "n1"),
+      ("pumpKw", "Pump power", "kW", f"=D{{m}}/{I['oilRho']}*Loop_Dp/{I['pumpEff']}", "n1"),
       ("cW", "WHRU installed cost", "$", "", "usd"),
       ("cU", "Loop exchangers installed cost", "$", "", "usd"),
       ("cP", "Oil pump installed cost", "$", "", "usd"),
@@ -1106,7 +1132,7 @@ for i in range(len(COLD)):
     ho.put(rr, 21, f'=IF(F{rr}>0,{lu("nt")},"")', "link", "int")
     ho.put(rr, 22, f'=IF(F{rr}>0,S{rr}*U{rr}*PI()*{I["tubeOd"]}*{I["tubeL"]},0)', "calc", "n1")
     ho.put(rr, 23, f'=IF(F{rr}>0,IF(V{rr}>=N{rr}-0.05,1,0),1)', "calc", "flag")
-    pc = f"INDEX({SC['p']},MATCH(B{rr},{SC['id']},0))"
+    pc = f"INDEX({SC['pd']},MATCH(B{rr},{SC['id']},0))"
     hp_, lp_ = f"MAX({I['p_OIL']},{pc})/100", f"MIN({I['p_OIL']},{pc})/100"
     ho.put(rr, 24, f'=IF(F{rr}>0,IF({lp_}>{I["fpLim"]},10^({I["fpH1"]}+{I["fpH2"]}*LOG10({hp_})+{I["fpH3"]}*LOG10({hp_})^2),IF({hp_}>{I["fpLim"]},10^({I["fpT1"]}+{I["fpT2"]}*LOG10({hp_})+{I["fpT3"]}*LOG10({hp_})^2),1)),"")', "calc", "n4")
     aps = f"MIN({I['aMax']},MAX({I['aMin']},V{rr}/S{rr}))"
@@ -1237,14 +1263,14 @@ hs.title("Exchanger selection", f"The cheapest of {NTRY} standard arrangements t
 hs.section(5, "Exchangers to size, and the arrangement chosen", 2, LASTC)
 HEADT = {"key": "Exchanger", "hot": "Hot", "cold": "Cold", "oil": "Hot oil", "coil": "Finned coil", "q": "Duty, kW", "thi": "Hot in", "tho": "Hot out", "tci": "Cold in", "tco": "Cold out", "iso": "Boils at one T", "hh": "h hot", "hc": "h cold", "rf": "R_f total",
          "svh": "Hot fluid", "svc": "Cold fluid", "phh": "Hot changes phase", "phc": "Cold changes phase", "mh": "Hot flow, kg/s", "mc": "Cold flow, kg/s", "ph": "Hot P, kPag", "pc": "Cold P, kPag", "ht": "Hot in tubes", "d1": "ΔT hot end", "d2": "ΔT cold end",
-         "lm": "LMTD", "ud": "U design", "af": "Q/(U·LMTD), m²", "R": "R", "P": "P", "n0": "Fewest shells in series", "fp": "F_P", "fbm": "F_BM", "svT": "Tube fluid", "svS": "Shell fluid", "pT": "Tube phase change", "pS": "Shell phase change",
+         "lm": "LMTD", "ud": "U design", "af": "Q/(U·LMTD), m²", "R": "R", "P": "P", "n0": "Fewest shells in series", "hpd": "Higher design P, kPag", "lpd": "Lower design P, kPag", "fp": "F_P", "fbm": "F_BM", "svT": "Tube fluid", "svS": "Shell fluid", "pT": "Tube phase change", "pS": "Shell phase change",
          "mT": "Tube flow, kg/s", "mS": "Shell flow, kg/s", "hdT": "h tube, design", "hdS": "h shell, design", "rhoT": "ρ tube", "muT": "μ tube", "kT": "k tube", "prT": "Pr tube", "rhoS": "ρ shell", "muS": "μ shell", "kS": "k shell", "prS": "Pr shell",
          "dpT": "ΔP limit, tube", "vT": "v limit, tube", "dpS": "ΔP limit, shell", "wall": "Tube wall R", "best": "Best try", "ns": "In series", "np": "Trains", "sid": "Shell ID, in", "nt": "Tubes", "bs": "Baffle ratio", "F": "F",
          "areq": "Area required", "ar": "Area at rated U", "ainst": "Area installed", "cost": "Cost if new, $", "ok": "Passes"}
 hs.heads(7, 2, [HEADT.get(k_, f"F, {k_[1:]} in series") for k_ in SELC], height=48)
 hs.put(6, 2, "Working columns are grouped; open the + above to see them.", "note")
 T0C = 7                                          # first trial row
-FMTS = {"q": "n0", "thi": "n1", "tho": "n1", "tci": "n1", "tco": "n1", "hh": "n2", "hc": "n2", "rf": "n3", "mh": "n2", "mc": "n2", "ph": "n0", "pc": "n0", "d1": "n1", "d2": "n1", "lm": "n2", "ud": "n4", "af": "n1", "R": "n3", "P": "n3", "fp": "n3", "fbm": "n3",
+FMTS = {"q": "n0", "thi": "n1", "tho": "n1", "tci": "n1", "tco": "n1", "hh": "n2", "hc": "n2", "rf": "n3", "mh": "n2", "mc": "n2", "ph": "n0", "pc": "n0", "d1": "n1", "d2": "n1", "lm": "n2", "ud": "n4", "af": "n1", "R": "n3", "P": "n3", "hpd": "n0", "lpd": "n0", "fp": "n3", "fbm": "n3",
         "mT": "n2", "mS": "n2", "hdT": "n2", "hdS": "n2", "rhoT": "n1", "muT": "0.0E+00", "kT": "n3", "prT": "n2", "rhoS": "n1", "muS": "0.0E+00", "kS": "n3", "prS": "n2", "dpT": "n0", "vT": "n0", "dpS": "n0", "wall": "n4", "sid": "n2", "bs": "n1", "F": "n3",
         "areq": "n1", "ar": "n1", "ainst": "n1", "cost": "usd", **{f"F{n}": "n3" for n in range(1, 8)}}
 FLK = '{"gas","amine","glycol","oil"}'
@@ -1301,7 +1327,8 @@ for e_, key in enumerate(SELKEYS):
         "R": f"IF({x('iso')}=1,0,({x('thi')}-{x('tho')})/({x('tco')}-{x('tci')}))", "P": f"IF({x('iso')}=1,0,({x('tco')}-{x('tci')})/({x('thi')}-{x('tci')}))",
         **{f"F{n}": f"IF({x('iso')}=1,1,{f_corr(x('R'), x('P'), n)})" for n in range(1, 8)},
         "n0": f"IF({x('iso')}=1,1,MIN(6," + "+".join(["1"] + [f"IF(MAX(${SELC['F1']}${rr}:${SELC[f'F{n}']}${rr})<{I['fMin']},1,0)" for n in range(1, 6)]) + "))",
-        "fp": f"IF(MIN({x('ph')},{x('pc')})/100>{I['fpLim']},10^({I['fpH1']}+{I['fpH2']}*LOG10(MAX({x('ph')},{x('pc')})/100)+{I['fpH3']}*LOG10(MAX({x('ph')},{x('pc')})/100)^2),IF(MAX({x('ph')},{x('pc')})/100>{I['fpLim']},10^({I['fpT1']}+{I['fpT2']}*LOG10(MAX({x('ph')},{x('pc')})/100)+{I['fpT3']}*LOG10(MAX({x('ph')},{x('pc')})/100)^2),1))",
+        "hpd": f"MAX(IF({x('oil')}=1,{I['p_OIL']},{look('pd', 'hot')}),{look('pd', 'cold')})", "lpd": f"MIN(IF({x('oil')}=1,{I['p_OIL']},{look('pd', 'hot')}),{look('pd', 'cold')})",
+        "fp": f"IF({x('lpd')}/100>{I['fpLim']},10^({I['fpH1']}+{I['fpH2']}*LOG10({x('hpd')}/100)+{I['fpH3']}*LOG10({x('hpd')}/100)^2),IF({x('hpd')}/100>{I['fpLim']},10^({I['fpT1']}+{I['fpT2']}*LOG10({x('hpd')}/100)+{I['fpT3']}*LOG10({x('hpd')}/100)^2),1))",
         "fbm": f"{I['bmB1']}+{I['bmB2']}*{x('fp')}",
         "svT": fT(x("svh"), x("svc")), "svS": fT(x("svc"), x("svh")), "pT": fT(x("phh"), x("phc")), "pS": fT(x("phc"), x("phh")), "mT": fT(x("mh"), x("mc")), "mS": fT(x("mc"), x("mh")), "hdT": fT(x("hh"), x("hc")), "hdS": fT(x("hc"), x("hh")),
     }
@@ -1628,7 +1655,7 @@ def hx_sheet(opt):
         ("svT", "Fluid", "", lambda a, x: sw(x, x("svh"), x("svc")), None, ""),
         ("phT", "Changes phase (1 = yes)", "", lambda a, x: sw(x, x("phh"), x("phc")), "int", "Design coefficient kept where the fluid boils or condenses"),
         ("mT", "Flow through each train", "kg/s", lambda a, x: na(x, "T", f'{sw(x, x("mh"), x("mc"))}/{x("np")}'), "n2", ""),
-        ("rhoT", "Density", "kg/m³", lambda a, x: na(x, "T", rho_(x, "T")), "n1", "Gas: ρ = P·M / (Z·R·T) at the design pressure and mean temperature"),
+        ("rhoT", "Density", "kg/m³", lambda a, x: na(x, "T", rho_(x, "T")), "n1", "Gas: ρ = P·M / (Z·R·T) at the stream pressure on Inputs and mean temperature"),
         ("vT", "Velocity", "m/s", lambda a, x: na(x, "T", f'{x("mT")}/({x("rhoT")}*{x("nt")}/2*PI()/4*{I["tubeId"]}^2)'), "n2", "Half the tubes carry each pass"),
         ("reT", "Reynolds number", "", lambda a, x: na(x, "T", f'{x("rhoT")}*{x("vT")}*{I["tubeId"]}/{prop(x("svT"), "mu")}'), "n0", "ρ · v · ID / μ"),
         ("prT", "Prandtl number", "", lambda a, x: na(x, "T", f'{prop(x("svT"), "cp")}*1000*{prop(x("svT"), "mu")}/{prop(x("svT"), "k")}'), "n2", "cp · μ / k"),
@@ -1658,8 +1685,8 @@ def hx_sheet(opt):
         ("ar", "Area needed at that U", "m²", lambda a, x: f'IF({x("coil")}=1,"n/a",{x("q")}/({x("ur")}*{x("F")}*{x("lm")}))', "n1", ""),
         ("okA", "Installed area covers both areas", "", lambda a, x: f'IF({x("ainst")}>=MAX({x("areq")},N({x("ar")}))-0.05,1,0)', "chk", "The larger of the two areas governs"),
         ("sec", "Cost and pumping"),
-        ("hp", "Higher design pressure", "kPag", lambda a, x: f'MAX(IF({x("oil")}=1,{I["p_OIL"]},{look(x, SC["p"], "hot")}),{look(x, SC["p"], "cold")})', "n0", "Inputs"),
-        ("lp", "Lower design pressure", "kPag", lambda a, x: f'MIN(IF({x("oil")}=1,{I["p_OIL"]},{look(x, SC["p"], "hot")}),{look(x, SC["p"], "cold")})', "n0", ""),
+        ("hp", "Higher design pressure", "kPag", lambda a, x: f'MAX(IF({x("oil")}=1,{I["p_OIL"]},{look(x, SC["pd"], "hot")}),{look(x, SC["pd"], "cold")})', "n0", "Inputs"),
+        ("lp", "Lower design pressure", "kPag", lambda a, x: f'MIN(IF({x("oil")}=1,{I["p_OIL"]},{look(x, SC["pd"], "hot")}),{look(x, SC["pd"], "cold")})', "n0", ""),
         ("fp", "Pressure factor", "", lambda a, x: f'IF({x("lp")}/100>{I["fpLim"]},10^({I["fpH1"]}+{I["fpH2"]}*LOG10({x("hp")}/100)+{I["fpH3"]}*LOG10({x("hp")}/100)^2),IF({x("hp")}/100>{I["fpLim"]},10^({I["fpT1"]}+{I["fpT2"]}*LOG10({x("hp")}/100)+{I["fpT3"]}*LOG10({x("hp")}/100)^2),1))', "n3", "Turton Table A.2"),
         ("aps", "Area per shell for the cost correlation", "m²", lambda a, x: f'MIN({I["aMax"]},MAX({I["aMin"]},{x("ainst")}/({x("ns")}*{x("np")})))', "n1", "Correlation holds from 10 to 1,000 m²"),
         ("cost", "Installed cost if bought new", "$", lambda a, x: f'IF({x("coil")}=1,{a(27)},10^({I["k1"]}+{I["k2"]}*LOG10({x("aps")})+{I["k3"]}*LOG10({x("aps")})^2)*({I["bmB1"]}+{I["bmB2"]}*{x("fp")})*{I["cepciNow"]}/{I["cepciBase"]}*{I["fx"]}*{x("ns")}*{x("np")})', "usd", "Turton floating-head correlation, CEPCI and exchange rate from Inputs"),
@@ -1791,6 +1818,8 @@ for i, (k_, lab_, v_, u_, fm_, nt_) in enumerate([
     me.put(rr, ml_, nt_, "note")
     MI[k_] = f"$D${rr}"
 mr0 = 6 + 14 + 2
+TUBE_ROWS, TUBE_COLS, GRID0 = 23, 41, 8                                   # half of the tube grid on GA_Data, big enough for a 39 in. shell
+TUBE_R = f"'GA_Data'!$W${GRID0}:$W${GRID0 + TUBE_ROWS * TUBE_COLS - 1}"
 # standard tables sit under the calculation; their rows are fixed first
 HXR = HX["S2"]["rows"]
 MROWS = []
@@ -1803,8 +1832,8 @@ _n("st", "Status", "", lambda h, x: h("status"), None, "Existing exchangers are 
 _n("ID", "Shell inside diameter", "mm", lambda h, x: f'{h("sid")}*25.4', "n1", "HX_S2")
 _n("nt", "Tubes per shell", "", lambda h, x: h("nt"), "int", "")
 _n("boil", "Boiling on the shell side (1 = yes)", "", lambda h, x: h("boil"), "int", "")
-_n("pT0", "Tube side, process design pressure", "kPag", lambda h, x: f'IF({h("ht")}=1,IF({h("oil")}=1,{I["p_OIL"]},INDEX({SC["p"]},MATCH({h("hot")},{SC["id"]},0))),INDEX({SC["p"]},MATCH({h("cold")},{SC["id"]},0)))', "n0", "Inputs. The higher pressure goes in the tubes")
-_n("pS0", "Shell side, process design pressure", "kPag", lambda h, x: f'IF({h("ht")}=1,INDEX({SC["p"]},MATCH({h("cold")},{SC["id"]},0)),IF({h("oil")}=1,{I["p_OIL"]},INDEX({SC["p"]},MATCH({h("hot")},{SC["id"]},0))))', "n0", "")
+_n("pT0", "Tube side, process design pressure", "kPag", lambda h, x: f'IF({h("ht")}=1,IF({h("oil")}=1,{I["p_OIL"]},INDEX({SC["pd"]},MATCH({h("hot")},{SC["id"]},0))),INDEX({SC["pd"]},MATCH({h("cold")},{SC["id"]},0)))', "n0", "Streams: operating pressure plus the margin on gas. The higher pressure goes in the tubes")
+_n("pS0", "Shell side, process design pressure", "kPag", lambda h, x: f'IF({h("ht")}=1,INDEX({SC["pd"]},MATCH({h("cold")},{SC["id"]},0)),IF({h("oil")}=1,{I["p_OIL"]},INDEX({SC["pd"]},MATCH({h("hot")},{SC["id"]},0))))', "n0", "")
 _n("pT", "Tube side, design pressure used", "kPag", lambda h, x: f'CEILING(MAX({x("pT0")},{MI["rup"]}*{x("pS0")})-0.000001,10)', "n0", "Raised to 10/13 of the other side where that is higher")
 _n("pS", "Shell side, design pressure used", "kPag", lambda h, x: f'CEILING(MAX({x("pS0")},{MI["rup"]}*{x("pT0")})-0.000001,10)', "n0", "")
 _n("tD", "Design temperature", "°C", lambda h, x: f'CEILING(MAX({h("thi")},{h("tho")},{h("tci")},{h("tco")})+{MI["dT"]}-0.000001,5)', "n0", "Hottest stream temperature plus the margin")
@@ -1844,6 +1873,39 @@ for tag_, side_, io, lab_ in (("S1", "S", "in", "Shell in"), ("S2", "S", "out", 
     _n(tag_ + "n", "Nominal pipe size", "in", only(lambda h, x, t=tag_, P_=P_: f'INDEX({{PN}},MIN({len(PT_)},1+IF({x(P_)}>2000,COUNTIF({{PH}},"<"&{x(t + "i")}),COUNTIF({{PS}},"<"&{x(t + "i")}))))'), "int", "Standard wall to 2,000 kPag, schedule 80 above (ASME B36.10M)" if tag_ == "S1" else "")
     _n(tag_ + "v", "Velocity", "m/s", only(lambda h, x, t=tag_, P_=P_: f'{x(t + "m")}/({x(t + "r")}*PI()/4*(IF({x(P_)}>2000,INDEX({{PH}},MATCH({x(t + "n")},{{PN}},0)),INDEX({{PS}},MATCH({x(t + "n")},{{PN}},0)))/1000)^2)'), "n1", "")
     _n(tag_ + "k", "Within the limit", "", only(lambda h, x, t=tag_: f'IF({x(t + "r")}*{x(t + "v")}^2<={x(t + "l")}*1.001,1,0)'), "chk", "")
+_n("sec", "Outline and weight, for the drawings")
+_up = lambda e, k_: f"CEILING({e}-0.000001,{k_})"
+_n("otl", "Diameter over the tubes", "mm", lambda h, x: f"2*SMALL({TUBE_R},{x('nt')}/2)+{I['tubeOd']}*1000", "n0", "Tubes fill the triangular grid outwards from the centre, with a lane for the pass partition (GA_Data)")
+for s_, p_, lab_ in (("S", "pS", "Shell"), ("T", "pT", "Channel")):
+    _n("f" + s_ + "t", lab_ + " body flange, thickness", "mm", lambda h, x, p_=p_: _up(f"MAX(45,0.8*{x('ID')}*SQRT({x(p_)}/1000/{MI['S']}))", 5), "n0", "Outline proportion, not a flange design" if s_ == "S" else "")
+    _n("f" + s_ + "w", lab_ + " body flange, width", "mm", lambda h, x, p_=p_: _up(f"55+0.035*{x('ID')}+18*SQRT({x(p_)}/1000)", 5), "n0", "")
+for t_ in ("S1", "S2", "S3", "T1", "T2"):
+    only = (lambda e: (lambda h, x: f'IF({x("boil")}=1,{e(h, x)},0)')) if t_ == "S3" else (lambda e: e)
+    _n(t_ + "o", f"Nozzle {t_}, outside diameter", "mm", only(lambda h, x, t_=t_: f"INDEX({{PO}},MATCH({x(t_ + 'n')},{{PN}},0))"), "n1", "ASME B36.10M" if t_ == "S1" else "")
+    c_ = "cT" if t_[0] == "T" else "cS"
+    _n(t_ + "F", f"Nozzle {t_}, flange diameter", "mm", only(lambda h, x, t_=t_, c_=c_: f"INDEX({{FO}},MATCH({x(t_ + 'n')},{{FN}},0),MATCH(MIN(1500,{x(c_)}),{{FC}},0))"), "n0", "ASME B16.5 weld neck" if t_ == "S1" else "")
+    _n(t_ + "G", f"Nozzle {t_}, flange thickness", "mm", only(lambda h, x, t_=t_, c_=c_: f"INDEX({{FT}},MATCH({x(t_ + 'n')},{{FN}},0),MATCH(MIN(1500,{x(c_)}),{{FC}},0))"), "n1", "")
+_n("chL", "Channel length", "mm", lambda h, x: _up(f"MAX({x('T1o')},{x('T2o')})+220+{x('fTt')}", 10), "n0", "Room for the nozzles and the body flange")
+_n("rev", "Shell cover, straight length", "mm", lambda h, x: _up(f"0.45*{x('ID')}+60", 10), "n0", "")
+_n("cov", "Shell cover inside diameter", "mm", lambda h, x: f"{x('ID')}+1.1*{x('fSw')}", "n0", "Clears the floating head")
+_n("xR", "Tubesheet face to the end of the shell", "mm", lambda h, x: f"{I['tubeL']}*1000+40", "n0", "")
+_n("x0", "Left end of the drawing", "mm", lambda h, x: f"-{x('chL')}-{x('ID')}/4-38-{x('bh')}", "n0", "Measured from the face of the fixed tubesheet")
+_n("x1", "Right end of the drawing", "mm", lambda h, x: f"{x('xR')}+{x('rev')}+{x('cov')}/4+{x('cv')}", "n0", "")
+_n("len", "Overall length", "mm", lambda h, x: f"{x('x1')}-{x('x0')}", "n0", "")
+_n("prj", "Nozzle projection from the shell", "mm", lambda h, x: _up(f"MAX({x('S1o')},{x('S2o')},{x('S3o')},{x('T1o')},{x('T2o')})*0.35+230", 10), "n0", "")
+_n("sda", "Tubesheet to the first saddle", "mm", lambda h, x: _up(f"0.2*{I['tubeL']}*1000", 50), "n0", "")
+_n("sdh", "Centre line to the saddle base", "mm", lambda h, x: _up(f"({x('ID')}+2*{x('sh')})/2+{x('prj')}+75", 25), "n0", "")
+_n("sdl", "Saddle width across the shell", "mm", lambda h, x: _up(f"0.87*({x('ID')}+2*{x('sh')})", 10), "n0", "")
+_KG = "7850/10^9"
+_n("kT", "Weight: tubes", "kg", lambda h, x: f"{x('nt')}*PI()*({I['tubeOd']}*1000-{MC_['tubeWall']})*{MC_['tubeWall']}*{I['tubeL']}*1000*{_KG}", "n0", "Steel at 7,850 kg/m³")
+_n("kS", "Weight: shell", "kg", lambda h, x: f"PI()*({x('ID')}+{x('sh')})*{x('sh')}*{x('xR')}*{_KG}", "n0", "")
+_n("kC", "Weight: channel and bonnet head", "kg", lambda h, x: f"(PI()*({x('ID')}+{x('ch')})*{x('ch')}*{x('chL')}+1.084*{x('ID')}^2*{x('bh')})*{_KG}", "n0", "")
+_n("kV", "Weight: shell cover", "kg", lambda h, x: f"(PI()*({x('cov')}+{x('cv')})*{x('cv')}*{x('rev')}+1.084*{x('cov')}^2*{x('cv')})*{_KG}", "n0", "")
+_n("kP", "Weight: tubesheets", "kg", lambda h, x: f"PI()/2*({x('ID')}+60)^2*{x('ts')}*(1-0.9*{x('nt')}*({I['tubeOd']}*1000)^2/{x('otl')}^2)*{_KG}", "n0", "")
+_n("kB", "Weight: baffles or support plates", "kg", lambda h, x: f"{x('nb')}*PI()/4*{x('ID')}^2*0.75*{x('bt')}*(1-{x('nt')}*({I['tubeOd']}*1000)^2/{x('otl')}^2)*{_KG}", "n0", "")
+_n("kF", "Weight: body flanges", "kg", lambda h, x: f"PI()/2*((({x('ID')}+2*{x('sh')}+2*{x('fSw')})^2-{x('ID')}^2)*{x('fSt')}+(({x('ID')}+2*{x('ch')}+2*{x('fTw')})^2-{x('ID')}^2)*{x('fTt')})*{_KG}", "n0", "")
+_n("dry", "Weight empty, one shell", "kg", lambda h, x: "1.12*(" + "+".join(x(k_) for k_ in ("kT", "kS", "kC", "kV", "kP", "kB", "kF")) + ")", "n0", "12 % added for nozzles, saddles, bolts and the floating head")
+_n("wet", "Weight full of water, one shell", "kg", lambda h, x: f"{x('dry')}+1000*((PI()/4*{x('ID')}^2*({x('xR')}+{x('chL')})+PI()/4*{x('cov')}^2*{x('rev')}+0.1309*({x('ID')}^3+{x('cov')}^3))/10^9-({x('kT')}+{x('kP')}+{x('kB')})/7850)", "n0", "For the foundation")
 # row numbers, then tables under them
 MX, rr = {}, mr0
 for row_ in MROWS:
@@ -1864,7 +1926,7 @@ for i, (nps, od_, w1, w2) in enumerate(PT_):
     me.put(rr, 7, f"=D{rr}-2*E{rr}", "calc", "n1")
     me.put(rr, 8, f"=D{rr}-2*F{rr}", "calc", "n1")
 p1_ = tb0 + len(PT_)
-TB.update(PN=f"$C${tb0 + 1}:$C${p1_}", PS=f"$G${tb0 + 1}:$G${p1_}", PH=f"$H${tb0 + 1}:$H${p1_}")
+TB.update(PO=f"$D${tb0 + 1}:$D${p1_}", PN=f"$C${tb0 + 1}:$C${p1_}", PS=f"$G${tb0 + 1}:$G${p1_}", PH=f"$H${tb0 + 1}:$H${p1_}")
 fr0 = p1_ + 2
 me.heads(fr0, 2, ["Flange rating, bar (ASME B16.5, Group 1.1)", "Class"] + [f"at {t_} °C" for t_ in K["RATING_T"][:6]])
 RTc = K["RATING_T"][:6]                           # to 250 °C, above every design temperature here
@@ -1900,6 +1962,19 @@ for i, v4 in enumerate(((0, 4.8, 6.4, 9.5), (15, 6.4, 9.5, 9.5), (29, 7.9, 9.5, 
     for j, v_ in enumerate(v4):
         me.put(r_ + 1 + i, 5 + j, v_, "input", "n1")
 TB.update(BTd=f"$E${r_ + 1}:$E${r_ + 3}", BT=f"$F${r_ + 1}:$H${r_ + 3}")
+r_ = max(r_ + 5, pt0 + len(K["PLATE"]) + 3)
+FLC = sorted(int(c_) for c_ in K["FLANGE"])
+for t_, (key_, lab_) in enumerate((("FO", "Weld-neck flange diameter, mm (ASME B16.5)"), ("FT", "Weld-neck flange thickness, mm"))):
+    me.heads(r_, 2, [lab_, "NPS"] + [f"Class {c_}" for c_ in FLC])
+    for j, c_ in enumerate(FLC):
+        me.put(r_ + 1, 4 + j, c_, "input", "int")
+    for i, (nps, *_r) in enumerate(PT_):
+        me.put(r_ + 2 + i, 3, nps, "input", "int")
+        for j, c_ in enumerate(FLC):
+            me.put(r_ + 2 + i, 4 + j, K["FLANGE"][str(c_)][str(nps)][t_], "input", "n1")
+    TB[key_] = f"$D${r_ + 2}:${CL(3 + len(FLC))}${r_ + 1 + len(PT_)}"
+    TB["FC"], TB["FN"] = f"$D${r_ + 1}:${CL(3 + len(FLC))}${r_ + 1}", f"$C${r_ + 2}:$C${r_ + 1 + len(PT_)}"
+    r_ += len(PT_) + 3
 # the calculation
 rr = mr0
 sect = 0
@@ -2487,8 +2562,8 @@ for s_ in ["H1", "H2", "H3", "H4", "H5", "C1", "C2", "C3", "C4", "C5"]:
     pres = f"'Streams'!$J${srow(s_)}=1"
     hnd = f'=IF({pres},IF({ut}<>"",{ut}&"{how}",IF({oil},"Hot-oil 3-way valve at the reboiler","Bypass around "&{rx})),"")'
     typ = f'=IF({pres},IF({ut}<>"","Utility",IF({oil},"3-way valve","Bypass")),"")'
-    why = f'=IF({pres},IF({ut}<>"","The heater or cooler sits last on the stream and takes up disturbances",IF({oil},"Oil bypass sets the reboiler duty","No heater or cooler on this stream, so the bypass is the handle")),"")'
-    _rows.append((f"{s_} outlet temperature", hnd, typ, None, why))
+    why = f'=IF({pres},IF({ut}<>"","The heater or cooler sits last on the stream and takes up disturbances",IF({oil},"Follows the stripping steam from the reboiler","No heater or cooler on this stream, so the bypass is the handle")),"")'
+    _rows.append(("Regenerator overhead temperature" if s_ == "C2" else f"{s_} outlet temperature", hnd, typ, None, why))
 for i, (cv_, hnd, typ, size_, why) in enumerate(_rows):
     rr = cs0 + 1 + i
     op.put(rr, 2, f'=IF(F{rr}="","","{cv_}")', "calc")
@@ -2505,7 +2580,7 @@ op.put(cs0 + 20, 6, f"=IF(F{cs0 + 19}>=F{cs0 + 18},1,0)", "calc", "flag", bold=T
 op.check_format(f"F{cs0 + 20}")
 OP["dof"] = op.ref(cs0 + 20, 6)
 tr0 = cs0 + 24
-op.section(tr0 - 1, "Tube-rupture screen, API 521 10/13 rule (Excel, from the design pressures on Inputs)", 2, 20)
+op.section(tr0 - 1, "Tube-rupture screen, API 521 10/13 rule (Excel, from the design pressures on Streams)", 2, 20)
 op.heads(tr0, 2, ["Unit", "Hot", "Cold", "", "HP side, kPag", "LP side, kPag", "LP/HP", "Credible", "LP design needed, kPag"], height=36)
 for i in range(NBLK):
     rr = tr0 + 1 + i
@@ -2514,7 +2589,7 @@ for i in range(NBLK):
     op.put(rr, 2, f"=IF({ok},B{orr},\"\")", "calc")
     op.put(rr, 3, f"=IF({ok},IF(K{orr}=1,\"OIL\",D{orr}),\"\")", "calc")
     op.put(rr, 4, f"=IF({ok},E{orr},\"\")", "calc")
-    pr = lambda s_: f"INDEX({SC['p']},MATCH({s_},{SC['id']},0))"
+    pr = lambda s_: f"INDEX({SC['pd']},MATCH({s_},{SC['id']},0))"
     pv = f"IF(C{rr}=\"OIL\",{I['p_OIL']},{pr(f'C{rr}')})"
     op.put(rr, 6, f"=IF({ok},MAX({pv},{pr(f'D{rr}')}),\"\")", "calc", "n0")
     op.put(rr, 7, f"=IF({ok},MIN({pv},{pr(f'D{rr}')}),\"\")", "calc", "n0")
@@ -2531,6 +2606,10 @@ OP["rupture"] = op.ref(tr0 + NBLK + 2, 6)
 op.put(tr0 + NBLK + 4, 2, "Where a case is credible, give the low-pressure side a design pressure of at least 10/13 of the high-pressure side, or a relief path.", "note")
 op.ws.freeze_panes = "C14"
 
+# ====================================================================================== Piping (layout_tabs.py)
+import layout_tabs
+layout_tabs.piping(globals())
+
 # ====================================================================================== Trip
 tp = S["Trip"]
 for c, w in zip("BCDEFGHIJKLMN", [40, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]):
@@ -2544,7 +2623,7 @@ tset = [("Qdem", "Amine reboiler demand", "kW", f"='Streams'!$K${srow('C2')}", "
         ("otherQ", "Other duty that survives the trip", "kW", "=MAX(0,D6-D7-D8-D9)", "n0"),
         ("tm0", "Mean oil temperature at the trip", "°C", f"=('HotOil'!{HO['supply']}+'HotOil'!{HO['ret']})/2", "n1"),
         ("ua", "Reboiler UA", "kW/K", f"=D7/MAX(D11-{I['reboilerT']},1)", "n1"),
-        ("cap", "Loop heat capacity (oil and metal)", "kJ/K", f"={I['inventory']}*{I['oilRho']}*{I['oilCp']}*{I['metal']}", "n0"),
+        ("cap", "Loop heat capacity (oil and metal)", "kJ/K", f"=Loop_Oil*{I['oilRho']}*{I['oilCp']}*Loop_Metal", "n0"),
         ("tau", "Loop time constant", "s", "=D13/MAX(D12,0.000001)", "n0"),
         ("mode", "Backup standby mode", "", "=Trip_Mode", None),
         ("delay", "Delay before the burner adds duty", "s", f"=INDEX('Inputs'!$C${TRIP_R0}:$C${TRIP_R1},MATCH(Trip_Mode,'Inputs'!$B${TRIP_R0}:$B${TRIP_R1},0))", "n0"),
@@ -2952,6 +3031,9 @@ chk("Sensitivity closed form reproduces the live NPV, $", f"='Sensitivity'!{SE['
 chk("Operability: at 100 %, winter, fouled, fired heat equals the design, kW", "=" + OP["r_fired"], f"=IF(AND(Op_Throughput=1,Op_Season=\"Winter\",Op_Condition=\"Fouled\",Sw_Fouling=1),IF(Sel_OpOption=\"S1\",{NET['S1']['heat']},{NET['S2']['heat']}+'HotOil'!{HO['deficit']}),{OP['r_fired']})", 1, fmt="n1")
 chk("Operability: every controlled variable has its own handle (1 = yes)", "=" + OP["dof"], "=1", 0, fmt="int")
 chk("Mechanical: nozzles over their momentum limit (count)", "=" + ME["bad"], "=0", 0, note="S2 exchangers, Mech", fmt="int")
+chk("Piping: pressures round the hot-oil loop close, kPa", f"='Piping'!{PIPING['p_err']}", "=0", 0.001, note="Every loss and level counted once", fmt="n3")
+chk("Piping: layout checks that fail when the live case is the drawn one (count)", "=IF(AND(Sel_Pipe=\"As drawn\",SUM('Drawings'!$E$8:$E$12)=5),Layout_Fails,0)", "=0", 0, note="The 15 checks of drawing HR-LST-01", fmt="int")
+chk("GA_Live: tubes drawn in the section against tubes in the exchanger", "=GA_TubesDrawn", "=GA_Tubes", 0, fmt="int")
 chk("Decision weights add up to 100", f"=SUM('Roll-Up'!$C${dm0 + 1}:$C${dmT - 1})", "=100", 0.001, fmt="n0")
 chk("Timeline long enough for the project life plus any delay", "=Live_Life+Live_Delay", f"={YEARS}", 0, kind="le", fmt="int")
 CK0 = 8
@@ -3058,8 +3140,8 @@ db.ws.cell(row=5, column=2).alignment = Alignment(vertical="center")
 DB_BTN = {"row": 5, "col0": 8}
 # KPI strip
 kp = [("Recommended option", "=Recommended", None), ("Fired heat today", f"='Roll-Up'!D{RU['qh']}", '0.00" MW"'),
-      ("Fired heat target, process streams", f"={TG['S1']['qh']}/1000", '0.00" MW"'), ("Fired heat with S2", f"='Roll-Up'!G{RU['qh']}", '0.00" MW"'),
-      ("Fired heat cut with S2", f"='Roll-Up'!G{RU['cut']}", "pct0"), ("CO2e avoided with S2, yr 1", f"={CF['S2']['co2']}/1000", '0.0" kt"'),
+      ("Pinch target, process", f"={TG['S1']['qh']}/1000", '0.00" MW"'), ("Fired heat with S2", f"='Roll-Up'!G{RU['qh']}", '0.00" MW"'),
+      ("Fired heat cut with S2", f"='Roll-Up'!G{RU['cut']}", "pct0"), ("CO2e avoided, year 1", f"={CF['S2']['co2']}/1000", '0.0" kt"'),
       ("S2 capital", "=" + CAPEX["S2"], "usdm"), ("S2 after-tax NPV", "=" + CF["S2"]["npv"], "usdm")]
 db.ws.row_dimensions[6].height = 6
 for i, (lab, f_, fmt) in enumerate(kp):
@@ -3116,7 +3198,7 @@ for i, (code, lab) in enumerate(OPTN):
         db.ws.cell(row=rr, column=cc).border = Border(bottom=hair)
     db.ws.row_dimensions[rr].height = 17
     code_cell = f'"{code}"'
-    db.ws.conditional_formatting.add(f"B{rr}:Y{rr}", FormulaRule(formula=[f"Recommended={code_cell}"], font=Font(name="Arial", color=NAVY, bold=True), fill=fill("E7ECF5")))
+    db.ws.conditional_formatting.add(f"B{rr}:Y{rr}", FormulaRule(formula=[f"$B$8={code_cell}"], font=Font(name="Arial", color=NAVY, bold=True), fill=fill("E7ECF5")))
 db.put(16, 2, "Shaded row: recommended option. Scores use the decision matrix on Roll-Up.", "note")
 
 
@@ -3195,7 +3277,7 @@ def labels(ch, fmt, size=900, pos=None):
         ch.dataLabels.position = pos
 
 
-BAND = [(18, "Process design"), (35, "Operation"), (52, "Option economics"), (69, "What drives the answer")]
+BAND = [(18, "Process design"), (35, "Operation"), (52, "Option economics"), (69, "What drives the answer"), (86, "Equipment and hot-oil loop")]
 for r_, t_ in BAND:
     db.section(r_, t_, 2, 25)
 CH_ROW = {k_: r_ + 1 for k_, r_ in zip(("proc", "op", "econ", "drive"), (18, 35, 52, 69))}
@@ -3215,6 +3297,7 @@ color_series(c1, ["8497B0"])
 db.ws.add_chart(c1, f"B{CH_ROW['econ']}")
 # 2 cumulative cash (scatter on calendar years so the axis reads cleanly)
 c2 = ScatterChart()
+c2.scatterStyle = "lineMarker"
 yr_ref = Reference(S["CF_S2"].ws, min_col=T0COL, max_col=T0COL + YEARS, min_row=CF["S2"]["rows"]["year"])
 for o in ["S1", "S2", "S4"]:
     rr = CF[o]["rows"]["cum"]
@@ -3259,6 +3342,7 @@ color_series(c8, ["8497B0"])
 db.ws.add_chart(c8, f"N{CH_ROW['drive']}")
 # 5 composite curves
 c3 = ScatterChart()
+c3.scatterStyle = "lineMarker"
 for cx_, lab in [(4, "Hot composite"), (6, "Cold composite")]:
     xs = Reference(tt.ws, min_col=cx_, min_row=COMPO[0], max_row=COMPO[1])
     ys = Reference(tt.ws, min_col=cx_ + 1, min_row=COMPO[0], max_row=COMPO[1])
@@ -3272,6 +3356,7 @@ c3.y_axis.numFmt = "0"
 db.ws.add_chart(c3, f"B{CH_ROW['proc']}")
 # 6 TAC
 c7 = ScatterChart()
+c7.scatterStyle = "lineMarker"
 for col_, lab in [(13, "Fired-heat target"), (14, "Cooling target")]:
     s7 = Series(Reference(tt.ws, min_col=col_, min_row=DTSW[0], max_row=DTSW[1]), Reference(tt.ws, min_col=12, min_row=DTSW[0], max_row=DTSW[1]), title=lab)
     s7.marker.symbol = "none"
@@ -3286,6 +3371,7 @@ color_series(c7, ["C00000", "1F3864"], line=True)
 db.ws.add_chart(c7, f"N{CH_ROW['proc']}")
 # 7 trip
 c5 = ScatterChart()
+c5.scatterStyle = "lineMarker"
 s5 = Series(Reference(tp.ws, min_col=7, min_row=T0, max_row=T1), Reference(tp.ws, min_col=2, min_row=T0, max_row=T1), title="Delivered")
 s5.marker.symbol = "none"
 c5.series.append(s5)
@@ -3302,6 +3388,7 @@ color_series(c5, ["1F3864"], line=True)
 db.ws.add_chart(c5, f"B{CH_ROW['op']}")
 # 8 heat flux
 c6 = ScatterChart()
+c6.scatterStyle = "lineMarker"
 for col_, lab_ in [(10, "Peak flux"), (11, "Limit, 8,000 Btu/h·ft²")]:
     s6 = Series(Reference(ho.ws, min_col=col_, min_row=HO_FLUX[0], max_row=HO_FLUX[1]), Reference(ho.ws, min_col=9, min_row=HO_FLUX[0], max_row=HO_FLUX[1]), title=lab_)
     s6.marker.symbol = "none"
@@ -3314,13 +3401,13 @@ color_series(c6, ["1F3864", "C00000"], line=True)
 c6.series[1].graphicalProperties.line.dashStyle = "dash"
 c6.series[1].graphicalProperties.line.width = 15875
 db.ws.add_chart(c6, f"N{CH_ROW['op']}")
-for r_ in range(17, 86):
+for r_ in range(17, 103):
     if db.ws.row_dimensions[r_].height is None:
         db.ws.row_dimensions[r_].height = 15
 for r_, _ in BAND:
     db.ws.row_dimensions[r_].height = 16
     db.ws.row_dimensions[r_ - 1].height = 8
-db.print_setup("A1:Z85")
+db.print_setup("A1:Z102")
 db.ws.sheet_properties.pageSetUpPr.fitToPage = False   # Excel ignores manual breaks under fit-to-page
 db.ws.page_setup.scale = 56
 db.ws.row_breaks.append(__import__("openpyxl").worksheet.pagebreak.Break(id=50))
@@ -3345,6 +3432,13 @@ cx.y_axis.numFmt = "#,##0"
 cx.x_axis.delete = False
 cx.y_axis.delete = False
 xg.ws.add_chart(cx, f"B{XG_CHART_ROW}")
+
+# ====================================================================================== live drawings, flow diagram, CAD set (layout_tabs.py)
+layout_tabs.ga(globals())
+layout_tabs.flow(globals())
+layout_tabs.drawings(globals())
+layout_tabs.sweep(globals())
+layout_tabs.dashboard(globals())
 
 # ====================================================================================== Cover
 from openpyxl.drawing.image import Image as XLImage
@@ -3377,11 +3471,12 @@ lab.font = font("C9D3E6", True, 9)
 lab.alignment = Alignment(horizontal="right", vertical="center")
 bd = cv.put(2, 8, '=IF(Checks_Failing=0,"OK: all checks pass","ERROR: "&Checks_Failing&" failing")', "white", bold=True, size=9)
 bd.alignment = Alignment(horizontal="center", vertical="center")
-cv.ws.conditional_formatting.add("H2", FormulaRule(formula=["Checks_Failing=0"], font=Font(name="Arial", color="006100", bold=True), fill=fill("C6EFCE")))
-cv.ws.conditional_formatting.add("H2", FormulaRule(formula=["Checks_Failing<>0"], font=Font(name="Arial", color="9C0006", bold=True), fill=fill("FFC7CE")))
-TEMPLATE_DATE = "27 Nov 2026"
+cv.ws.conditional_formatting.add("H2", FormulaRule(formula=['LEFT($H$2,2)="OK"'], font=Font(name="Arial", color="006100", bold=True), fill=fill("C6EFCE")))
+cv.ws.conditional_formatting.add("H2", FormulaRule(formula=['LEFT($H$2,2)<>"OK"'], font=Font(name="Arial", color="9C0006", bold=True), fill=fill("FFC7CE")))
+TEMPLATE_DATE, UPDATED = "27 Nov 2026", "24 Dec 2026"
 cv.section(7, "Model summary", 3, 4)
-summ = [("Last updated", TEMPLATE_DATE, True),
+summ = [("Last updated", UPDATED, True),
+        ("Template dated", TEMPLATE_DATE, False),
         ("Status", '=IF(Checks_Failing=0,"OK: all checks pass","ERROR: "&Checks_Failing&" checks failing")', True),
         ("Live case", "=Live_Case_Name", False),
         ("Recommended option", "=Recommended", True),
@@ -3398,21 +3493,24 @@ for i, (lab_, f_, b_) in enumerate(summ):
     c_.alignment = Alignment(horizontal="left")
     for cc in (3, 4):
         cv.ws.cell(row=rr, column=cc).border = Border(bottom=thin)
-cv.ws.conditional_formatting.add("D9", FormulaRule(formula=["Checks_Failing=0"], font=Font(name="Arial", color="006100", bold=True)))
-cv.ws.conditional_formatting.add("D9", FormulaRule(formula=["Checks_Failing<>0"], font=Font(name="Arial", color="9C0006", bold=True)))
+cv.ws.conditional_formatting.add("D10", FormulaRule(formula=['LEFT($D$10,2)="OK"'], font=Font(name="Arial", color="006100", bold=True)))
+cv.ws.conditional_formatting.add("D10", FormulaRule(formula=['LEFT($D$10,2)<>"OK"'], font=Font(name="Arial", color="9C0006", bold=True)))
 cv.section(7, "Formatting key", 6, 8)
-key = [("1,234", "input", "Assumption you may change (Toggles, Inputs)"), ("1,234", "app", "Written by the app for the side check only"),
-       ("1,234", "calc", "Formula"), ("1,234", "link", "Link to another tab"), ("OK", "check", "Check passes"), ("ERROR", "check0", "Check fails")]
-for i, (v, role, txt) in enumerate(key):
+key = [("Input", "1,234", "input", "Assumption you may change (Toggles, Inputs)"), ("From the app", "1,234", "app", "Written by the app for the side check only"),
+       ("Formula", "1,234", "calc", "Calculated on the same tab"), ("Link", "1,234", "link", "Read from another tab"), ("Check, good", "OK", "check", "The check passes"), ("Check, bad", "ERROR", "check0", "The check fails")]
+for i, (nm0, v, role, txt) in enumerate(key):
     rr = 8 + i
     c = cv.put(rr, 7, v, {"check": "calc", "check0": "calc"}.get(role, role), align="center")
     if role == "check":
         c.fill, c.font = fill("C6EFCE"), font("006100", True)
     if role == "check0":
         c.fill, c.font = fill("FFC7CE"), font("9C0006", True)
+    cv.put(rr, 6, nm0, "label", bold=True)
     cv.put(rr, 8, txt, "note")
-cv.section(19, "Contents", 3, 4)
-rr = 20
+    for cc in (6, 7, 8):
+        cv.ws.cell(row=rr, column=cc).border = Border(bottom=hair)
+cv.section(20, "Contents", 3, 4)
+rr = 21
 for gname, gcol, names_ in GROUPS:
     for cc in (3, 4):
         cv.ws.cell(row=rr, column=cc).fill = fill(LGREY)
@@ -3431,25 +3529,29 @@ for gname, gcol, names_ in GROUPS:
             cv.ws.cell(row=rr, column=cc).border = Border(bottom=hair)
         rr += 1
 COVER_END = rr
-cv.section(15, "Macros (buttons on Toggles and Dashboard)", 6, 8)
+cv.section(15, "Macros (buttons on the tabs)", 6, 8)
 macros = [("Run scenarios", "Cases 1 to 9; NPV, IRR and payback to Roll-Up"), ("New Monte Carlo draw", "Fresh random numbers for the 1,000 live runs"),
           ("Run operating cases", "All 12 operating cases to Operability"), ("Solve breakevens", "Gas price and capital for zero NPV (Goal Seek)"),
           ("Solve hurdle capital", "Capital at which IRR equals the hurdle"), ("Snapshot outputs", "Adds the live results to the log on Roll-Up"),
           ("Next / previous case", "Steps the live case through cases 1 to 9"), ("Expand / collapse", "Opens or closes the grouped detail rows"),
           ("Lock / unlock model", "Protects formulas; blue inputs stay editable"), ("Check model", "Recalculates; jumps to the first failing check"),
-          ("Reset toggles", "Case 1, default switches, overrides cleared"), ("Export PDF pack", "Cover, Dashboard, Roll-Up, Sensitivity, Checks")]
+          ("Reset toggles", "Case 1, default switches, overrides cleared"), ("Export PDF pack", "Cover, Dashboard, Roll-Up, Sensitivity, Checks"),
+          ("Run sweep", "Any driver over a range, one full redesign per point"), ("Export DXF", "The live equipment drawing as an AutoCAD file"),
+          ("Next exchanger", "Steps GA_Live through the exchangers of S2"), ("Drawing buttons", "Next, previous, zoom and PDF of a CAD sheet"),
+          ("Switch pipe sizes", "As drawn, or resized for the live case"), ("Switch loop values", "Pump, oil and metal: design values or the layout"),
+          ("Export line list", "Piping as a .csv file")]
 for i, (m_, txt) in enumerate(macros):
     rr = 16 + i
-    cv.put(rr, 7, m_, "label", bold=True)
+    cv.put(rr, 6, m_, "label", bold=True)
     cv.put(rr, 8, txt, "note")
-    for cc in (7, 8):
+    for cc in (6, 7, 8):
         cv.ws.cell(row=rr, column=cc).border = Border(bottom=hair)
-cv.section(29, "Go to", 6, 8)
-COVER_BTN_ROW = 30
+cv.section(17 + len(macros), "Go to", 6, 8)
+COVER_BTN_ROW = 18 + len(macros)
 cv.section(COVER_END + 1, "Notes", 3, 8)
 notes = ["Capital is an AACE Class 5 estimate (−30 %/+50 %): use it to rank options, not to sanction spend.",
          "Every number is a blue input (Toggles, Inputs, Matches) or a formula. Pick a case on Toggles and the whole design follows: streams, pinch, exchangers, loop, capital and economics.",
-         "Macros need Enable Content. If Excel blocks them on a downloaded copy: right-click the file, Properties, tick Unblock.",
+         "Macros: choose Enable Content (Windows) or Enable Macros (Mac). If Windows blocks a downloaded copy: right-click the file, Properties, tick Unblock.",
          "Figures are screening estimates for a representative plant, not a specific facility."]
 for i, t in enumerate(notes):
     rr = COVER_END + 2 + i
@@ -3496,6 +3598,8 @@ def nom_block(title, rows, heads=("Tag", "Meaning", "What it is")):
         nm_.put(rr, 3, row[1], "label")
         c = nm_.put(rr, 4, row[2], "note", wrap=True)
         nm_.ws.merge_cells(start_row=rr, start_column=4, end_row=rr, end_column=7)
+        nm_.ws.row_dimensions[rr].height = 13.5 if len(row[2]) <= 112 else 25
+        c.alignment = Alignment(vertical="center", wrap_text=True)
         for cc in range(2, 8):
             nm_.ws.cell(row=rr, column=cc).border = Border(bottom=hair)
     r_ = r_ + 2 + len(rows) + 1
@@ -3522,12 +3626,15 @@ NOM_LAST = r_
 nm_.print_setup(f"A1:H{NOM_LAST}", landscape=False)
 
 # hide everything outside each model area
-EXTENT = {"Dashboard": (85, 26), "Cover": (COVER_END + 6, 9)}
+EXTENT = {"Dashboard": (102, 26), "Cover": (COVER_END + 6, 9)}
 for n in ORDER:
     S[n].finish(*EXTENT.get(n, (None, None)))
 # code names for VBA
 for i, n in enumerate(ORDER):
     S[n].ws.sheet_properties.codeName = "sh" + n.replace("-", "").replace("_", "")
+wb.properties.creator = wb.properties.lastModifiedBy = "Trevor van den Heuvel"
+wb.properties.title = "Heat Recovery Retrofit: Sour-Gas Plant"
+wb.properties.subject = "CHE 482 Individual Project, University of Waterloo"
 wb.save(OUT)
 AMAP["sheets"] = ORDER
 AMAP["names"] = NAMES
