@@ -52,6 +52,44 @@ const WHY_CASES = [["Kick-off", {}], ["Small sour plant", { capacity: 40, acidGa
   ["No carbon value", { carbonPct: 0 }], ["Capital +50 %", { capexFactor: 1.5 }], ["Gas $1.50 and carbon 50 %", { gasPrice: 1.5, carbonPct: 50 }]];
 const robust = WHY_CASES.map(([lab, ch]) => { const mm = SF.compute(ch); const top = ["S4", "S1", "S2"].reduce((a, k) => mm[k].econ.npv > mm[a].econ.npv ? k : a, "S2");
   return { lab, top, s2: mm.S2.econ.npv, s4: mm.S4.econ.npv, s1: mm.S1.econ.npv, rec: mm.recommended.id }; });
+// ---------------------------------------------------------------- numbers behind the charts of the report
+const opts4 = ["A", "S4", "S1", "S2"], sum = a => a.reduce((x, y) => x + y, 0), W = SF.WEIGHTS;
+const need = sum(m.streams.filter(s => s.type === "cold").map(s => s.cp * Math.abs(s.ts - s.tt)));
+const rec = (id, f) => sum(m[id].n.exchangers.filter(x => x.type === "recovery" && f(x)).map(x => x.duty));
+const old = m.base.recovered, mix = {                                             // how the heating demand of today's plant is met, kW
+  A: { fired: m.base.qh, old, fresh: 0, exhaust: 0, avoided: 0 },
+  S4: { fired: m.S4.qh, old, fresh: 0, exhaust: 0, avoided: need - old - m.S4.qh },
+  S1: { fired: m.S1.qh, old, fresh: rec("S1", () => true) - old, exhaust: 0, avoided: 0 },
+  S2: { fired: o.qh, old, fresh: rec("S2", x => !x.viaLoop) - old, exhaust: rec("S2", x => x.viaLoop), avoided: 0 } };
+Object.values(mix).forEach(v => { if (Math.abs(sum(Object.values(v)) - need) > 1) throw new Error("heat demand does not add up"); });
+const scores = m.matrix.map(r => ({ id: r.option.id, total: r.total, parts: Object.fromEntries(Object.keys(W).map(k => [k, r.scores[k] * W[k] / 100])) }));
+const disc = (fl, r) => { let c = 0; return fl.map((v, t) => (c += v / Math.pow(1 + r, t))); };
+const cash = Object.fromEntries(["S4", "S1", "S2"].map(id => [id, { plain: disc(m[id].econ.flows, 0), disc: disc(m[id].econ.flows, m.econIn.discountRate) }]));
+const e = o.econ, npvParts = { fuel: e.pvFuel, carbon: e.pvCarbon, power: e.pvPower, om: e.pvOm, tax: e.pvTax, capital: -o.capex, npv: e.npv };
+if (Math.abs(sum(Object.values(npvParts)) - 2 * e.npv) > 1) throw new Error("NPV parts do not add up");
+const npvAt = ch => SF.compute(ch).S2.econ.npv, D0 = m.inp;
+const tornado = [["Realized carbon value", { carbonPct: 20 }, { carbonPct: 100 }, "20 %", "100 %"], ["Gas price", { gasPrice: D0.gasPrice * 0.6 }, { gasPrice: D0.gasPrice * 1.6 }, "$1.64/GJ", "$4.37/GJ"],
+  ["Discount rate", { discountPct: 12 }, { discountPct: 8 }, "12 %", "8 %"], ["Capital cost", { capexFactor: 1.5 }, { capexFactor: 0.7 }, "+50 %", "−30 %"],
+  ["Utilization", { utilPct: 75 }, { utilPct: 95 }, "75 %", "95 %"], ["Project life", { life: 15 }, { life: 25 }, "15 years", "25 years"]]
+  .map(([lab, lo, hi, a, b]) => ({ lab, lo: npvAt(lo), hi: npvAt(hi), loLab: a, hiLab: b }));
+const carbonLines = [1.5, D0.gasPrice, 4.5].map(g => ({ gas: g, npv: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(c => [c, npvAt({ gasPrice: g, carbonPct: c })]) }));
+const sizes = [20, 40, 60, 80, 100, 125, 150, 175, 200, 225, 250].map(c => { const x = SF.compute({ capacity: c }); return { size: c, S2: x.S2.econ.npv, S4: x.S4.econ.npv, S1: x.S1.econ.npv, capex: x.S2.capex, cut: 1 - x.S2.qh / x.base.qh }; });
+const hxNew = sum(n.exchangers.filter(x => x.type === "recovery" && !x.viaLoop).map(x => x.costNew || 0)), equip = hxNew + L.costs.whru + sum(L.costs.users) + L.costs.pump + L.costs.allowance;
+const capital = { whru: L.costs.whru, reboiler: sum(L.costs.users), pump: L.costs.pump, allowance: L.costs.allowance, e03: hxNew, install: equip * 0.3, contingency: equip * 1.3 * 0.2, total: o.capex };
+if (Math.abs(sum(Object.values(capital)) - 2 * o.capex) > 1) throw new Error("capital parts do not add up");
+// operating cost of the heating and cooling system in the first year, plant today against the plant with S2
+const q5 = o.q5rec, off = 1 - m.inp.inletPct / 100, y1 = e.annual[0], EC = m.econIn;
+const yearCost = (qh, qc, kw, om) => { const gj = qh / EC.heaterEfficiency * EC.hours * 0.0036 * y1.u; return { mw: qh / 1000, gj, co2: gj * EC.emissionFactor, fuel: gj * y1.gasPrice, carbon: gj * EC.emissionFactor * y1.carbon, power: (qc * EC.fanFactor + kw) * EC.hours / 1000 * y1.u * EC.powerPrice, om }; };
+const opex = { today: yearCost(m.base.qh - off * q5, m.base.qc, 0, 0), s2: yearCost(o.qh, m.base.qc - o.dQc, (o.pumpKw || 0) + (o.dpKw || 0), y1.om) };
+{ const t = v => v.fuel + v.carbon + v.power + v.om, saved = y1.fuelSaving + y1.carbonSaving + y1.powerSaving - y1.om; if (Math.abs(t(opex.today) - t(opex.s2) - saved) > 1) throw new Error("operating costs do not match the cash flow"); }
+// thermal resistances behind each design coefficient, m2.K/kW
+const oilH = 1 / (1 / U0("E-01").u - 1 / by.get("C2").h), resist = [["E-01", oilH, OM.foulR("OIL"), OM.foulR("C2"), by.get("C2").h, U0("E-01").ud], ...["E-02", "E-03", "E-04"].map(id => { const x = U0(id); return [id, by.get(x.hot).h, OM.foulR(x.hot), OM.foulR(x.cold), by.get(x.cold).h, x.ud]; }),
+  ["WHRU", 1 / (1 / L.uW - 1 / oilH), OM.foulR("H6"), OM.foulR("OIL"), oilH, L.uWf]].map(([id, hh, rh, rc, hc, ud]) => { const r = { id, hot: 1 / hh, foulHot: rh, foulCold: rc, cold: 1 / hc, ud }; if (Math.abs((r.hot + r.foulHot + r.foulCold + r.cold) * ud - 1) > 2e-3) throw new Error("resistances of " + id); return r; });
+function U0(id) { return units("S2").find(x => x.id === id); }
+const flux = [140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200].map(t => [t, L.users[0].u * (t - 121)]);
+const bypassCases = rg.cases.filter(c => c.season === "winter").map(c => ({ f: c.f, clean: c.clean, ...Object.fromEntries(c.rows.map(r => [r.id, Math.max(0, r.bypass)])), "E-01": Math.max(0, c.loop.users[0].bypass), damper: Math.max(0, c.loop.whru.divert), flux: c.loop.maxFlux, fired: c.fired }));
+const charts = { need, mix, scores, weights: W, cash, npvParts, tornado, carbonLines, sizes, capital, opex, resist, flux, bypassCases };
+
 const out = { robust,
   version: require("../desktop/package.json").version, base: { qh: m.base.qh, qc: m.base.qc, recovered: m.base.recovered }, inp: m.inp, inletPct: m.inp.inletPct,
   streams, procTargets: pt(m.targetsProc), allTargets: pt(m.targetsAll), s2Targets: pt(n.targets),
@@ -77,6 +115,6 @@ const out = { robust,
     series: t.series.map(p => [p.t, p.pct]) })),
   mcNpv: mc.runs.map(r => r.npv), composite: { hot: m.composite.hot, cold: m.composite.cold },
   tac: A.tac ? { best: A.tac.best, pts: A.tac.pts.map(p => ({ dt: p.dt, tac: p.tac, area: p.area, units: p.units })) } : null,
-  exergy,
+  exergy, charts,
 };
 process.stdout.write(JSON.stringify(out, (k, v) => (typeof v === "number" ? +v.toPrecision(10) : v), 1));
