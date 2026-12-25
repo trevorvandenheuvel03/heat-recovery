@@ -2,7 +2,9 @@
 Unicode true
 ManifestDPIAware true
 !define APPNAME "Heat Recovery"
-!define VERSION "1.13.0"
+!ifndef VERSION
+  !define VERSION "1.14.0"            ; build.sh passes the version from package.json
+!endif
 !define EXE "Heat Recovery.exe"
 !define UNINST "Uninstall Heat Recovery.exe"
 !define UKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HeatRecovery"
@@ -16,7 +18,7 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 BrandingText "Trevor van den Heuvel, CHE 482"
 
-VIProductVersion "1.13.0.0"
+VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileDescription" "${APPNAME} Setup"
 VIAddVersionKey "CompanyName" "Trevor van den Heuvel"
