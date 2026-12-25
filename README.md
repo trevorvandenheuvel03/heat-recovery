@@ -10,11 +10,11 @@ Trevor van den Heuvel, University of Waterloo.
 
 | Version | Runs on | How to get it |
 |---|---|---|
-| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 1.13.0.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
+| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 1.14.0.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
 | Phone and tablet app | iPhone, iPad, Android (also Mac and Chromebook) | Put the `web/` folder online once (steps below), open the address on the phone, then add it to the home screen. After the first visit it opens from its own icon, full screen, and works offline. |
 | Single file | Any computer with Edge or Chrome | Double-click `app/Heat Recovery.html`. Nothing to install. |
 
-All three are the same app (version 1.13.0) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build with Claude, which are optional.
+All three are the same app (version 1.14.0) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build with Claude, which are optional.
 
 ## What the app shows
 
@@ -32,16 +32,25 @@ All three are the same app (version 1.13.0) and none of them needs Claude or an 
 File, Save report as PDF writes one document with the design basis, option comparison, targets, network, operability, NPV range, validation, model checks and sources.
 
 File, Export Excel model (Ctrl+E) writes the current case into a macro-enabled Excel model (`.xlsm`) laid out like a bank model. The workbook does its own
-calculation from typed inputs: Streams, Targets (problem table), Matches (stream pairs and duty limits), Network, HEN (heat by temperature interval), HX_Select and HX_Trials
-(126 shell arrangements rated for each exchanger, cheapest that passes), HX_S1 and HX_S2 (data sheets), HotOil, Mech (thickness, tubesheets, nozzles), Operability, Trip, Exergy, Capex,
-Piping (line list, loop pressure drop, pump, expansion tank and ducts from the 3D layout), three cash-flow tabs, Sensitivity, Sweep and MC (1,000 live runs). Picking another case on Toggles, plant size and acid gas included, redesigns the plant.
-Flow shows the numbers of the live case on the flow diagram, GA_Live redraws the exchangers and the exhaust coil to scale, and Drawings holds the 13 CAD sheets with a check that says whether each still fits the live case. Checks tests every step, and App_Check
-compares the results with the app; nothing in the calculation reads it.
+calculation from typed inputs, in 30 tabs behind seven dividers:
+
+| Section | Tabs |
+|---|---|
+| Start | Cover, Model Map (shapes that show how the tabs connect and how the numbers roll up to NPV; click one to open its tab) |
+| Inputs | Inputs (pick a case, change prices, plant size and switches, and read the four options and all nine cases on the same page), Assumptions (the key ones first, then every number with its source and how firm it is) |
+| Results | Dashboard, Options Summary (decision matrix), Sensitivity (tornado, breakevens, grids, redesign sweep), Monte Carlo (1,000 live runs) |
+| Process Design | Stream Table, Pinch Targets, Stream Matches, Heat by Interval |
+| Equipment | Exchanger Sizing (126 shell arrangements rated for each exchanger, cheapest that passes), Exchanger Network, Hot Oil Loop, Data Sheets, Mechanical, Piping |
+| Financials | Capital Cost, DCF (S1, S2 and S4), NPV Waterfall, With vs Without (the plant today against the project), Forecast (income statement, cash flow, balance sheet) |
+| Operation | Operability, Turbine Trip, Exergy |
+| Backup | Drawings (pictures of the 13 CAD sheets and the 3D model, with a check that says whether they still fit the live case), Checks (every balance, and the comparison with the app), Nomenclature, Sizing Trials |
+
+Inputs are blue on pale yellow, formulas black, links green. Picking another case on Inputs, plant size and acid gas included, redesigns the plant. Nothing in the calculation reads the results the app writes on Checks.
 PFD has a 3D model view: the plant built to plot-plan scale with the option's exchangers, coolers and hot-oil loop, piping by service and click-for-data on every item. File > Nomenclature (also in Help, the Network key and the 3D view) explains every tag and term; heater duties are tagged F- and air coolers AC- so they never read like stream IDs H1 and C1. The Value screen shows which option wins across gas price and carbon value.
 
 The 3D view has a guided Tour (Record video saves it for slides), Save image, a Temperature view that colours every line by temperature, a Piping take-off that sizes the hot-oil loop and checks its pressure drop, and, for S2, Trip playback of the 30 minutes after a turbine trip.
-Toggles also hold a carbon price path (legislated, frozen, accelerated), a commercial operation delay, straight-line or CCA Class 43.1 tax depreciation and an IRR hurdle; the option tabs report XNPV, XIRR, discounted payback, profitability index and cash-on-cash multiple.
-Macros: Run scenarios, Run Monte Carlo, Run operating cases, Run sweep, Export DXF (the live exchanger drawing for AutoCAD), Export line list, Switch pipe sizes, Switch loop values, Next exchanger, drawing buttons (next, previous, zoom, PDF), Solve breakevens and Solve hurdle capital (Goal Seek), Snapshot outputs and Clear log, Next and previous case, Expand and collapse all, Lock and unlock model, Check model, Reset toggles and Export PDF pack. They run in Excel for Windows and for Mac. The workbook works without macros; only the macro tables stay empty.
+In the workbook, Inputs also holds a carbon price path (legislated, frozen, accelerated), a delay before operation, straight-line or CCA Class 43.1 tax depreciation and an IRR hurdle; the DCF tab reports XNPV, XIRR, discounted payback, profitability index and cash multiple.
+Macros: Run all cases, Next and previous case, Switch option, Snapshot and Clear snapshots, Run Monte Carlo, Run operating cases, Run sweep, Solve breakevens and Solve hurdle capital (Goal Seek), Switch pipe sizes, Switch loop values, Export line list, drawing buttons (next, previous, zoom, PDF), Expand and collapse all, Lock and unlock model, Check model, Reset inputs and Export PDF pack. They run in Excel for Windows and for Mac. The workbook works without macros; only the macro tables stay as they were last run.
 
 ## Projects and saving
 
@@ -78,12 +87,12 @@ Note: on a free GitHub account the repository and the site are public, so anyone
 | `web/` | The installable phone and tablet version (page, offline cache, icons). |
 | `desktop/` | Windows app (Electron) and its installer script. |
 | `src/` | Source code. `engine.js` (pinch analysis, network synthesis, economics), `simple.js` (plant model and option set), `operate.js` (hot-oil loop, off-design rating, trip, control, tube rupture, fouling, total annualised cost), `cad.js` (mechanical sizing and DXF drawings), `xlexport.js` (Excel export), `app-template.html` (interface), `sw_template.js` (offline cache). |
-| `excel/` | Excel model builder: `build_model.py` (workbook and formulas), `make_xlsm.py` (macros and buttons), `vba/ModelMacros.bas` (macro source), `prefill.py` (runs the cases in LibreOffice and saves the tables the macros fill), `out/` (built model). |
+| `excel/` | Excel model builder: `build_model.py` (workbook and formulas), with `inputs_tab.py`, `fin_tabs.py` (DCF, with and without, waterfall, forecast), `layout_tabs.py` (piping, drawings, sweep, dashboard), `map_tabs.py` and `shapes.py` (Model Map, dividers), `charts.py` and `xlkit.py` (styles); `make_xlsm.py` (macros and buttons), `vba/ModelMacros.bas` (macro source), `prefill.py` (runs the cases in LibreOffice and saves the tables the macros fill), `out/` (built model). |
 | `cad/` | `make_dxf.js` writes the equipment drawings from the command line; `check_dxf.py` audits and renders them (needs `ezdxf`). The drawing code itself is `src/cad.js`. |
 | `vendor/` | JSZip 3.10.1 (MIT), used to write the Excel file inside the app. |
 | `reports/` | Submitted deliverables: kick-off deck, meeting minutes, Gantt chart, initial literature review, process-flow slides. |
 | `fonts/` | Barlow typefaces embedded so the app works offline. |
-| `tests/` | Browser tests for the screens, design rules, designer, 3D tools and network; `test_network_export.py` recalculates exported workbooks and compares them with the app; `test_cad.js` checks 1,700 drawings over 400 plants; `audit_workbook.py`, `audit_layout.py` and `stress_workbook.py` audit the workbook. |
+| `tests/` | Browser tests for the screens, design rules, designer, 3D tools and network; `test_network_export.py` recalculates exported workbooks and compares them with the app; `test_cad.js` checks 1,700 drawings over 400 plants; `test_macros.py` runs the macros in LibreOffice; `audit_workbook.py`, `audit_layout.py` and `stress_workbook.py` audit the workbook. |
 
 ## Rebuilding
 

@@ -10,21 +10,22 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from calcbook import Book
 
+M = json.load(open(pathlib.Path(sys.argv[1]).with_name("map.json")))       # which cells to copy: the macros use the same lists
 STAMP = datetime.now(ZoneInfo("America/Toronto")).strftime("%Y-%m-%d %H:%M")
 with Book(sys.argv[1]) as b:
     names = []
     while b.get("Case_First", len(names)):
         names.append(b.get("Case_First", len(names)))
-    res = {"scn": [], "op": [], "be": []}
+    res = {"cases": [], "op": [], "be": []}
     bad = 0
-    for nm in names:
+    for i, nm in enumerate(names):
         b.put("Live_Case_Name", nm)
         b.calc()
-        v = [b.get("Out_NPV_S1"), b.get("Out_NPV_S2"), b.get("Out_NPV_S4"), b.get("Out_IRR_S2"), None, b.get("Out_PB_S2"), b.get("Recommended"), b.get("Live_Gas"), b.get("Live_Carbon"), b.get("Live_Capex"), STAMP]
-        res["scn"].append(v)
+        v = [b.get(q) for q in M["caseOut"]]
+        res["cases"].append(dict(out=v, stamp=STAMP, key=b.get("Case_Key", i)))
         e, f = b.errors(), b.failing()
         bad += len(e) + len(f)
-        print(f"{nm:22s} errors {e[:5]}  failing {f}  S2 NPV {v[1]:,.0f}  recommended {v[6]}", flush=True)
+        print(f"{nm:22s} errors {e[:5]}  failing {f}  S2 NPV {v[1]:,.0f}  best option {v[8]}", flush=True)
     b.put("Live_Case_Name", names[0])
     for season in ("Winter", "Summer"):
         for load in (1, 0.75, 0.5):
@@ -69,7 +70,7 @@ with Book(sys.argv[1]) as b:
     # sweep over plant size, as the Run sweep macro does it
     b.put("Ovr_Capex", None)
     b.calc()
-    SRC = ["Out_FH_A", "Out_FH_S2", "Out_Q_Oil", "Out_Capex_S2", "Out_NPV_S2", "Out_IRR_S2", "Out_PB_S2", "Recommended", "Out_E1n", "Out_E1sid", "Out_Coil", "Out_Oil", "Out_LoopDp", "Out_OilVol", "Layout_Fails", "Checks_Failing"]
+    SRC = M["sweep"]["src"]
     drv, lo, hi, n = "Plant size, MMscf/d", 40, 250, 15
     k = next(i for i in range(30) if b.get("Swp_List", 0, i) == drv)
     b.put("Swp_On", k + 1)

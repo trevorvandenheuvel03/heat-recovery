@@ -30,7 +30,7 @@
       ["H2", "C2", false, "The only process gas hot enough for the 121 °C reboiler plus the approach"],
       ["H2", "C5", false, "The hottest gas gives the smallest exchanger, and only one compressor line is tied in"]],
     S2: [["H6", "C4", false, "Only the exhaust is hot enough for the 204 °C glycol reboiler; the oil is not"],
-      ["H6", "C2", true, "Largest duty. The exhaust is the only hot stream that can cover it, and the oil keeps amine out of the exhaust duct"],
+      ["H6", "C2", true, "Largest duty; only the exhaust can cover it. Oil keeps amine out of the exhaust duct"],
       ["H3", "C1", false, "Already in the plant"],
       ["H1", "C5", false, "Raw gas on both sides, so a tube leak does not reach the sales gas"],
       ["H5", "C3", false, "Already in the plant"]] }, MIN_DUTY = 250;

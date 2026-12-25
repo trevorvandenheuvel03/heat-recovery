@@ -1,4 +1,5 @@
-"""Finds numbers too wide for their column (Excel shows ###) and text that is cut off by the next cell.
+"""Finds numbers too wide for their column (Excel shows ###), text that is cut off by the next cell,
+and charts or pictures that sit on hidden rows, on filled cells or on each other.
 
     python3 tests/audit_layout.py excel/out/model.xlsx
 """
@@ -27,7 +28,7 @@ bad = []
 with Book(sys.argv[1]) as bk:
     for ws in wb:
         sh = bk.doc.Sheets.getByName(ws.title)
-        maxr = 30 if ws.title in ("HX_Trials", "MC") else 40 if ws.title.startswith("Trip") else ws.max_row
+        maxr = 30 if ws.title in ("Sizing Trials", "Monte Carlo") else 40 if ws.title.startswith("Turbine Trip") else ws.max_row
         W = {}
         for c in range(1, ws.max_column + 2):
             d = ws.column_dimensions.get(CL(c))
@@ -83,6 +84,56 @@ with Book(sys.argv[1]) as bk:
                     room = own + 40
                 if need > room:
                     bad.append((ws.title, cell.coordinate, "cut off", t))
+
+# charts and pictures: a chart over hidden rows is squeezed flat, one over filled cells hides them
+def covers(ws, d):
+    """Rows and columns covered: (first row, last row, first column, last column), and whether it was squeezed."""
+    a = d.anchor
+    if not (hasattr(a, "_from") and hasattr(a, "ext")):
+        return None
+    chart = hasattr(d, "plot_area")
+    wide, tall = a.ext.width / 9525, a.ext.height / 12700
+    r, left, squeezed = a._from.row + 1, a._from.rowOff / 12700 + tall, False
+    r0 = r
+    while left > 1:
+        x = ws.row_dimensions.get(r)
+        h = 0 if x is not None and x.hidden else x.height if x is not None and x.height else None
+        if h is None:                                                     # no height of its own: hidden with the unused rows
+            squeezed = ws.sheet_format.zeroHeight
+            h = 13.5
+        left -= h
+        r += 1
+    c, left = a._from.col + 1, a._from.colOff / 9525 + wide
+    c0 = c
+    while left > 1:
+        left -= COLS.get(c, 64)
+        c += 1
+    return r0, r - 1, c0, c - 1, squeezed
+
+
+for ws in wb:
+    COLS = {}
+    for k, d in ws.column_dimensions.items():
+        lo = d.min or openpyxl.utils.column_index_from_string(k)
+        for c in range(lo, min(d.max or lo, 200) + 1):
+            COLS[c] = 0 if d.hidden else (d.width or 8.43) * 7 + 5
+    boxes = []
+    for d in list(ws._charts) + list(ws._images):
+        q = covers(ws, d)
+        if q is None:
+            continue
+        r0, r1, c0, c1, squeezed = q
+        what = f"{CL(c0)}{r0}:{CL(c1)}{r1}"
+        if squeezed:
+            bad.append((ws.title, what, "chart runs into hidden rows", ""))
+        hit = [ws.cell(r, c).coordinate for r in range(r0, r1) if not ws.row_dimensions[r].hidden for c in range(c0, c1) if ws.cell(r, c).value is not None and COLS.get(c, 64)]
+        if hit:
+            bad.append((ws.title, what, "chart covers filled cells", " ".join(hit[:6])))
+        for o in boxes:
+            if r0 < o[1] and o[0] < r1 and c0 < o[3] and o[2] < c1:
+                bad.append((ws.title, what, "charts overlap", str(o)))
+        boxes.append((r0, r1, c0, c1))
+
 seen = {}
 for b in bad:
     seen.setdefault((b[0], b[2].split(",")[0], b[3]), b)

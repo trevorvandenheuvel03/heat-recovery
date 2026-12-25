@@ -11,7 +11,7 @@ from xlkit import is_link, BLUE, GREEN, BLACK
 path = sys.argv[1]
 f, v = openpyxl.load_workbook(path), openpyxl.load_workbook(path, data_only=True)
 bad, n = [], {"formula": 0, "input": 0}
-INDEX_OK = {"Targets": {5, 15}, "CF_S1": None, "CF_S2": None, "CF_S4": None, "Trip": None, "GA_Data": {5, 10, 11, 13, 16, 17, 18, 19, 32}}   # counters: interval numbers, years, seconds, rows and columns of the drawing index
+INDEX_OK = {"Pinch Targets": {5, 15}, "DCF": None, "Turbine Trip": None, "Drawings": {8}}   # counters: interval numbers, years, seconds, rows of the drawings
 for ws in f:
     if ws.title in ("Cover", "Dashboard", "Nomenclature"):
         continue
@@ -30,7 +30,7 @@ for ws in f:
             elif isinstance(c.value, (int, float)):
                 if col == BLUE:
                     n["input"] += 1
-                elif ws.title in INDEX_OK and (INDEX_OK[ws.title] is None or c.column in INDEX_OK[ws.title]) or (isinstance(c.value, int) and 0 <= c.value <= 60 and ws.title in ("Targets", "Streams", "Trip")):
+                elif ws.title in INDEX_OK and (INDEX_OK[ws.title] is None or c.column in INDEX_OK[ws.title]) or (isinstance(c.value, int) and 0 <= c.value <= 60 and ws.title in ("Pinch Targets", "Stream Table", "Turbine Trip")):
                     pass
                 else:
                     bad.append((ws.title, c.coordinate, f"typed-in number not blue: {c.value}"))

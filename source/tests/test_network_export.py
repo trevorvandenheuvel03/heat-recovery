@@ -2,7 +2,7 @@
 
 Run from the source folder after python build_app.py:
     python tests/test_network_export.py [folder for the exported files]
-The exported workbooks are recalculated in LibreOffice and their App_Check tab is read back.
+The exported workbooks are recalculated in LibreOffice and their comparison with the app on Checks is read back.
 Uses the browser named in CHROME, or Playwright's own Chromium. Exits with status 1 if any check fails.
 """
 import base64, json, os, pathlib, re, sys, tempfile

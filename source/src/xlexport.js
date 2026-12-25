@@ -1,8 +1,8 @@
 /* ==========================================================================
    EXCEL MODEL EXPORT (CHE 482)
    The workbook does its own calculation. The app hands it two things:
-   1. the inputs of the current case, written into the blue cells of case 1;
-   2. the app's own results, written into App_Check for the side check.
+   1. the inputs of the current case, written into the input cells of case 1;
+   2. the app's own results, written into Checks for the comparison.
    patchWorkbook() writes both into the template (JSZip), forces a full
    recalculation when the file is opened, and returns the file bytes.
    ========================================================================== */
@@ -29,11 +29,11 @@
 
   /* ------------------------------------------------------------------ writing into the template */
   const xmlEsc = s => String(s).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
-  // { "Toggles": { D12: 2.73, ... }, "App_Check": { E7: 100, ... } }
+  // { "Inputs": { E28: 2.73, ... }, "Checks": { D77: 100, ... } }
   function cellsFor(data, map) {
     const out = {}, put = (sheet, ref, v) => { (out[sheet] = out[sheet] || {})[ref] = v; };
     Object.entries(map.cells).forEach(([k, c]) => { const v = data.inputs[k]; if (v === undefined) return; put(c.sheet, c.ref, c.map ? c.map[String(v)] : v * (c.mult || 1)); });
-    map.results.forEach(r => { const v = data.results[r.key]; put("App_Check", r.ref, v === undefined ? "" : v); });
+    map.results.forEach(r => { const v = data.results[r.key]; put(map.appSheet, r.ref, v === undefined ? "" : v); });
     Object.entries(map.sim || {}).forEach(([id, c]) => put(c.sheet, c.ref, data.sim[id]));
     return out;
   }
