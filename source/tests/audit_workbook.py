@@ -11,7 +11,7 @@ from xlkit import is_link, BLUE, GREEN, BLACK
 path = sys.argv[1]
 f, v = openpyxl.load_workbook(path), openpyxl.load_workbook(path, data_only=True)
 bad, n = [], {"formula": 0, "input": 0}
-INDEX_OK = {"Targets": {5, 15}, "CF_S1": None, "CF_S2": None, "CF_S4": None, "Trip": None}   # counters: interval numbers, years, seconds
+INDEX_OK = {"Targets": {5, 15}, "CF_S1": None, "CF_S2": None, "CF_S4": None, "Trip": None, "GA_Data": {5, 10, 11, 13, 16, 17, 18, 19, 32}}   # counters: interval numbers, years, seconds, rows and columns of the drawing index
 for ws in f:
     if ws.title in ("Cover", "Dashboard", "Nomenclature"):
         continue

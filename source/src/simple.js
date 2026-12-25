@@ -32,7 +32,7 @@
     S2: [["H6", "C4", false, "Only the exhaust is hot enough for the 204 °C glycol reboiler; the oil is not"],
       ["H6", "C2", true, "Largest duty. The exhaust is the only hot stream that can cover it, and the oil keeps amine out of the exhaust duct"],
       ["H3", "C1", false, "Already in the plant"],
-      ["H1", "C5", false, "Same raw gas at the same pressure on both sides, so a tube leak does not reach the sales gas"],
+      ["H1", "C5", false, "Raw gas on both sides, so a tube leak does not reach the sales gas"],
       ["H5", "C3", false, "Already in the plant"]] }, MIN_DUTY = 250;
   const WEIGHTS = { npv: 30, co2: 20, capex: 15, payback: 10, units: 15, robust: 10 };
   const DEFAULTS = { capacity: 100, acidGasPct: 2, utilPct: 90, inletHeater: true, dTmin: 10, gasPrice: 2.73, carbonPct: 100, discountPct: 10, s4CutPct: 15, stackT: 150, capexFactor: 1, life: 20, fouling: true, inletPct: 58, oilSupply: 165, units: "mscf" };

@@ -15,6 +15,7 @@ cache = {}
 
 
 def px(text, size, bold, italic):
+    text = max(text.replace("\r", "").split("\n"), key=len)                # the longest line of a cell with line breaks
     k = (round(size * 4), bold, italic)
     if k not in cache:
         cache[k] = ImageFont.truetype(FONT % ("BoldItalic" if bold and italic else "Bold" if bold else "Italic" if italic else "Regular"), 100)

@@ -10,11 +10,11 @@ Trevor van den Heuvel, University of Waterloo.
 
 | Version | Runs on | How to get it |
 |---|---|---|
-| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 1.12.1.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
+| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 1.13.0.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
 | Phone and tablet app | iPhone, iPad, Android (also Mac and Chromebook) | Put the `web/` folder online once (steps below), open the address on the phone, then add it to the home screen. After the first visit it opens from its own icon, full screen, and works offline. |
 | Single file | Any computer with Edge or Chrome | Double-click `app/Heat Recovery.html`. Nothing to install. |
 
-All three are the same app (version 1.12.1) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build with Claude, which are optional.
+All three are the same app (version 1.13.0) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build with Claude, which are optional.
 
 ## What the app shows
 
@@ -34,13 +34,14 @@ File, Save report as PDF writes one document with the design basis, option compa
 File, Export Excel model (Ctrl+E) writes the current case into a macro-enabled Excel model (`.xlsm`) laid out like a bank model. The workbook does its own
 calculation from typed inputs: Streams, Targets (problem table), Matches (stream pairs and duty limits), Network, HEN (heat by temperature interval), HX_Select and HX_Trials
 (126 shell arrangements rated for each exchanger, cheapest that passes), HX_S1 and HX_S2 (data sheets), HotOil, Mech (thickness, tubesheets, nozzles), Operability, Trip, Exergy, Capex,
-three cash-flow tabs, Sensitivity and MC (1,000 live runs). Picking another case on Toggles, plant size and acid gas included, redesigns the plant. Checks tests every step, and App_Check
+Piping (line list, loop pressure drop, pump, expansion tank and ducts from the 3D layout), three cash-flow tabs, Sensitivity, Sweep and MC (1,000 live runs). Picking another case on Toggles, plant size and acid gas included, redesigns the plant.
+Flow shows the numbers of the live case on the flow diagram, GA_Live redraws the exchangers and the exhaust coil to scale, and Drawings holds the 13 CAD sheets with a check that says whether each still fits the live case. Checks tests every step, and App_Check
 compares the results with the app; nothing in the calculation reads it.
 PFD has a 3D model view: the plant built to plot-plan scale with the option's exchangers, coolers and hot-oil loop, piping by service and click-for-data on every item. File > Nomenclature (also in Help, the Network key and the 3D view) explains every tag and term; heater duties are tagged F- and air coolers AC- so they never read like stream IDs H1 and C1. The Value screen shows which option wins across gas price and carbon value.
 
 The 3D view has a guided Tour (Record video saves it for slides), Save image, a Temperature view that colours every line by temperature, a Piping take-off that sizes the hot-oil loop and checks its pressure drop, and, for S2, Trip playback of the 30 minutes after a turbine trip.
 Toggles also hold a carbon price path (legislated, frozen, accelerated), a commercial operation delay, straight-line or CCA Class 43.1 tax depreciation and an IRR hurdle; the option tabs report XNPV, XIRR, discounted payback, profitability index and cash-on-cash multiple.
-Macros: Run scenarios, Run Monte Carlo, Run operating cases, Solve breakevens and Solve hurdle capital (Goal Seek), Snapshot outputs and Clear log, Next and previous case, Expand and collapse all, Lock and unlock model, Check model, Reset toggles and Export PDF pack. The workbook works without macros; only the macro tables stay empty.
+Macros: Run scenarios, Run Monte Carlo, Run operating cases, Run sweep, Export DXF (the live exchanger drawing for AutoCAD), Export line list, Switch pipe sizes, Switch loop values, Next exchanger, drawing buttons (next, previous, zoom, PDF), Solve breakevens and Solve hurdle capital (Goal Seek), Snapshot outputs and Clear log, Next and previous case, Expand and collapse all, Lock and unlock model, Check model, Reset toggles and Export PDF pack. They run in Excel for Windows and for Mac. The workbook works without macros; only the macro tables stay empty.
 
 ## Projects and saving
 

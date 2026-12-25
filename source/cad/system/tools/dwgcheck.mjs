@@ -1,0 +1,5 @@
+// Read a DWG with two unrelated libraries (acadrust and LibreDWG) and write what each one sees.
+import fs from "fs"; import { init, convertDwgToDxf } from "dwgdxf"; import { LibreDwg, Dwg_File_Type } from "@mlightcad/libredwg-web";
+const src=process.argv[2]; const buf=fs.readFileSync(src);
+try { await init(); const o=await convertDwgToDxf(new Uint8Array(buf)); fs.writeFileSync(src.replace(/\.dwg$/i,"")+".rust.dxf",Buffer.from(o)); console.log("acadrust ok",o.length); } catch(e){ console.log("acadrust FAIL",String(e).slice(0,200)); }
+try { const lib=await LibreDwg.create(process.cwd()+"/node_modules/@mlightcad/libredwg-web/wasm/"); const dwg=lib.dwg_read_data(new Uint8Array(buf).buffer,Dwg_File_Type.DWG); const db=lib.convert(dwg); const n={}; db.entities.forEach(e=>n[e.type]=(n[e.type]||0)+1); console.log("libredwg ok",JSON.stringify(n),"layers",db.tables.LAYER.entries.length); fs.writeFileSync(src.replace(/\.dwg$/i,"")+".libre.json",JSON.stringify(db,(k,v)=>typeof v==="bigint"?Number(v):v)); } catch(e){ console.log("libredwg FAIL",String(e).slice(0,300)); }

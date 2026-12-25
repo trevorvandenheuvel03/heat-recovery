@@ -8,7 +8,7 @@ DESIGN = {"summary": "Sweet gas plant with inlet separation, TEG dehydration and
   "edges": [{"from": "f", "to": "sep", "kind": "gas"}, {"from": "sep", "to": "teg", "kind": "gas"}, {"from": "teg", "to": "c1", "kind": "gas"}, {"from": "c1", "to": "c2", "kind": "gas"}, {"from": "c2", "to": "p", "kind": "gas"},
             {"from": "teg", "to": "reg", "kind": "liquid", "label": "rich TEG"}, {"from": "reg", "to": "teg", "kind": "liquid", "label": "lean TEG"}, {"from": "reb", "to": "reg", "kind": "liquid"},
             {"from": "p", "to": "f", "kind": "gas"}, {"from": "c2", "to": "stk", "kind": "heat"}, {"from": "c1", "to": "c1", "kind": "gas"}, {"from": "ghost", "to": "p", "kind": "gas"}]}
-url = "file:///home/claude/capstone/app3/index.html"
+url = (__import__("pathlib").Path(__file__).resolve().parent.parent / "app" / "Heat Recovery.html").as_uri()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
     errs = []

@@ -8,7 +8,7 @@ from openpyxl.formatting.rule import FormulaRule, CellIsRule, ColorScaleRule
 
 FONT = "Arial"
 MODEL_NAME = "Heat Recovery Retrofit: Sour-Gas Plant"
-LEFT_HEADS = {"Note", "Notes", "Basis", "Source or basis", "What it holds", "Better when", "Outcome", "Method and reference", "Service", "Hot stream", "Cold stream", "Hot streams giving heat", "Cold streams taking heat",
+LEFT_HEADS = {"Supply → target, °C", "Note", "Notes", "Basis", "Source or basis", "What it holds", "Better when", "Outcome", "Method and reference", "Service", "Hot stream", "Cold stream", "Hot streams giving heat", "Cold streams taking heat",
               "Type", "Hot", "Cold", "Status", "ID", "Key", "Name", "Pair", "Option", "Place", "Kind", "Mode", "Label", "Reason", "Handle", "Controlled variable", "Meaning", "What it is", "What it does", "Stream",
               "Status (app)", "Status (Excel)", "Bypass size", "Season", "Condition", "High-pressure side", "Low-pressure side", "Leaves hot stream in intervals", "Enters cold stream in intervals", "Exchanger", "Criterion", "What sets the duty", "Hot stream name", "Cold stream name", "Why this pair", "Item"}
 FILL_OUT = "D9E1F2"
@@ -109,7 +109,7 @@ class Sheet:
         c = ws.cell(row=2, column=2, value=text)
         c.font = font("D6DCE4", True, 11)
         c.alignment = Alignment(vertical="center")
-        line = ("(" + units + ")" if units else "") + ("   " + sub if sub else "")
+        line = "   ".join(t for t in ("(" + units + ")" if units else "", sub) if t)
         if line:
             c = ws.cell(row=3, column=2, value=line)
             c.font = font("D6DCE4", False, 8, italic=True)
@@ -122,8 +122,8 @@ class Sheet:
         bd.alignment = Alignment(horizontal="center", vertical="center")
         bd.border = Border(left=Side(style="thin", color=WHITE), right=Side(style="thin", color=WHITE), top=Side(style="thin", color=WHITE), bottom=Side(style="thin", color=WHITE))
         ref = f"{CL(bc)}1"
-        ws.conditional_formatting.add(ref, FormulaRule(formula=["Checks_Failing=0"], font=Font(name=FONT, color="006100", bold=True), fill=fill("C6EFCE")))
-        ws.conditional_formatting.add(ref, FormulaRule(formula=["Checks_Failing<>0"], font=Font(name=FONT, color="9C0006", bold=True), fill=fill("FFC7CE")))
+        ws.conditional_formatting.add(ref, FormulaRule(formula=[f'{ref}="OK"'], font=Font(name=FONT, color="006100", bold=True), fill=fill("C6EFCE")))
+        ws.conditional_formatting.add(ref, FormulaRule(formula=[f'{ref}<>"OK"'], font=Font(name=FONT, color="9C0006", bold=True), fill=fill("FFC7CE")))
         lc = ws.cell(row=2, column=bc, value='="Live case:  "&Live_Case_Name')
         lc.font = font(WHITE, False, 9)
         lc.alignment = Alignment(horizontal="right", vertical="center")
@@ -149,12 +149,13 @@ class Sheet:
             m.font = font("A6A6A6", False, 7)
             m.alignment = Alignment(horizontal="center", vertical="center")
 
-    def heads(self, r, c, labels, align="right", wrap=True, height=None):
+    def heads(self, r, c, labels, align="right", wrap=True, height=None, num=False):
+        """Column headings. The first is left-aligned unless num is set (a table of numbers only); OK sits over centred flags."""
         for i, t in enumerate(labels):
             cell = self.ws.cell(row=r, column=c + i, value=t)
             cell.font = font(BLACK, True, 8)
-            left = i == 0 or t in LEFT_HEADS
-            cell.alignment = Alignment(horizontal="left" if left or t == "Unit" else align, vertical="bottom", wrap_text=wrap, indent=1 if left and i > 0 and c + i >= 5 else 0)
+            left = (i == 0 and not num) or t in LEFT_HEADS
+            cell.alignment = Alignment(horizontal="left" if left or t == "Unit" else "center" if t == "OK" else align, vertical="bottom", wrap_text=wrap, indent=1 if left and i > 0 and c + i >= 5 else 0)
             cell.fill = fill(LGREY)
             cell.border = Border(bottom=thick)
         if height:

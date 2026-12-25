@@ -6,9 +6,11 @@ the results to prefill.json, so the tables that the macros fill are already fill
 It also reports, for every case, the formulas that return an error and the checks that fail.
 """
 import json, pathlib, sys
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from calcbook import Book
 
-STAMP = "2026-11-27 09:00"
+STAMP = datetime.now(ZoneInfo("America/Toronto")).strftime("%Y-%m-%d %H:%M")
 with Book(sys.argv[1]) as b:
     names = []
     while b.get("Case_First", len(names)):
@@ -64,4 +66,26 @@ with Book(sys.argv[1]) as b:
     solve("Ovr_Capex", 1.0, lambda: b.get("Out_IRR_" + opt), b.get("Hurdle"))
     res["be"] = [gas, cap, b.get("Out_Capex_" + opt)]
     print("breakevens", opt, res["be"], "problems", bad)
+    # sweep over plant size, as the Run sweep macro does it
+    b.put("Ovr_Capex", None)
+    b.calc()
+    SRC = ["Out_FH_A", "Out_FH_S2", "Out_Q_Oil", "Out_Capex_S2", "Out_NPV_S2", "Out_IRR_S2", "Out_PB_S2", "Recommended", "Out_E1n", "Out_E1sid", "Out_Coil", "Out_Oil", "Out_LoopDp", "Out_OilVol", "Layout_Fails", "Checks_Failing"]
+    drv, lo, hi, n = "Plant size, MMscf/d", 40, 250, 15
+    k = next(i for i in range(30) if b.get("Swp_List", 0, i) == drv)
+    b.put("Swp_On", k + 1)
+    rows = []
+    for i in range(n):
+        x = lo + (hi - lo) * i / (n - 1)
+        b.put("Swp_Value", x)
+        b.calc()
+        v = [b.get(q) for q in SRC]
+        e, f = b.errors(), b.failing()
+        bad += len(e) + len(f)
+        rows.append([x] + [y / 1e6 if q in ("Out_Capex_S2", "Out_NPV_S2") else y for q, y in zip(SRC, v)])
+        print(f"sweep {drv} {x:6.1f} errors {e[:5]} failing {f}", [round(y, 2) if isinstance(y, float) else y for y in rows[-1][1:]], flush=True)
+    b.put("Swp_On", 0)
+    b.put("Swp_Value", None)
+    b.calc()
+    res["sweep"] = dict(driver=drv, lo=lo, hi=hi, n=n, rows=rows, stamp=f"{drv}, case {names[0]}, {STAMP}")
+    print("problems in all runs", bad)
     pathlib.Path(__file__).with_name("prefill.json").write_text(json.dumps(res, indent=1))

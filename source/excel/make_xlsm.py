@@ -18,6 +18,7 @@ SRC, MAP, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 M = json.load(open(MAP))
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ID = "{6B1E2C47-3A58-4C4E-9D21-48A2F0C3B9E5}"
+PROJECT_NS = uuid.UUID("6b1e2c47-3a58-4c4e-9d21-48a2f0c3b9e5")
 SHEET_GUID = uuid.UUID("0002082000000000C000000000000046")
 BOOK_GUID = uuid.UUID("0002081900000000C000000000000046")
 
@@ -75,6 +76,15 @@ def build_vba(work):
 # ------------------------------------------------------------------ buttons
 BTN = """<twoCellAnchor editAs="absolute"><from><col>{c0}</col><colOff>{co0}</colOff><row>{r0}</row><rowOff>{ro0}</rowOff></from><to><col>{c1}</col><colOff>{co1}</colOff><row>{r1}</row><rowOff>{ro1}</rowOff></to><sp macro="[0]!{macro}" textlink=""><nvSpPr><cNvPr id="{id}" name="Button {label}" descr="Runs the {macro} macro"/><cNvSpPr/></nvSpPr><spPr><a:xfrm xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></a:xfrm><a:prstGeom xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" prst="rect"><a:avLst/></a:prstGeom><a:solidFill xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:srgbClr val="{fill}"/></a:solidFill><a:ln xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" w="9525"><a:solidFill><a:srgbClr val="{line}"/></a:solidFill></a:ln></spPr><txBody><a:bodyPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" vertOverflow="clip" horzOverflow="clip" wrap="square" lIns="45720" tIns="18288" rIns="45720" bIns="18288" rtlCol="0" anchor="ctr"/><a:lstStyle xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"/><a:p xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:pPr algn="ctr"/><a:r><a:rPr lang="en-US" sz="900" b="1"><a:solidFill><a:srgbClr val="{text}"/></a:solidFill><a:latin typeface="Arial"/><a:cs typeface="Arial"/></a:rPr><a:t>{label}</a:t></a:r></a:p></txBody></sp><clientData fPrintsWithSheet="0"/></twoCellAnchor>"""
 EMU_ROW = 9525 * 20  # default row height in EMU
+A_ = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+# the same button at a fixed place, in pixels from the corner of the sheet: used where the columns are uneven
+BTN_ABS = BTN[BTN.index("<sp "):].replace("</twoCellAnchor>", "</absoluteAnchor>").replace('<a:off x="0" y="0"/><a:ext cx="0" cy="0"/>', '<a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/>')
+BTN_ABS = '<absoluteAnchor><pos x="{x}" y="{y}"/><ext cx="{w}" cy="{h}"/>' + BTN_ABS
+# text box that shows a cell: Excel keeps it up to date, other programs show the text saved here
+TBX = ('<absoluteAnchor><pos x="{x}" y="{y}"/><ext cx="{w}" cy="{h}"/><sp macro="" textlink="{ref}"><nvSpPr><cNvPr id="{id}" name="Live {id}"/><cNvSpPr txBox="1"/></nvSpPr><spPr><a:xfrm ' + A_ + '><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm>'
+       '<a:prstGeom ' + A_ + ' prst="rect"><a:avLst/></a:prstGeom><a:noFill ' + A_ + '/><a:ln ' + A_ + '><a:noFill/></a:ln></spPr><txBody><a:bodyPr ' + A_ + ' vertOverflow="overflow" horzOverflow="overflow" wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="t"/>'
+       '<a:lstStyle ' + A_ + '/><a:p ' + A_ + '><a:pPr algn="{al}"/><a:fld id="{{{guid}}}" type="TxLink"><a:rPr lang="en-US" sz="{sz}" b="{b}"><a:solidFill><a:srgbClr val="{col}"/></a:solidFill><a:latin typeface="Arial"/><a:cs typeface="Arial"/></a:rPr><a:pPr algn="{al}"/><a:t>{text}</a:t></a:fld>'
+       '<a:endParaRPr lang="en-US" sz="{sz}" b="{b}"><a:solidFill><a:srgbClr val="{col}"/></a:solidFill><a:latin typeface="Arial"/><a:cs typeface="Arial"/></a:endParaRPr></a:p></txBody></sp><clientData/></absoluteAnchor>')
 
 
 def buttons_for(sheet):
@@ -96,8 +106,20 @@ def buttons_for(sheet):
         for i, (m_, lab, run) in enumerate(items):
             c0 = 8 + i * 2
             out.append(dict(c0=c0, co0=0, r0=4, ro0=47625, c1=c0 + 1, co1=609600, r1=4, ro1=317500, macro=m_, label=lab, **(navy if run else white)))
+    ROW5 = {"Flow": [("PrevCase", "Previous case", 1), ("NextCase", "Next case", 1), ("GoLiveDrawings", "Live drawings", 0), ("GoDrawings", "CAD drawings", 0), ("GoPiping", "Piping", 0), ("GoSweep", "Sweep", 0), ("GoDashboard", "Dashboard", 0)],
+            "GA_Live": [("PrevCase", "Previous case", 1), ("NextCase", "Next case", 1), ("NextExchanger", "Next exchanger", 1), ("ExportDXF", "Export DXF", 1), ("GoDrawings", "CAD drawings", 0), ("GoFlow", "Flow diagram", 0), ("GoPiping", "Piping", 0)],
+            "Drawings": [("PrevDrawing", "Previous drawing", 1), ("NextDrawing", "Next drawing", 1), ("ZoomDrawing", "Zoom in or out", 1), ("PrintDrawing", "Drawing to PDF", 1), ("GoLiveDrawings", "Live drawings", 0), ("GoFlow", "Flow diagram", 0), ("GoPiping", "Piping", 0)],
+            "Sweep": [("RunSweep", "Run sweep", 1), ("PrevCase", "Previous case", 0), ("NextCase", "Next case", 0), ("SwitchPipeSizes", "Switch pipe sizes", 0), ("GoToggles", "Toggles", 0), ("GoDashboard", "Dashboard", 0)]}
+    if sheet in ROW5:                                                   # rows 1 to 4 take 72 pt on every tab; row 5 is 28 pt
+        e = 9525
+        for i, (m_, lab, run) in enumerate(ROW5[sheet]):
+            out.append(dict(kind="abs", x=(28 + i * 130) * e, y=102 * e, w=122 * e, h=25 * e, macro=m_, label=lab, **(navy if run else white)))
+    if sheet == "Piping":
+        for i, (m_, lab, run) in enumerate([("SwitchPipeSizes", "Switch pipe sizes", 1), ("SwitchLoopBasis", "Switch loop values", 1), ("ExportLineList", "Export line list", 1), ("GoDrawings", "CAD drawings", 0), ("GoFlow", "Flow diagram", 0)]):
+            c0 = 14 + (i % 3) * 3
+            out.append(dict(c0=c0, co0=38100, r0=5 + (i // 3) * 2, ro0=19050, c1=c0 + 2, co1=381000, r1=6 + (i // 3) * 2, ro1=133350, macro=m_, label=lab, **(navy if run else white)))
     if sheet == "Cover":
-        items = [("GoDashboard", "Dashboard"), ("GoRollUp", "Roll-Up"), ("GoToggles", "Toggles"), ("GoChecks", "Checks")]
+        items = [("GoDashboard", "Dashboard"), ("GoRollUp", "Roll-Up"), ("GoToggles", "Toggles"), ("GoChecks", "Checks"), ("GoFlow", "Flow diagram"), ("GoLiveDrawings", "Live drawings"), ("GoDrawings", "CAD drawings"), ("GoPiping", "Piping")]
         r_base = M.get("coverBtnRow", 30) - 1
         for i, (m_, lab) in enumerate(items):
             r0 = r_base + (i // 2) * 2
@@ -137,7 +159,10 @@ def main():
         tgt = re.search(r'Id="%s"[^>]*Target="([^"]+)"' % rid, rels) or re.search(r'Target="([^"]+)"[^>]*Id="%s"' % rid, rels)
         sheet_path[nm.replace("&amp;", "&")] = "xl/" + tgt.group(1).lstrip("/").replace("xl/", "")
     nid = 1000
-    for sheet in ["Cover", "Toggles", "Dashboard"]:
+    from openpyxl import load_workbook
+    from xml.sax.saxutils import escape
+    vals = load_workbook(SRC, data_only=True)
+    for sheet in ["Cover", "Toggles", "Dashboard", "Flow", "GA_Live", "Drawings", "Piping", "Sweep"]:
         btns = buttons_for(sheet)
         if not btns:
             continue
@@ -147,7 +172,13 @@ def main():
         anchors = ""
         for b in btns:
             nid += 1
-            anchors += BTN.format(id=nid, **b)
+            anchors += (BTN_ABS if b.pop("kind", "") == "abs" else BTN).format(id=nid, **b)
+        for t in M.get("textboxes", []):
+            if t["sheet"] != sheet:
+                continue
+            nid += 1
+            v = vals[sheet][t["cell"]].value
+            anchors += TBX.format(id=nid, ref=escape(t["ref"]), x=int(t["x"] * 9525), y=int(t["y"] * 9525), w=int(t["w"] * 9525), h=int(t["h"] * 9525), al=t["al"], sz=t["sz"], b=t["b"], col=t["col"], guid=str(uuid.uuid5(PROJECT_NS, str(nid))).upper(), text=escape("" if v is None else str(v)))
         m_ = re.search(r'<drawing [^>]*r:id="([^"]+)"', sx)
         if m_:
             srels = files[relp].decode()
