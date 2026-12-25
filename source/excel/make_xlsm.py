@@ -3,6 +3,7 @@
 python3 make_xlsm.py model.xlsx map.json out.xlsm
 """
 import json, os, re, sys, shutil, tempfile, uuid, zipfile
+from xml.sax.saxutils import unescape
 import ms_ovba_compression.ms_ovba as _msc
 from ovba_compress import compress as _compress
 _msc.MsOvba.compress = lambda self, data: _compress(data)   # the library's compressor corrupts sources longer than one chunk
@@ -14,6 +15,8 @@ from ms_ovba.Models.Entities.reference import Reference
 from ms_ovba.Models.Entities.reference_registered import ReferenceRegistered
 from ms_ovba.Models.Fields.libid_reference import LibidReference
 
+import shapes
+
 SRC, MAP, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 M = json.load(open(MAP))
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,7 +27,7 @@ BOOK_GUID = uuid.UUID("0002081900000000C000000000000046")
 
 
 def code_name(n):
-    return "sh" + n.replace("-", "").replace("_", "")
+    return M["codes"][n]
 
 
 # ------------------------------------------------------------------ vbaProject.bin
@@ -51,9 +54,8 @@ def build_vba(work):
     src = open(os.path.join(HERE, "vba", "ModelMacros.bas"), encoding="utf-8").read()
     src = src.replace("%FOULING_DEFAULT%", M["swform"]["Sw_Fouling"])
     src = src.replace("%TRIP_DEFAULT%", M.get("tripDefault", "Pilot lit"))
-    if os.environ.get("DEBUGVBA"):
-        src += "\nPublic Sub TestNames()\n    Dim v As Variant, msg As String, r As Range\n    For Each v In Array(\"Scn_Out\", \"Live_Case_Name\", \"Case_First\", \"Out_NPV_S1\", \"Out_IRR_S2\", \"Out_PB_S2\", \"Recommended\", \"Live_Gas\", \"Live_Carbon\", \"Live_Capex\", \"Op_Matrix\", \"Out_Op_fired\", \"BE_Out\")\n        Set r = Nothing\n        On Error Resume Next\n        Set r = ThisWorkbook.Names(CStr(v)).RefersToRange\n        On Error GoTo 0\n        If r Is Nothing Then msg = msg & v & \" \"\n    Next v\n    ThisWorkbook.Worksheets(\"Toggles\").Range(\"B61\").Value = \"missing: \" & msg\nEnd Sub\n"
-        src = src.replace("Fail:\n", "Fail:\n    ThisWorkbook.Worksheets(\"Toggles\").Range(\"B60\").Value = \"ERR \" & Err.Number & \" \" & Err.Description & \" at \" & Erl\n")
+    q = lambda names: ", ".join(f'"{n}"' for n in names)
+    src = src.replace("%CASE_OUT%", q(M["caseOut"])).replace("%SNAPS%", str(M["snaps"])).replace("%SWEEP_SRC%", q(M["sweep"]["src"])).replace("%SWEEP_COL%", ", ".join(str(c) for c in M["sweep"]["col"]))
     src = src.replace("\r\n", "\n").replace("\n", "\r\n")
     assert all(ord(ch) < 128 for ch in src), "VBA source must be ASCII"
     p = os.path.join(work, "ModelMacros.bas")
@@ -80,55 +82,61 @@ A_ = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
 # the same button at a fixed place, in pixels from the corner of the sheet: used where the columns are uneven
 BTN_ABS = BTN[BTN.index("<sp "):].replace("</twoCellAnchor>", "</absoluteAnchor>").replace('<a:off x="0" y="0"/><a:ext cx="0" cy="0"/>', '<a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/>')
 BTN_ABS = '<absoluteAnchor><pos x="{x}" y="{y}"/><ext cx="{w}" cy="{h}"/>' + BTN_ABS
-# text box that shows a cell: Excel keeps it up to date, other programs show the text saved here
-TBX = ('<absoluteAnchor><pos x="{x}" y="{y}"/><ext cx="{w}" cy="{h}"/><sp macro="" textlink="{ref}"><nvSpPr><cNvPr id="{id}" name="Live {id}"/><cNvSpPr txBox="1"/></nvSpPr><spPr><a:xfrm ' + A_ + '><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm>'
-       '<a:prstGeom ' + A_ + ' prst="rect"><a:avLst/></a:prstGeom><a:noFill ' + A_ + '/><a:ln ' + A_ + '><a:noFill/></a:ln></spPr><txBody><a:bodyPr ' + A_ + ' vertOverflow="overflow" horzOverflow="overflow" wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="t"/>'
-       '<a:lstStyle ' + A_ + '/><a:p ' + A_ + '><a:pPr algn="{al}"/><a:fld id="{{{guid}}}" type="TxLink"><a:rPr lang="en-US" sz="{sz}" b="{b}"><a:solidFill><a:srgbClr val="{col}"/></a:solidFill><a:latin typeface="Arial"/><a:cs typeface="Arial"/></a:rPr><a:pPr algn="{al}"/><a:t>{text}</a:t></a:fld>'
-       '<a:endParaRPr lang="en-US" sz="{sz}" b="{b}"><a:solidFill><a:srgbClr val="{col}"/></a:solidFill><a:latin typeface="Arial"/><a:cs typeface="Arial"/></a:endParaRPr></a:p></txBody></sp><clientData/></absoluteAnchor>')
 
 
 def buttons_for(sheet):
     out = []
     navy = dict(fill="1F3864", line="1F3864", text="FFFFFF")
     white = dict(fill="FFFFFF", line="1F3864", text="1F3864")
-    if sheet == "Toggles":
-        items = [("RunScenarios", "Run scenarios", 1), ("RunMonteCarlo", "New Monte Carlo draw", 1), ("RunOperatingCases", "Run operating cases", 1),
-                 ("SolveBreakevens", "Solve breakevens", 1), ("SolveHurdleCapital", "Solve hurdle capital", 1), ("SnapshotOutputs", "Snapshot outputs", 1),
-                 ("NextCase", "Next case", 0), ("PrevCase", "Previous case", 0), ("CheckModel", "Check model", 0), ("ExpandAll", "Expand all", 0),
-                 ("CollapseAll", "Collapse all", 0), ("LockModel", "Lock model", 0), ("UnlockModel", "Unlock model", 0), ("ClearLog", "Clear log", 0),
-                 ("ResetToggles", "Reset toggles", 0), ("ExportPDF", "Export PDF pack", 0)]
-        for i, (m_, lab, run) in enumerate(items):
-            r0 = 6 + i * 2 + (0 if i < 6 else 1)
-            out.append(dict(c0=16, co0=19050, r0=r0, ro0=19050, c1=17, co1=0, r1=r0 + 1, ro1=171450, macro=m_, label=lab, **(navy if run else white)))
+    e = 9525
+
+    def head(items, x0=560, w=102, gap=6):                              # small buttons in the header, to the right of the model name
+        for i, (macro, lab, run) in enumerate(items):
+            out.append(dict(kind="abs", x=(x0 + i * (w + gap)) * e, y=9 * e, w=w * e, h=23 * e, macro=macro, label=lab, **(dict(fill="FFD966", line="FFD966", text="1F3864") if run else white)))
+    step = [("PrevCase", "Previous case", 0), ("NextCase", "Next case", 0)]
+    if sheet == "Inputs":
+        head([("RunScenarios", "Run all cases", 1)] + step + [("NextOption", "Switch option", 0), ("SnapshotOutputs", "Snapshot", 1)], x0=432, w=94, gap=5)
+        items = [("RunMonteCarlo", "New Monte Carlo draw", 1), ("RunOperatingCases", "Run operating cases", 1), ("SolveBreakevens", "Solve breakevens", 1), ("SolveHurdleCapital", "Solve hurdle capital", 1),
+                 ("CheckModel", "Check model", 0), ("ClearLog", "Clear snapshots", 0), ("ExpandAll", "Expand all", 0), ("CollapseAll", "Collapse all", 0), ("LockModel", "Lock model", 0), ("UnlockModel", "Unlock model", 0),
+                 ("ResetInputs", "Reset inputs", 0), ("ExportPDF", "Export PDF pack", 0)]
+        r, c = M["inputsBtn"]["row"], M["inputsBtn"]["col"] - 1
+        for i, (macro, lab, run) in enumerate(items):
+            r0, c0 = r - 1 + (i // 2) * 2, c + (i % 2) * 2
+            out.append(dict(c0=c0, co0=38100, r0=r0, ro0=57150, c1=c0 + 1, co1=690000, r1=r0 + 1, ro1=133350, macro=macro, label=lab, **(navy if run else white)))
     if sheet == "Dashboard":
-        items = [("PrevCase", "Previous case", 0), ("NextCase", "Next case", 0), ("RunScenarios", "Run scenarios", 1), ("RunMonteCarlo", "New MC draw", 1),
-                 ("SnapshotOutputs", "Snapshot", 1), ("CheckModel", "Check model", 0), ("GoToggles", "Toggles", 0), ("ExportPDF", "Export PDF", 0)]
-        for i, (m_, lab, run) in enumerate(items):
+        items = step + [("RunScenarios", "Run all cases", 1), ("RunMonteCarlo", "New MC draw", 1), ("SnapshotOutputs", "Snapshot", 1), ("CheckModel", "Check model", 0), ("GoInputs", "Inputs", 0), ("ExportPDF", "Export PDF", 0)]
+        for i, (macro, lab, run) in enumerate(items):
             c0 = 8 + i * 2
-            out.append(dict(c0=c0, co0=0, r0=4, ro0=47625, c1=c0 + 1, co1=609600, r1=4, ro1=317500, macro=m_, label=lab, **(navy if run else white)))
-    ROW5 = {"Flow": [("PrevCase", "Previous case", 1), ("NextCase", "Next case", 1), ("GoLiveDrawings", "Live drawings", 0), ("GoDrawings", "CAD drawings", 0), ("GoPiping", "Piping", 0), ("GoSweep", "Sweep", 0), ("GoDashboard", "Dashboard", 0)],
-            "GA_Live": [("PrevCase", "Previous case", 1), ("NextCase", "Next case", 1), ("NextExchanger", "Next exchanger", 1), ("ExportDXF", "Export DXF", 1), ("GoDrawings", "CAD drawings", 0), ("GoFlow", "Flow diagram", 0), ("GoPiping", "Piping", 0)],
-            "Drawings": [("PrevDrawing", "Previous drawing", 1), ("NextDrawing", "Next drawing", 1), ("ZoomDrawing", "Zoom in or out", 1), ("PrintDrawing", "Drawing to PDF", 1), ("GoLiveDrawings", "Live drawings", 0), ("GoFlow", "Flow diagram", 0), ("GoPiping", "Piping", 0)],
-            "Sweep": [("RunSweep", "Run sweep", 1), ("PrevCase", "Previous case", 0), ("NextCase", "Next case", 0), ("SwitchPipeSizes", "Switch pipe sizes", 0), ("GoToggles", "Toggles", 0), ("GoDashboard", "Dashboard", 0)]}
-    if sheet in ROW5:                                                   # rows 1 to 4 take 72 pt on every tab; row 5 is 28 pt
-        e = 9525
-        for i, (m_, lab, run) in enumerate(ROW5[sheet]):
-            out.append(dict(kind="abs", x=(28 + i * 130) * e, y=102 * e, w=122 * e, h=25 * e, macro=m_, label=lab, **(navy if run else white)))
+            out.append(dict(c0=c0, co0=0, r0=4, ro0=47625, c1=c0 + 1, co1=609600, r1=4, ro1=317500, macro=macro, label=lab, **(navy if run else white)))
+    if sheet == "Drawings":                                             # in row 5, which is 28 pt high
+        for i, (macro, lab, run) in enumerate([("PrevDrawing", "Previous drawing", 1), ("NextDrawing", "Next drawing", 1), ("ZoomDrawing", "Zoom in or out", 1), ("PrintDrawing", "Drawing to PDF", 1), ("GoPiping", "Piping", 0), ("GoInputs", "Inputs", 0)]):
+            out.append(dict(kind="abs", x=(28 + i * 130) * e, y=int(M["topPx"] + 6) * e, w=122 * e, h=25 * e, macro=macro, label=lab, **(navy if run else white)))
     if sheet == "Piping":
-        for i, (m_, lab, run) in enumerate([("SwitchPipeSizes", "Switch pipe sizes", 1), ("SwitchLoopBasis", "Switch loop values", 1), ("ExportLineList", "Export line list", 1), ("GoDrawings", "CAD drawings", 0), ("GoFlow", "Flow diagram", 0)]):
+        for i, (macro, lab, run) in enumerate([("SwitchPipeSizes", "Switch pipe sizes", 1), ("SwitchLoopBasis", "Switch loop values", 1), ("ExportLineList", "Export line list", 1), ("GoDrawings", "Drawings", 0), ("GoInputs", "Inputs", 0)]):
             c0 = 14 + (i % 3) * 3
-            out.append(dict(c0=c0, co0=38100, r0=5 + (i // 3) * 2, ro0=19050, c1=c0 + 2, co1=381000, r1=6 + (i // 3) * 2, ro1=133350, macro=m_, label=lab, **(navy if run else white)))
+            out.append(dict(c0=c0, co0=38100, r0=5 + (i // 3) * 2, ro0=19050, c1=c0 + 2, co1=381000, r1=6 + (i // 3) * 2, ro1=133350, macro=macro, label=lab, **(navy if run else white)))
+    if sheet == "Sensitivity":
+        r = M["sweepBtnRow"] - 1
+        for i, (macro, lab, run) in enumerate([("RunSweep", "Run sweep", 1), ("SwitchPipeSizes", "Switch pipe sizes", 0)]):
+            out.append(dict(c0=9, co0=38100 + i * 1400000, r0=r, ro0=57150, c1=9, co1=1343100 + i * 1400000, r1=r + 1, ro1=133350, macro=macro, label=lab, **(navy if run else white)))
+    TOOLBAR = {"With vs Without": 1, "Forecast": 1, "NPV Waterfall": 1, "Sensitivity": 1, "Monte Carlo": 1, "DCF": 1, "Options Summary": 0, "Capital Cost": 1}
+    if sheet in TOOLBAR:
+        head(step + ([("NextOption", "Switch option", 0)] if TOOLBAR[sheet] else []) + [("GoInputs", "Inputs", 0)])
     if sheet == "Cover":
-        items = [("GoDashboard", "Dashboard"), ("GoRollUp", "Roll-Up"), ("GoToggles", "Toggles"), ("GoChecks", "Checks"), ("GoFlow", "Flow diagram"), ("GoLiveDrawings", "Live drawings"), ("GoDrawings", "CAD drawings"), ("GoPiping", "Piping")]
+        items = [("GoMap", "Model Map"), ("GoInputs", "Inputs"), ("GoDashboard", "Dashboard"), ("GoDCF", "DCF"), ("GoWaterfall", "NPV Waterfall"), ("GoBenefit", "With vs Without"), ("GoDrawings", "Drawings"), ("GoChecks", "Checks")]
         r_base = M.get("coverBtnRow", 30) - 1
-        for i, (m_, lab) in enumerate(items):
+        for i, (macro, lab) in enumerate(items):
             r0 = r_base + (i // 2) * 2
-            if i % 2 == 0:
-                g = dict(c0=5, co0=0, c1=5, co1=1428750)
-            else:
-                g = dict(c0=6, co0=76200, c1=6, co1=1333500)
-            out.append(dict(r0=r0, ro0=19050, r1=r0 + 1, ro1=152400, macro=m_, label=lab, **g, **white))
+            g = dict(c0=5, co0=0, c1=5, co1=1428750) if i % 2 == 0 else dict(c0=6, co0=76200, c1=6, co1=1333500)
+            out.append(dict(r0=r0, ro0=19050, r1=r0 + 1, ro1=152400, macro=macro, label=lab, **g, **white))
     return out
+
+
+def shown(vals, ref):
+    """Text a cell holds, for a shape that is linked to it."""
+    sh, a = re.match(r"'([^']+)'!(.+)$", ref).groups()
+    v = vals[sh][a.replace("$", "")].value
+    return "" if v is None else str(v)
 
 
 def main():
@@ -157,14 +165,14 @@ def main():
     for m_ in re.finditer(r'<sheet [^>]*name="([^"]+)"[^>]*r:id="([^"]+)"', wb):
         nm, rid = m_.group(1), m_.group(2)
         tgt = re.search(r'Id="%s"[^>]*Target="([^"]+)"' % rid, rels) or re.search(r'Target="([^"]+)"[^>]*Id="%s"' % rid, rels)
-        sheet_path[nm.replace("&amp;", "&")] = "xl/" + tgt.group(1).lstrip("/").replace("xl/", "")
+        sheet_path[unescape(nm)] = "xl/" + tgt.group(1).lstrip("/").replace("xl/", "")
     nid = 1000
     from openpyxl import load_workbook
     from xml.sax.saxutils import escape
     vals = load_workbook(SRC, data_only=True)
-    for sheet in ["Cover", "Toggles", "Dashboard", "Flow", "GA_Live", "Drawings", "Piping", "Sweep"]:
-        btns = buttons_for(sheet)
-        if not btns:
+    for sheet in M["sheets"]:
+        btns, art = buttons_for(sheet), M.get("shapes", {}).get(sheet)
+        if not btns and not art:
             continue
         sp = sheet_path[sheet]
         relp = sp.replace("worksheets/", "worksheets/_rels/") + ".rels"
@@ -173,12 +181,10 @@ def main():
         for b in btns:
             nid += 1
             anchors += (BTN_ABS if b.pop("kind", "") == "abs" else BTN).format(id=nid, **b)
-        for t in M.get("textboxes", []):
-            if t["sheet"] != sheet:
-                continue
-            nid += 1
-            v = vals[sheet][t["cell"]].value
-            anchors += TBX.format(id=nid, ref=escape(t["ref"]), x=int(t["x"] * 9525), y=int(t["y"] * 9525), w=int(t["w"] * 9525), h=int(t["h"] * 9525), al=t["al"], sz=t["sz"], b=t["b"], col=t["col"], guid=str(uuid.uuid5(PROJECT_NS, str(nid))).upper(), text=escape("" if v is None else str(v)))
+        links = {}
+        if art:
+            xml, links, nid = shapes.render(art, nid + 1, lambda ref: shown(vals, ref))
+            anchors = xml + anchors
         m_ = re.search(r'<drawing [^>]*r:id="([^"]+)"', sx)
         if m_:
             srels = files[relp].decode()
@@ -208,6 +214,11 @@ def main():
                     sx = sx[:i] + tag + sx[i:]
                     break
             files[sp] = sx.encode()
+        if links:
+            rp = dpath.replace("drawings/", "drawings/_rels/") + ".rels"
+            new = "".join(f'<Relationship Id="{i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="#Go_{M['codes'][t]}"/>' for t, i in links.items())
+            old = files.get(rp, b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>').decode()
+            files[rp] = old.replace("</Relationships>", new + "</Relationships>").encode()
     st = files["xl/styles.xml"].decode()
     i0 = st.find("<font>", st.find("<fonts"))
     i1 = st.find("</font>", i0) + len("</font>")

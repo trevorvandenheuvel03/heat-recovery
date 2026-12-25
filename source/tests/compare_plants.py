@@ -17,7 +17,7 @@ for size, a in app.items():
     with Book(a["file"]) as b:
         b.calc()
         diff, npv, wrong = b.get("App_Differences"), b.get("Out_NPV_S2"), b.errors()[:3] + b.failing()
-        t = b.doc.Sheets.getByName("Mech").getCellRangeByPosition(0, 0, 11, 280).getDataArray()
+        t = b.doc.Sheets.getByName("Mechanical").getCellRangeByPosition(0, 0, 11, 280).getDataArray()
     tags = next(r for r in t if r[1] == "Exchanger")
     col = {v: i for i, v in enumerate(tags) if isinstance(v, str) and v.startswith("E-")}
     row, noz = {}, ""

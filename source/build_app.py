@@ -14,7 +14,7 @@ Skip that step with:  python build_app.py --no-excel   (the app then embeds the 
 import base64, hashlib, json, pathlib, re, sys
 from PIL import Image  # pip install pillow
 
-VERSION = "1.13.0"
+VERSION = "1.14.0"
 R = pathlib.Path(__file__).parent
 import subprocess
 X = R / "excel" / "out"
@@ -37,7 +37,7 @@ thr = (R / "vendor" / "three.min.js").read_text(encoding="utf-8")
 orb = (R / "vendor" / "three-OrbitControls.js").read_text(encoding="utf-8")
 xlt = base64.b64encode((X / "Heat-Recovery-Model.xlsm").read_bytes()).decode()
 xlm = json.loads((X / "Heat-Recovery-Model.xlsm.map.json").read_text())
-xlm = {k: xlm[k] for k in ("cells", "results", "sim", "paths", "mime")}
+xlm = {k: xlm[k] for k in ("cells", "results", "appSheet", "sim", "paths", "mime")}
 for n, x in [("engine", eng), ("simple", sim), ("operate", opm), ("xlexport", xle), ("cad", cad), ("jszip", jsz), ("plant3d", p3d), ("three", thr), ("orbit", orb)]:
     if "</script" in x.lower():
         sys.exit(n + ".js contains a closing script tag")

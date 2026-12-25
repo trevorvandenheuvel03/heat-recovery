@@ -53,7 +53,7 @@ const WHY_CASES = [["Kick-off", {}], ["Small sour plant", { capacity: 40, acidGa
 const robust = WHY_CASES.map(([lab, ch]) => { const mm = SF.compute(ch); const top = ["S4", "S1", "S2"].reduce((a, k) => mm[k].econ.npv > mm[a].econ.npv ? k : a, "S2");
   return { lab, top, s2: mm.S2.econ.npv, s4: mm.S4.econ.npv, s1: mm.S1.econ.npv, rec: mm.recommended.id }; });
 const out = { robust,
-  version: "1.13.0", base: { qh: m.base.qh, qc: m.base.qc, recovered: m.base.recovered }, inp: m.inp, inletPct: m.inp.inletPct,
+  version: require("../desktop/package.json").version, base: { qh: m.base.qh, qc: m.base.qc, recovered: m.base.recovered }, inp: m.inp, inletPct: m.inp.inletPct,
   streams, procTargets: pt(m.targetsProc), allTargets: pt(m.targetsAll), s2Targets: pt(n.targets),
   pairs: pairsOf(n, m.streams), pairsS1: pairsOf(m.S1.n, m.proc), minDuty: SF.MIN_DUTY, limits: { dp: OM.DP_MAX, v: OM.V_MAX }, dpKw: o.dpKw, cad,
   s2: { units: units("S2"), utils: utils("S2"), vented: (n.vented || []).reduce((a, v) => a + v.q, 0), qh: o.qh, qhNetwork: o.qhNetwork, qc: o.qc },

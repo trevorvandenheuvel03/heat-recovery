@@ -1,9 +1,7 @@
 Attribute VB_Name = "ModelMacros"
 Option Explicit
 
-Private dxFile As Integer                 ' the open DXF file (Export DXF)
-
-' Heat Recovery Retrofit model: macros behind the buttons on Toggles and Dashboard.
+' Heat Recovery Retrofit model: macros behind the buttons.
 ' Every macro puts the live case, switches and overrides back the way it found them.
 
 Private Function Nm(ByVal n As String) As Range
@@ -37,11 +35,10 @@ Private Sub ClearOverrides()
     Nm("Swp_Value").ClearContents
 End Sub
 
-' Number of cases on Toggles: headings run to the right of Case_First until the first blank.
+' Number of cases on Inputs: headings run to the right of Case_First until the first blank.
 Private Function CaseCount() As Long
     Dim k As Long
     Do While Len(CStr(Nm("Case_First").Offset(0, k).Value)) > 0 And k < 30
-        If CStr(Nm("Case_First").Offset(0, k).Value) = "Live" Then Exit Do
         k = k + 1
     Loop
     CaseCount = k
@@ -64,7 +61,7 @@ End Sub
 
 Private Function BeginEdit() As Boolean
     On Error Resume Next
-    BeginEdit = ThisWorkbook.Worksheets("Toggles").ProtectContents
+    BeginEdit = ThisWorkbook.Worksheets("Inputs").ProtectContents
     If BeginEdit Then ProtectAll False
 End Function
 
@@ -76,7 +73,7 @@ Public Sub LockModel()
     ProtectAll False
     Nm("Model_Lock").Value = "Locked"
     ProtectAll True
-    MsgBox "Model locked. Formulas are protected; blue input cells stay editable. No password is set.", vbInformation, "Lock model"
+    MsgBox "Model locked. Formulas are protected; yellow input cells stay editable. No password is set.", vbInformation, "Lock model"
 End Sub
 
 Public Sub UnlockModel()
@@ -95,28 +92,47 @@ Public Sub GoCover()
     GoTab "Cover"
 End Sub
 
+Public Sub GoMap()
+    GoTab "Model Map"
+End Sub
+
 Public Sub GoDashboard()
     GoTab "Dashboard"
 End Sub
 
-Public Sub GoToggles()
-    GoTab "Toggles"
+Public Sub GoBenefit()
+    GoTab "With vs Without"
+End Sub
+
+Public Sub GoDCF()
+    ' Opens the DCF at the option picked on Inputs and unfolds it.
+    Dim r As Range
+    Set r = Nm("DCF_" & CStr(Nm("Sel_Option").Value))
+    r.Worksheet.Activate
+    On Error Resume Next
+    r.EntireRow.ShowDetail = True
+    ActiveWindow.ScrollRow = r.Row
+    r.Select
+End Sub
+
+Public Sub GoWaterfall()
+    GoTab "NPV Waterfall"
+End Sub
+
+Public Sub GoForecast()
+    GoTab "Forecast"
+End Sub
+
+Public Sub GoInputs()
+    GoTab "Inputs"
 End Sub
 
 Public Sub GoRollUp()
-    GoTab "Roll-Up"
+    GoTab "Options Summary"
 End Sub
 
 Public Sub GoChecks()
     GoTab "Checks"
-End Sub
-
-Public Sub GoFlow()
-    GoTab "Flow"
-End Sub
-
-Public Sub GoLiveDrawings()
-    GoTab "GA_Live"
 End Sub
 
 Public Sub GoDrawings()
@@ -127,14 +143,16 @@ Public Sub GoPiping()
     GoTab "Piping"
 End Sub
 
-Public Sub GoSweep()
-    GoTab "Sweep"
+Public Sub GoSensitivity()
+    GoTab "Sensitivity"
 End Sub
 
-' ------------------------------------------------------------------ scenarios
+' ------------------------------------------------------------------ cases
 Public Sub RunScenarios()
-    Dim outRow As Range, keepCase As Variant, i As Long, j As Long, vals As Variant, relock As Boolean, nc As Long
-    Set outRow = Nm("Scn_Out")
+    ' Designs the plant for every case and copies the results under the case on Inputs.
+    Dim outp As Range, keepCase As Variant, i As Long, j As Long, src As Variant, relock As Boolean, nc As Long, msg As String
+    src = Array(%CASE_OUT%)
+    Set outp = Nm("Scn_Out")
     nc = CaseCount()
     keepCase = Nm("Live_Case_Name").Value
     relock = BeginEdit()
@@ -142,33 +160,33 @@ Public Sub RunScenarios()
     FastMode True
     ClearOverrides
     For i = 1 To nc
-        Status "Redesigning the plant for case " & i & " of " & nc
+        Status "Designing the plant for case " & i & " of " & nc
         Nm("Live_Case_Name").Value = Nm("Case_First").Offset(0, i - 1).Value
         Application.Calculate
-        vals = Array(Nm("Case_First").Offset(0, i - 1).Value, Empty, Nm("Out_NPV_S1").Value, Nm("Out_NPV_S2").Value, Nm("Out_NPV_S4").Value, _
-            Nm("Out_IRR_S2").Value, Empty, Nm("Out_PB_S2").Value, Nm("Recommended").Value, Nm("Live_Gas").Value, Nm("Live_Carbon").Value, _
-            Nm("Live_Capex").Value, Format(Now, "yyyy-mm-dd hh:nn"))
-        For j = 0 To 12
-            If j <> 1 And j <> 6 Then outRow.Offset(i - 1, j).Value = vals(j)
+        For j = 0 To UBound(src)
+            outp.Offset(j, i - 1).Value = Nm(CStr(src(j))).Value
         Next j
+        Nm("Case_Key").Offset(-2, i - 1).Value = Format(Now, "yyyy-mm-dd hh:nn")
+        Nm("Case_Key").Offset(-1, i - 1).Value = Nm("Case_Key").Offset(0, i - 1).Value
     Next i
     Nm("Live_Case_Name").Value = keepCase
     FastMode False
+    Application.Calculate
     EndEdit relock
-    ThisWorkbook.Worksheets("Roll-Up").Activate
-    outRow.Select
-    MsgBox nc & " cases run. Results are on Roll-Up under Scenario outputs.", vbInformation, "Run scenarios"
+    ThisWorkbook.Worksheets("Inputs").Activate
+    MsgBox nc & " cases run. The results are under the cases on Inputs.", vbInformation, "Run all cases"
     Exit Sub
 Fail:
+    msg = Err.Description
     Nm("Live_Case_Name").Value = keepCase
     FastMode False
     EndEdit relock
-    MsgBox "Run scenarios stopped: " & Err.Description, vbExclamation, "Run scenarios"
+    MsgBox "Run all cases stopped: " & msg, vbExclamation, "Run all cases"
 End Sub
 
 ' ------------------------------------------------------------------ Monte Carlo
 Public Sub RunMonteCarlo()
-    ' The 1,000 runs on MC are live formulas. This macro replaces the random numbers behind them.
+    ' The 1,000 runs on Monte Carlo are live formulas. This macro replaces the random numbers behind them.
     Const MCN As Long = 1000
     Dim u() As Variant, i As Long, j As Long, relock As Boolean
     ReDim u(1 To MCN, 1 To 4)
@@ -186,8 +204,8 @@ Public Sub RunMonteCarlo()
     FastMode False
     Application.Calculate
     EndEdit relock
-    ThisWorkbook.Worksheets("MC").Activate
-    MsgBox "New set of 1,000 random draws. P10, P50 and P90 are on MC.", vbInformation, "New Monte Carlo draw"
+    ThisWorkbook.Worksheets("Monte Carlo").Activate
+    MsgBox "New set of 1,000 random draws. P10, P50 and P90 are on Monte Carlo.", vbInformation, "New Monte Carlo draw"
     Exit Sub
 Fail:
     FastMode False
@@ -265,9 +283,9 @@ Public Sub SolveBreakevens()
     Nm("BE_Out").Offset(1, 0).Value = capBE
     Application.ScreenUpdating = True
     EndEdit relock
-    ThisWorkbook.Worksheets("Roll-Up").Activate
+    ThisWorkbook.Worksheets("Sensitivity").Activate
     Nm("BE_Out").Select
-    MsgBox "Breakevens for " & opt & " written on Roll-Up.", vbInformation, "Solve breakevens"
+    MsgBox "Breakevens for " & opt & " written on Sensitivity.", vbInformation, "Solve breakevens"
     Exit Sub
 Fail:
     ClearOverrides
@@ -277,7 +295,7 @@ Fail:
 End Sub
 
 ' ------------------------------------------------------------------ reset and export
-Public Sub ResetToggles()
+Public Sub ResetInputs()
     Dim relock As Boolean
     relock = BeginEdit()
     Nm("Live_Case_Name").Value = Nm("Case_First").Value
@@ -298,13 +316,10 @@ Public Sub ResetToggles()
     Nm("Trip_Mode").Value = "%TRIP_DEFAULT%"
     Nm("Sel_Pipe").Value = "As drawn"
     Nm("Sel_Loop").Value = "Design values"
-    Nm("Sel_GA").Value = "Amine reboiler"
-    Nm("Sel_GADim").Value = "On"
-    Nm("Sel_GATube").Value = "On"
     ClearOverrides
     Application.Calculate
     EndEdit relock
-    MsgBox "Back to case 1 with default switches.", vbInformation, "Reset toggles"
+    MsgBox "Back to case 1 with default switches.", vbInformation, "Reset"
 End Sub
 
 Private Function FolderExists(ByVal p As String) As Boolean
@@ -342,7 +357,8 @@ Public Sub ExportPDF()
     On Error GoTo Fail
     Application.ScreenUpdating = False
     ThisWorkbook.Activate
-    ThisWorkbook.Worksheets(Array("Cover", "Dashboard", "Roll-Up", "Sensitivity", "Nomenclature", "Checks")).Select
+    ThisWorkbook.Worksheets(Array("Cover", "Model Map", "Inputs", "Dashboard", "Options Summary", _
+        "Capital Cost", "DCF", "NPV Waterfall", "With vs Without", "Forecast", "Checks")).Select
     fileName = SavePDF(ActiveSheet, fileName)
     keep.Select
     Application.ScreenUpdating = True
@@ -381,9 +397,9 @@ Public Sub SolveHurdleCapital()
     Nm("BE_Out").Offset(2, 0).Value = capH
     Application.ScreenUpdating = True
     EndEdit relock
-    ThisWorkbook.Worksheets("Roll-Up").Activate
+    ThisWorkbook.Worksheets("Sensitivity").Activate
     Nm("BE_Out").Offset(2, 0).Select
-    MsgBox "Capital at which " & opt & " earns the " & Format(h, "0.0%") & " hurdle is on Roll-Up.", vbInformation, "Solve hurdle capital"
+    MsgBox "Capital at which " & opt & " earns the " & Format(h, "0.0%") & " hurdle is on Sensitivity.", vbInformation, "Solve hurdle capital"
     Exit Sub
 Fail:
     ClearOverrides
@@ -392,10 +408,11 @@ Fail:
     MsgBox "Solve hurdle capital stopped: " & Err.Description, vbExclamation, "Solve hurdle capital"
 End Sub
 
-' ------------------------------------------------------------------ output log
+' ------------------------------------------------------------------ snapshots
 Public Sub SnapshotOutputs()
-    Const LOGN As Long = 15
-    Dim lg As Range, i As Long, r As Long, j As Long, vals As Variant, relock As Boolean
+    ' Adds the live result to the snapshot table on Inputs. When the table is full the oldest line drops off.
+    Const LOGN As Long = %SNAPS%
+    Dim lg As Range, i As Long, r As Long, j As Long, vals As Variant, relock As Boolean, msg As String
     Set lg = Nm("Log_Out")
     relock = BeginEdit()
     On Error GoTo Fail
@@ -408,27 +425,27 @@ Public Sub SnapshotOutputs()
         End If
     Next i
     If r = -1 Then
-        lg.Resize(LOGN - 1, 13).Value = lg.Offset(1, 0).Resize(LOGN - 1, 13).Value
+        lg.Resize(LOGN - 1, 14).Value = lg.Offset(1, 0).Resize(LOGN - 1, 14).Value
         r = LOGN - 1
     End If
-    vals = Array(Nm("Live_Case_Name").Value, Empty, Nm("Out_NPV_S1").Value, Nm("Out_NPV_S2").Value, Nm("Out_NPV_S4").Value, _
-        Nm("Out_IRR_S2").Value, Empty, Nm("Out_PB_S2").Value, Nm("Recommended").Value, Nm("SwIn_CarbonPath").Value, _
-        Nm("Live_Delay").Value, Nm("SwIn_Dep").Value, Format(Now, "yyyy-mm-dd hh:nn"))
-    For j = 0 To 12
-        If j <> 1 And j <> 6 Then lg.Offset(r, j).Value = vals(j)
+    vals = Array(Nm("Live_Case_Name").Value, Empty, Nm("Sel_Option").Value, Nm("Live_Gas").Value, Nm("Live_Carbon").Value, Nm("Live_Capex").Value, Nm("Live_Size").Value, _
+        Nm("Show_Capital").Value, Nm("Show_NPV").Value, Nm("Show_IRR").Value, Nm("Show_PB").Value, Nm("Recommended").Value, Empty, Nm("Switch_Text").Value & "  " & Format(Now, "yyyy-mm-dd hh:nn"))
+    For j = 0 To 13
+        If j <> 1 And j <> 12 Then lg.Offset(r, j).Value = vals(j)
     Next j
     EndEdit relock
-    Status "Snapshot logged on Roll-Up"
+    Status "Snapshot added on Inputs"
     Exit Sub
 Fail:
+    msg = Err.Description
     EndEdit relock
-    MsgBox "Snapshot stopped: " & Err.Description, vbExclamation, "Snapshot outputs"
+    MsgBox "Snapshot stopped: " & msg, vbExclamation, "Snapshot"
 End Sub
 
 Public Sub ClearLog()
     Dim relock As Boolean
     relock = BeginEdit()
-    Nm("Log_Out").Resize(15, 13).ClearContents
+    Nm("Log_Out").Resize(%SNAPS%, 14).ClearContents
     EndEdit relock
 End Sub
 
@@ -458,6 +475,18 @@ End Sub
 
 Public Sub PrevCase()
     StepCase -1
+End Sub
+
+Public Sub NextOption()
+    ' Steps the option shown on the financial and sensitivity tabs: S1, S2, S4 and back to S1.
+    Dim relock As Boolean, k As Long
+    k = Nm("Sel_No").Value
+    relock = BeginEdit()
+    Nm("Sel_Option").Value = Choose((k Mod 3) + 1, "S1", "S2", "S4")
+    Application.Calculate
+    EndEdit relock
+    If ActiveSheet.Name = "DCF" Then GoDCF
+    Status "Option shown: " & Nm("Sel_Option").Value
 End Sub
 
 ' ------------------------------------------------------------------ outline and checks
@@ -584,7 +613,7 @@ Private Sub OfferToOpen(ByVal what As String, ByVal f As String)
     End If
 End Sub
 
-' ------------------------------------------------------------------ CAD sheets on Drawings
+' ------------------------------------------------------------------ drawings
 Private Function SheetRow(ByVal k As Long) As Long
     SheetRow = CLng(Val(CStr(Nm("Dwg_Rows").Offset(k - 1, 0).Value)))
 End Function
@@ -649,7 +678,7 @@ Public Sub PrintDrawing()
     k = SheetShown()
     If k = 0 Then k = 1
     If k < SheetCount() Then r2 = SheetRow(k + 1) - 2 Else r2 = SheetRow(k) + 48
-    fileName = AskFile("Drawing " & CStr(Nm("Dwg_Rows").Offset(k - 1, -1).Value), ".pdf", "PDF file (*.pdf), *.pdf", "Save this drawing as PDF")
+    fileName = AskFile(CStr(Nm("Dwg_Rows").Offset(k - 1, -6).Value) & " " & CStr(Nm("Dwg_Rows").Offset(k - 1, -5).Value), ".pdf", "PDF file (*.pdf), *.pdf", "Save this drawing as PDF")
     If Len(fileName) = 0 Then Exit Sub
     relock = BeginEdit()
     keep = ws.PageSetup.PrintArea
@@ -668,21 +697,7 @@ Fail:
     MsgBox "The drawing was not saved: " & msg, vbExclamation, "Print drawing"
 End Sub
 
-' ------------------------------------------------------------------ live drawings
-Public Sub NextExchanger()
-    Dim c As Variant, i As Long, k As Long, relock As Boolean
-    c = Array("Amine reboiler", "Inlet gas preheater", "Rich amine preheater", "Rich glycol preheater", "Glycol reboiler")
-    k = 0
-    For i = 0 To 4
-        If CStr(Nm("Sel_GA").Value) = c(i) Then k = i
-    Next i
-    relock = BeginEdit()
-    Nm("Sel_GA").Value = c((k + 1) Mod 5)
-    Application.Calculate
-    EndEdit relock
-    Status CStr(Nm("GA_Status").Value)
-End Sub
-
+' ------------------------------------------------------------------ piping
 Public Sub SwitchPipeSizes()
     Dim relock As Boolean
     relock = BeginEdit()
@@ -709,250 +724,13 @@ Public Sub SwitchLoopBasis()
     Status "Loop values: " & Nm("Sel_Loop").Value & ". Pump rated for " & Nm("Loop_Dp").Value & " kPa"
 End Sub
 
-' DXF for AutoCAD, release 12 format: every version opens it. Full size, in millimetres.
-
-Private Function DxNum(ByVal x As Double) As String
+Private Function CsvNum(ByVal x As Double) As String
     Dim t As String
     t = Trim(Str(Round(x, 3)))
     If Left(t, 1) = "." Then t = "0" & t
     If Left(t, 2) = "-." Then t = "-0" & Mid(t, 2)
-    DxNum = t
+    CsvNum = t
 End Function
-
-Private Function DxText(ByVal t As String) As String
-    t = Replace(t, ChrW(216), "%%c")
-    t = Replace(t, ChrW(176), "%%d")
-    t = Replace(t, ChrW(215), "x")
-    t = Replace(t, ChrW(178), "2")
-    DxText = t
-End Function
-
-Private Sub DxG(ByVal code As Long, ByVal v As String)
-    Print #dxFile, CStr(code) & vbCrLf & v & vbCrLf;
-End Sub
-
-Private Sub DxPoint(ByVal n As Long, ByVal x As Double, ByVal y As Double)
-    DxG 10 + n, DxNum(x)
-    DxG 20 + n, DxNum(y)
-    DxG 30 + n, "0"
-End Sub
-
-Private Sub DxLine(ByVal lay As String, ByVal x1 As Double, ByVal y1 As Double, ByVal x2 As Double, ByVal y2 As Double)
-    DxG 0, "LINE"
-    DxG 8, lay
-    DxPoint 0, x1, y1
-    DxPoint 1, x2, y2
-End Sub
-
-Private Sub DxCircle(ByVal lay As String, ByVal x As Double, ByVal y As Double, ByVal r As Double)
-    DxG 0, "CIRCLE"
-    DxG 8, lay
-    DxPoint 0, x, y
-    DxG 40, DxNum(r)
-End Sub
-
-Private Sub DxWrite(ByVal lay As String, ByVal x As Double, ByVal y As Double, ByVal h As Double, ByVal t As String, ByVal al As Long, ByVal ang As Double)
-    DxG 0, "TEXT"
-    DxG 8, lay
-    DxPoint 0, x, y
-    DxG 40, DxNum(h)
-    DxG 1, DxText(t)
-    DxG 50, DxNum(ang)
-    DxG 7, "HR"
-    If al > 0 Then
-        DxG 72, CStr(al)
-        DxPoint 1, x, y
-    End If
-End Sub
-
-Private Sub DxHead()
-    Dim lay As Variant, col As Variant, i As Long, lt As String
-    lay = Array("OUTLINE", "METAL", "TUBES", "BAFFLES", "NOZZLES", "SUPPORTS", "CENTRE", "HIDDEN", "DIMENSIONS", "TEXT")
-    col = Array("7", "9", "5", "30", "7", "8", "1", "8", "3", "7")
-    DxG 0, "SECTION"
-    DxG 2, "HEADER"
-    DxG 9, "$ACADVER"
-    DxG 1, "AC1009"
-    DxG 9, "$LTSCALE"
-    DxG 40, "10"
-    DxG 0, "ENDSEC"
-    DxG 0, "SECTION"
-    DxG 2, "TABLES"
-    DxG 0, "TABLE"
-    DxG 2, "LTYPE"
-    DxG 70, "3"
-    DxG 0, "LTYPE"
-    DxG 2, "CONTINUOUS"
-    DxG 70, "0"
-    DxG 3, "Solid line"
-    DxG 72, "65"
-    DxG 73, "0"
-    DxG 40, "0"
-    DxG 0, "LTYPE"
-    DxG 2, "CENTER"
-    DxG 70, "0"
-    DxG 3, "Center ____ _ ____"
-    DxG 72, "65"
-    DxG 73, "4"
-    DxG 40, "20"
-    DxG 49, "12.5"
-    DxG 49, "-2.5"
-    DxG 49, "2.5"
-    DxG 49, "-2.5"
-    DxG 0, "LTYPE"
-    DxG 2, "HIDDEN"
-    DxG 70, "0"
-    DxG 3, "Hidden __ __ __"
-    DxG 72, "65"
-    DxG 73, "2"
-    DxG 40, "4.5"
-    DxG 49, "3"
-    DxG 49, "-1.5"
-    DxG 0, "ENDTAB"
-    DxG 0, "TABLE"
-    DxG 2, "LAYER"
-    DxG 70, CStr(UBound(lay) + 2)
-    DxG 0, "LAYER"
-    DxG 2, "0"
-    DxG 70, "0"
-    DxG 62, "7"
-    DxG 6, "CONTINUOUS"
-    For i = 0 To UBound(lay)
-        lt = "CONTINUOUS"
-        If lay(i) = "CENTRE" Then lt = "CENTER"
-        If lay(i) = "HIDDEN" Then lt = "HIDDEN"
-        DxG 0, "LAYER"
-        DxG 2, CStr(lay(i))
-        DxG 70, "0"
-        DxG 62, CStr(col(i))
-        DxG 6, lt
-    Next i
-    DxG 0, "ENDTAB"
-    DxG 0, "TABLE"
-    DxG 2, "STYLE"
-    DxG 70, "1"
-    DxG 0, "STYLE"
-    DxG 2, "HR"
-    DxG 70, "0"
-    DxG 40, "0"
-    DxG 41, "1"
-    DxG 50, "0"
-    DxG 71, "0"
-    DxG 42, "35"
-    DxG 3, "arial.ttf"
-    DxG 4, ""
-    DxG 0, "ENDTAB"
-    DxG 0, "ENDSEC"
-    DxG 0, "SECTION"
-    DxG 2, "ENTITIES"
-End Sub
-
-Public Sub ExportDXF()
-    Const PARK As Double = -90000
-    Dim ws As Worksheet, fileName As String, idx As Variant, pts As Variant, n As Long, i As Long, k As Long, r1 As Long, r2 As Long, rMax As Long
-    Dim lay As String, vw As String, kind As String, sz As Double, ang As Double, cx As Long, cy As Long, ox As Double, oy As Double, sc As Double
-    Dim x As Double, y As Double, xp As Double, yp As Double, cnt As Long, tag As String, msg As String, h As Double, yCoil As Double
-    tag = CStr(Nm("Sel_GA").Value)
-    fileName = AskFile("HR live " & tag, ".dxf", "AutoCAD DXF (*.dxf), *.dxf", "Export the live drawing for AutoCAD")
-    If Len(fileName) = 0 Then Exit Sub
-    On Error GoTo Fail
-    Application.Calculate
-    Set ws = ThisWorkbook.Worksheets("GA_Data")
-    n = CLng(Nm("GA_Count").Value)
-    yCoil = -5400 - CDbl(Nm("GA_CoilHeight").Value)
-    idx = Nm("GA_Index").Resize(n, 15).Value
-    For i = 1 To n
-        If CLng(idx(i, 7)) > rMax Then rMax = CLng(idx(i, 7))
-    Next i
-    pts = ws.Range(ws.Cells(1, 1), ws.Cells(rMax, 29)).Value
-    dxFile = FreeFile
-    Open fileName For Output As #dxFile
-    DxHead
-    For i = 1 To n
-        lay = CStr(idx(i, 3))
-        vw = CStr(idx(i, 4))
-        kind = CStr(idx(i, 5))
-        r1 = CLng(idx(i, 6))
-        r2 = CLng(idx(i, 7))
-        sz = Val(DxNum(idx(i, 12)))
-        ang = Val(DxNum(idx(i, 13)))
-        cx = CLng(idx(i, 14))
-        cy = CLng(idx(i, 15))
-        ox = 0
-        oy = 0
-        sc = 1
-        If vw = "S" Then
-            ox = 700
-            oy = -3300
-        End If
-        If vw = "B" Then
-            ox = 3400
-            oy = -3300
-        End If
-        If vw = "W" Then
-            oy = yCoil
-            sc = CDbl(Nm("GA_CoilScale").Value)
-        End If
-        If CDbl(pts(r1, cx)) > PARK Or kind = "dots" Then
-            Select Case kind
-                Case "dots"
-                    For k = r1 To r2
-                        If CDbl(pts(k, cx)) > PARK Then DxCircle lay, pts(k, cx) / sc + ox, pts(k, cy) / sc + oy, sz
-                    Next k
-                Case "circle"
-                    x = (pts(r1, cx) + pts(r1 + (r2 - r1) / 2, cx)) / 2
-                    DxCircle lay, x + ox, pts(r1, cy) + oy, pts(r1, cx) - x
-                Case "comb"
-                    xp = PARK
-                    For k = r1 To r2 Step 3
-                        x = pts(k, cx) / sc
-                        y = pts(k, cy) / sc
-                        If k = r1 Or Abs(x - xp) > 0.001 Or Abs(y - yp) > 0.001 Then DxLine lay, x + ox, y + oy, pts(k + 1, cx) / sc + ox, pts(k + 1, cy) / sc + oy
-                        xp = x
-                        yp = y
-                    Next k
-                Case "tag"
-                    DxWrite lay, pts(r1, cx) / sc + ox, pts(r1, cy) / sc + oy - 25, 50, CStr(idx(i, 8)), 1, 0
-                Case Else
-                    For k = r1 To r2 - 1
-                        If Abs(pts(k, cx) - pts(k + 1, cx)) > 0.0001 Or Abs(pts(k, cy) - pts(k + 1, cy)) > 0.0001 Then
-                            DxLine lay, pts(k, cx) / sc + ox, pts(k, cy) / sc + oy, pts(k + 1, cx) / sc + ox, pts(k + 1, cy) / sc + oy
-                        End If
-                    Next k
-                    If kind = "dim" Then
-                        h = 35
-                        x = pts(r1 + 4, cx) / sc + ox
-                        y = pts(r1 + 4, cy) / sc + oy
-                        If ang = 90 Then
-                            DxWrite lay, x - 15, y, h, CStr(idx(i, 8)), 1, 90
-                        Else
-                            DxWrite lay, x, y + 15, h, CStr(idx(i, 8)), 1, 0
-                        End If
-                    End If
-            End Select
-            cnt = cnt + 1
-        End If
-    Next i
-    DxWrite "TEXT", 0, 1700, 90, "SECTIONAL ELEVATION   " & CStr(Nm("GA_Status").Value), 0, 0
-    DxWrite "TEXT", 700, -4350, 70, "SECTION A-A", 1, 0
-    DxWrite "TEXT", 3400, -4650, 70, "VIEW ON THE BONNET END", 1, 0
-    DxWrite "TEXT", 0, yCoil - 450, 90, "WHRU EXHAUST COIL, GAS INLET FACE AND SIDE VIEW", 0, 0
-    DxWrite "TEXT", 5200, -2700, 90, "UNIVERSITY OF WATERLOO   CHE 482 Individual Project", 0, 0
-    DxWrite "TEXT", 5200, -2880, 70, "Heat Recovery Retrofit, Sour-Gas Plant", 0, 0
-    DxWrite "TEXT", 5200, -3040, 70, tag & ", case " & CStr(Nm("Live_Case_Name").Value), 0, 0
-    DxWrite "TEXT", 5200, -3200, 50, "Drawn by T. van den Heuvel, " & Format(Now, "d mmm yyyy") & ". Full size, millimetres.", 0, 0
-    DxWrite "TEXT", 5200, -3330, 50, "PRELIMINARY. NOT FOR FABRICATION.", 0, 0
-    DxG 0, "ENDSEC"
-    DxG 0, "EOF"
-    Close #dxFile
-    MsgBox "Saved for AutoCAD: " & fileName & vbCrLf & cnt & " parts, full size in millimetres. Open it with File > Open, then ZOOM EXTENTS.", vbInformation, "Export DXF"
-    Exit Sub
-Fail:
-    msg = Err.Description
-    On Error Resume Next
-    Close #dxFile
-    MsgBox "The drawing was not saved: " & msg, vbExclamation, "Export DXF"
-End Sub
 
 Public Sub ExportLineList()
     Dim ws As Worksheet, fileName As String, r As Long, f As Integer, t As String, k As Long, no As String, msg As String, c As Variant
@@ -973,7 +751,7 @@ Public Sub ExportLineList()
             If c(k) = 5 Then
                 t = t & "," & CStr(ws.Cells(r, 5).Value)
             Else
-                t = t & "," & DxNum(ws.Cells(r, c(k)).Value)
+                t = t & "," & CsvNum(ws.Cells(r, c(k)).Value)
             End If
         Next k
         Print #f, t & vbCrLf;
@@ -991,7 +769,7 @@ End Sub
 
 ' ------------------------------------------------------------------ sweep
 Public Sub RunSweep()
-    Dim n As Long, i As Long, j As Long, k As Long, m As Long, lo As Double, hi As Double, x As Double, relock As Boolean, src As Variant, v As Variant, outp As Range, msg As String
+    Dim n As Long, i As Long, j As Long, k As Long, m As Long, bad As Long, lo As Double, hi As Double, x As Double, relock As Boolean, src As Variant, col As Variant, v As Variant, outp As Range, msg As String
     n = CLng(Val(CStr(Nm("Swp_N").Value)))
     If n < 3 Then n = 3
     If n > 15 Then n = 15
@@ -1000,18 +778,19 @@ Public Sub RunSweep()
         If CStr(Nm("Swp_List").Offset(k - 1, 0).Value) = CStr(Nm("Swp_Driver").Value) Then m = k
     Next k
     If m = 0 Then
-        MsgBox "Pick a driver from the list on Sweep first.", vbExclamation, "Run sweep"
+        MsgBox "Pick the input to vary from the list first.", vbExclamation, "Run sweep"
         Exit Sub
     End If
     lo = Nm("Swp_From").Value
     hi = Nm("Swp_To").Value
-    src = Array("Out_FH_A", "Out_FH_S2", "Out_Q_Oil", "Out_Capex_S2", "Out_NPV_S2", "Out_IRR_S2", "Out_PB_S2", "Recommended", "Out_E1n", "Out_E1sid", "Out_Coil", "Out_Oil", "Out_LoopDp", "Out_OilVol", "Layout_Fails", "Checks_Failing")
+    src = Array(%SWEEP_SRC%)
+    col = Array(%SWEEP_COL%)
     Set outp = Nm("Swp_Out")
     relock = BeginEdit()
     On Error GoTo Fail
     FastMode True
     ClearOverrides
-    outp.Resize(15, 17).ClearContents
+    outp.Resize(15, 14).ClearContents
     Nm("Swp_On").Value = m
     For i = 0 To n - 1
         x = lo + (hi - lo) * i / (n - 1)
@@ -1022,16 +801,17 @@ Public Sub RunSweep()
         For j = 0 To UBound(src)
             v = Nm(CStr(src(j))).Value
             If src(j) = "Out_Capex_S2" Or src(j) = "Out_NPV_S2" Then v = v / 1000000
-            outp.Offset(i, j + 1).Value = v
+            outp.Offset(i, col(j)).Value = v
         Next j
+        If Nm("Checks_Failing").Value > 0 Then bad = bad + 1
     Next i
     Nm("Swp_Stamp").Value = CStr(Nm("Swp_Driver").Value) & ", case " & CStr(Nm("Live_Case_Name").Value) & ", " & Format(Now, "yyyy-mm-dd hh:nn")
     ClearOverrides
     FastMode False
     Application.Calculate
     EndEdit relock
-    ThisWorkbook.Worksheets("Sweep").Activate
-    MsgBox n & " designs run. The live case is back as it was.", vbInformation, "Run sweep"
+    ThisWorkbook.Worksheets("Sensitivity").Activate
+    MsgBox n & " designs run, " & bad & " with a failing model check. The live case is back as it was.", vbInformation, "Run sweep"
     Exit Sub
 Fail:
     msg = Err.Description

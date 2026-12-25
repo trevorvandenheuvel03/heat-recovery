@@ -11,11 +11,16 @@ This repository holds Trevor van den Heuvel's CHE 482 capstone software (Univers
 | `source/src/simple.js` | Plant basis (`BASIS`, `ECON`, `TIER`, `COST`, `DEFAULTS`), the four options and the decision matrix. |
 | `source/src/operate.js` | Network matching (`matchNetwork`), exchanger rating, hot-oil loop, WHRU finned coil, off-design rating, turbine trip, exergy balance. The stream pairs and their reasons are in `simple.js` (`MATCHES`). |
 | `source/src/cad.js` | ASME/TEMA sizing and the general arrangement drawings of the new equipment, as DXF (AutoCAD R12) and SVG. |
-| `source/src/xlexport.js` | Exports the current case to the Excel model: inputs into the blue cells, results into the side-check tab. The model calculates everything itself. |
+| `source/src/xlexport.js` | Exports the current case to the Excel model: inputs into the blue cells, results into the comparison at the bottom of the Checks tab. The model calculates everything itself. |
 | `source/src/plant3d.js` | 3D plant model (three.js). |
 | `source/src/app-template.html` | The app's interface. |
-| `source/excel/layout_tabs.py` | The tabs tied to the drawings: Piping, GA_Live, GA_Data, Flow, Drawings, Sweep. |
-| `source/excel/build_model.py`, `make_xlsm.py` | Build the Excel model (openpyxl) and add the macros. `Heat Recovery Model.xlsm` is the built file with calculated values. |
+| `source/excel/build_model.py`, `make_xlsm.py` | Build the Excel model (openpyxl) and add the macros. `Heat Recovery Model.xlsm` is the built file with calculated values. The tab list, the order and the one-line descriptions are in `SECTIONS` and `DESC`. |
+| `source/excel/inputs_tab.py` | Inputs tab: cases, prices, switches, results of the four options and the nine cases. |
+| `source/excel/fin_tabs.py` | Financial tabs: DCF, With vs Without, Forecast, NPV Waterfall, Capital Cost charts. |
+| `source/excel/layout_tabs.py` | Tabs tied to the layout: Piping, Drawings (pictures of the CAD sheets), the redesign sweep on Sensitivity, Dashboard. |
+| `source/excel/map_tabs.py`, `shapes.py` | Model Map, divider tabs and the "Takes from / Feeds" strip. |
+| `source/excel/xlkit.py`, `charts.py` | Cell styles, number formats, page breaks and the chart style. Inputs blue on pale yellow, formulas black, links green, one line above subtotals, two under totals. |
+| `source/excel/prefill.py` | Runs the cases, operating points and sweep in LibreOffice and stores what the macros would write. Run it after any change to the model, then build again. |
 | `source/cad/` | Command-line DXF and PDF writers, an ezdxf audit, and `drawings/` with the current set (`cad/README.md`). |
 | `source/cad/system/` | CAD set of the whole S2 system. `dump_basis.js` reads the design from the app's own code, `plant.py` lays it out in 3D, `design.py` checks the layout and writes `design.json` and `layout.json` (read by the workbook), `make_set.py` builds and checks every drawing. Needs cadquery and ezdxf. |
 | `source/tests/` | App tests (Playwright), heat-balance and drawing tests (Node), workbook audits and stress test (LibreOffice). |
@@ -39,6 +44,9 @@ node source/tests/test_cad.js               # every drawing over 400 plants
 python source/tests/stress_workbook.py "source/excel/Heat Recovery Model.xlsm"   # every switch and driver, needs LibreOffice
 python source/tests/check_excel_rules.py "source/excel/Heat Recovery Model.xlsm"  # limits that Excel enforces and LibreOffice does not
 python source/tests/check_vba.py source/excel/vba                                  # what the VBA compiler refuses
+python source/tests/audit_workbook.py "source/excel/Heat Recovery Model.xlsm"      # colour rules, constants in formulas, checks
+python source/tests/audit_layout.py "source/excel/Heat Recovery Model.xlsm"        # cut-off text, ###, charts on hidden rows or filled cells
+python source/tests/test_macros.py all                                             # runs the macros in LibreOffice; needs excel/out/model.xlsx, built and recalculated
 python source/tests/test_network_export.py                                         # workbook exported from the app against the app
 python source/tests/compare_plants.py                                              # app against workbook on nine plants, every exchanger size
 ```

@@ -97,7 +97,7 @@
    "rec": "S4"
   }
  ],
- "version": "1.13.0",
+ "version": "1.14.0",
  "base": {
   "qh": 7466.48633,
   "qc": 14858.05685,
@@ -1246,7 +1246,7 @@
    "q": 5917.599719,
    "unit": "E-01",
    "why": "The cold stream is finished",
-   "note": "Largest duty. The exhaust is the only hot stream that can cover it, and the oil keeps amine out of the exhaust duct",
+   "note": "Largest duty; only the exhaust can cover it. Oil keeps amine out of the exhaust duct",
    "hotInts": [
     1
    ],

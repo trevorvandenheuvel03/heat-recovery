@@ -8,7 +8,7 @@ from pathlib import Path
 KW = set("""and as boolean byref byval byte call case close const date declare dim do double each else elseif empty end enum erase error exit explicit false for friend function get gosub goto if in input integer is let lib like line
 long longlong loop lset me mod new next not nothing null object on open option optional or output paramarray preserve print private property public redim resume rset select set single static step stop string sub then to true type until
 variant wend while with xor write append random binary access read shared currency collection base compare text module alias any goto""".split())
-FN = set("""abs array asc atn cbool cbyte ccur cdate cdbl chr chrw cint clng cos createobject cstr cvar date dateadd datediff day dir doevents environ eof err error exp fix format formatnumber freefile getattr getobject hour iif inputbox instr instrrev int isarray
+FN = set("""abs array asc atn choose cbool cbyte ccur cdate cdbl chr chrw cint clng cos createobject cstr cvar date dateadd datediff day dir doevents environ eof err error exp fix format formatnumber freefile getattr getobject hour iif inputbox instr instrrev int isarray
 isdate isempty iserror ismissing isnull isnumeric isobject join kill lbound lcase left len lof log ltrim mid minute mkdir month monthname msgbox now replace right rnd round rtrim second sgn shell sin space split sqr str strcomp string strreverse
 switch tab tan time timer timeserial timevalue trim typename ubound ucase val vartype weekday year randomize calculate""".split())
 GL = set("application thisworkbook activesheet activeworkbook activewindow activecell selection range cells rows columns worksheets sheets workbooks names worksheetfunction workbook worksheet chart shape name debug vba excel evaluate".split())
@@ -29,6 +29,7 @@ def logical(path):
             continue
         t = buf + l
         buf = ""
+        t = re.sub(r"%[A-Z_]+%", "1", t)                       # filled in by make_xlsm.py
         t = re.sub(r'"(?:[^"]|"")*"', '""', t)
         t = re.sub(r"'.*$", "", t)
         t = re.sub(r"^\s*Rem\b.*$", "", t, flags=re.I)
