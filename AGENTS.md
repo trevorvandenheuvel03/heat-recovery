@@ -58,7 +58,7 @@ python source/tests/compare_plants.py                                           
 3. Never edit the built files at the repository root or under `source/app`, `source/web`, `source/desktop/app`; change `source/src` and rebuild.
 4. Keep the decision-matrix weights and criteria as submitted in Task 2 (kick-off). Do not change them to move the ranking.
 5. The turbine back-pressure fuel cost is not charged to S2 (Trevor's decision, December 16). The WHRU pressure drop stays as a design check only.
-6. Every number in the interim report must come from the model. If you change a result, list the before and after values in the pull request.
+6. Every number in the interim report must come from the model, and the results are locked since December 26. `node source/tests/test_locked_results.js` has to pass before you open a pull request. Only Trevor can unlock them; if he asks for a change that moves a result, list the before and after values in the pull request.
 7. If a change moves the kick-off case of S2, rerun `source/cad/system` (basis, design, drawings) before the workbook: the Drawings tab compares both.
 8. Bump `VERSION` in `source/build_app.py` and add a line to `source/PROGRESS.md` for each release.
 
