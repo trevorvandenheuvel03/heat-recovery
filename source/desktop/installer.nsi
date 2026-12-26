@@ -3,7 +3,7 @@ Unicode true
 ManifestDPIAware true
 !define APPNAME "Heat Recovery"
 !ifndef VERSION
-  !define VERSION "1.14.0"            ; build.sh passes the version from package.json
+  !define VERSION "2.0.0"            ; build.sh passes the version from package.json
 !endif
 !define EXE "Heat Recovery.exe"
 !define UNINST "Uninstall Heat Recovery.exe"

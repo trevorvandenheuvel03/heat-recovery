@@ -12,20 +12,32 @@ This repository holds Trevor van den Heuvel's CHE 482 capstone software (Univers
 | `source/src/operate.js` | Network matching (`matchNetwork`), exchanger rating, hot-oil loop, WHRU finned coil, off-design rating, turbine trip, exergy balance. The stream pairs and their reasons are in `simple.js` (`MATCHES`). |
 | `source/src/cad.js` | ASME/TEMA sizing and the general arrangement drawings of the new equipment, as DXF (AutoCAD R12) and SVG. |
 | `source/src/xlexport.js` | Exports the current case to the Excel model: inputs into the blue cells, results into the comparison at the bottom of the Checks tab. The model calculates everything itself. |
-| `source/src/plant3d.js` | 3D plant model (three.js). |
-| `source/src/app-template.html` | The app's interface. |
+| `source/src/piping.js` | Line sizes, loop pressures, pump and system curves, NPSH, valve authority, expansion tank, pipe expansion and reboiler circulation for any case, with the lengths and fittings of the CAD layout. |
+| `source/src/tieout.js` | Compares the app with the calculated cells of the workbook on nine plants (`src/assets/excel_tie.json`). Runs in the app at start and in `tests/test_excel_tie.js`. |
+| `source/src/plant3d.js` | Plant tour in 3D (three.js), shown inside the 3D model document. |
+| `source/src/app-template.html` | The page: toolbar, explorer, one `<section class="doc">` for each document, property pane, messages, dialogs. |
+| `source/src/ui/` | The interface code and styles, joined in name order into one script by `build_app.py`. See "Interface" below. |
 | `source/excel/build_model.py`, `make_xlsm.py` | Build the Excel model (openpyxl) and add the macros. `Heat Recovery Model.xlsm` is the built file with calculated values. The tab list, the order and the one-line descriptions are in `SECTIONS` and `DESC`. |
 | `source/excel/inputs_tab.py` | Inputs tab: cases, prices, switches, results of the four options and the nine cases. |
 | `source/excel/fin_tabs.py` | Financial tabs: DCF, With vs Without, Forecast, NPV Waterfall, Capital Cost charts. |
 | `source/excel/layout_tabs.py` | Tabs tied to the layout: Piping, Drawings (pictures of the CAD sheets), the redesign sweep on Sensitivity, Dashboard. |
 | `source/excel/map_tabs.py`, `shapes.py` | Model Map, divider tabs and the "Takes from / Feeds" strip. |
 | `source/excel/xlkit.py`, `charts.py` | Cell styles, number formats, page breaks and the chart style. Inputs blue on pale yellow, formulas black, links green, one line above subtotals, two under totals. |
+| `source/excel/tie_values.py` | Runs the workbook for nine plants in LibreOffice and saves the cells that `tieout.js` compares. Run it after any change to the workbook. |
 | `source/excel/prefill.py` | Runs the cases, operating points and sweep in LibreOffice and stores what the macros would write. Run it after any change to the model, then build again. |
 | `source/cad/` | Command-line DXF and PDF writers, an ezdxf audit, and `drawings/` with the current set (`cad/README.md`). |
-| `source/cad/system/` | CAD set of the whole S2 system. `dump_basis.js` reads the design from the app's own code, `plant.py` lays it out in 3D, `design.py` checks the layout and writes `design.json` and `layout.json` (read by the workbook), `make_set.py` builds and checks every drawing. Needs cadquery and ezdxf. |
-| `source/tests/` | App tests (Playwright), heat-balance and drawing tests (Node), workbook audits and stress test (LibreOffice). |
+| `source/cad/system/` | CAD set of the whole S2 system. `dump_basis.js` reads the design from the app's own code, `plant.py` lays it out in 3D, `design.py` checks the layout and writes `design.json` and `layout.json` (read by the workbook), `make_set.py` builds and checks every drawing, `web_mesh.py` writes the 3D model that the app shows. Needs cadquery and ezdxf. |
+| `source/tests/` | App tests (Playwright), engine, drawing and tie-out tests (Node), workbook audits and stress test (LibreOffice). |
 | `source/build_app.py` | Builds every version: single HTML file, Windows app page, web app, Excel model. |
 | `source/PROGRESS.md` | Dated log of every version. |
+
+## Interface
+
+- State: `inp` (inputs), `sel` (option A, S4, S1 or S2), `m` (result of `SF.compute`), `obj` (selected item), `ui` (open documents, panes, view settings). Everything on screen is drawn from these; nothing is stored in the page.
+- Items have keys: `unit:E-01` (exchanger, heater, cooler), `eq:TK-01` (other equipment), `st:9` (stream), `ps:H1` (process stream of the pinch data), `line:HO-101`. Any element with `data-obj="unit:E-01"` selects that item, and `10-model.js` holds the names, streams, equipment and lines.
+- A document needs a `<section class="doc" data-doc="key">` in the template and entries in `DOCKEYS` (`01-core.js`), `DOCS` and `DRAW` (`20-shell.js`), the explorer tree (`20-shell.js`) and the menus (`08-project.js`). `tests/test_workspace.py` lists the documents it opens.
+- Every size in a drawing or table comes from the engine files. The interface does not calculate results of its own.
+- Files are saved through `window.nativeApp` only: the desktop shell provides it, `01-core.js` provides it in a browser and in a page viewer.
 
 ## Build and check
 
@@ -41,13 +53,18 @@ Tests:
 ```
 node source/tests/test_heat_balance.js      # exhaust, loop, fired heat and exergy balances, 480 plants
 node source/tests/test_cad.js               # every drawing over 400 plants
+node source/tests/test_locked_results.js    # the reported results have not moved
+node source/tests/test_excel_tie.js         # app against the calculated workbook, 4,475 values on nine plants
+node source/tests/test_approach_sweep.js    # every exchanger keeps its approach over 960 plants
+python source/tests/test_workspace.py                                              # every document, selection, 3D tools, files, viewer, phone
+python source/tests/test_ai.py                                                     # Ask and Build with a stand-in for the API
 python source/tests/stress_workbook.py "source/excel/Heat Recovery Model.xlsm"   # every switch and driver, needs LibreOffice
 python source/tests/check_excel_rules.py "source/excel/Heat Recovery Model.xlsm"  # limits that Excel enforces and LibreOffice does not
 python source/tests/check_vba.py source/excel/vba                                  # what the VBA compiler refuses
 python source/tests/audit_workbook.py "source/excel/Heat Recovery Model.xlsm"      # colour rules, constants in formulas, checks
 python source/tests/audit_layout.py "source/excel/Heat Recovery Model.xlsm"        # cut-off text, ###, charts on hidden rows or filled cells
 python source/tests/test_macros.py all                                             # runs the macros in LibreOffice; needs excel/out/model.xlsx, built and recalculated
-python source/tests/test_network_export.py                                         # workbook exported from the app against the app
+python source/tests/test_export.py                                                 # workbooks exported from the app, recalculated and compared with it
 python source/tests/compare_plants.py                                              # app against workbook on nine plants, every exchanger size
 ```
 

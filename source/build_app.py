@@ -14,7 +14,7 @@ Skip that step with:  python build_app.py --no-excel   (the app then embeds the 
 import base64, hashlib, json, pathlib, re, sys
 from PIL import Image  # pip install pillow
 
-VERSION = "1.14.0"
+VERSION = "2.0.0"
 R = pathlib.Path(__file__).parent
 import subprocess
 X = R / "excel" / "out"
@@ -25,6 +25,23 @@ if "--no-excel" not in sys.argv:
     subprocess.run([sys.executable, str(R / "excel" / "build_model.py"), str(X / "case.json"), str(X / "model.xlsx"), str(X / "map.json")], check=True, cwd=R / "excel")
     subprocess.run([sys.executable, str(R / "excel" / "make_xlsm.py"), str(X / "model.xlsx"), str(X / "map.json"), str(X / "Heat-Recovery-Model.xlsm")], check=True, cwd=R / "excel")
 t = (R / "src" / "app-template.html").read_text(encoding="utf-8")
+UI = R / "src" / "ui"
+ui = "\n".join(f.read_text(encoding="utf-8").strip() for f in sorted(UI.glob("*.js"), key=lambda f: (f.name[:2], f.name)))
+pip = (R / "src" / "piping.js").read_text(encoding="utf-8")
+tie = (R / "src" / "tieout.js").read_text(encoding="utf-8")
+lay = json.loads((R / "cad" / "system" / "layout.json").read_text(encoding="utf-8"))
+mesh = base64.b64encode((R / "src" / "assets" / "plant_mesh.zip").read_bytes()).decode()
+# drawings: the pictures inside the workbook, in the order of its Drawings tab
+sys.path.insert(0, str(R / "excel"))
+from layout_tabs import SHEETS, VIEWS
+import hashlib as _h, zipfile
+_z = zipfile.ZipFile(X / "Heat-Recovery-Model.xlsm")
+_m = {_h.md5(_z.read(n)).hexdigest(): n for n in _z.namelist() if n.startswith("xl/media/")}
+dwgs = []
+for no, title, *_ in SHEETS:
+    dwgs.append(dict(no=no, title=title, file=_m[_h.md5((R / "excel" / "assets" / (no + ".png")).read_bytes()).hexdigest()]))
+for k, title in VIEWS:
+    dwgs.append(dict(no="", title=title, file=_m[_h.md5((R / "excel" / "assets" / (k + ".jpg")).read_bytes()).hexdigest()]))
 eng = (R / "src" / "engine.js").read_text(encoding="utf-8")
 sim = (R / "src" / "simple.js").read_text(encoding="utf-8")
 opm = (R / "src" / "operate.js").read_text(encoding="utf-8")
@@ -38,7 +55,7 @@ orb = (R / "vendor" / "three-OrbitControls.js").read_text(encoding="utf-8")
 xlt = base64.b64encode((X / "Heat-Recovery-Model.xlsm").read_bytes()).decode()
 xlm = json.loads((X / "Heat-Recovery-Model.xlsm.map.json").read_text())
 xlm = {k: xlm[k] for k in ("cells", "results", "appSheet", "sim", "paths", "mime")}
-for n, x in [("engine", eng), ("simple", sim), ("operate", opm), ("xlexport", xle), ("cad", cad), ("jszip", jsz), ("plant3d", p3d), ("three", thr), ("orbit", orb)]:
+for n, x in [("engine", eng), ("simple", sim), ("operate", opm), ("xlexport", xle), ("cad", cad), ("jszip", jsz), ("plant3d", p3d), ("piping", pip), ("tieout", tie), ("ui", ui), ("three", thr), ("orbit", orb)]:
     if "</script" in x.lower():
         sys.exit(n + ".js contains a closing script tag")
 logo = base64.b64encode((R / "src" / "uw_logo_black.png").read_bytes()).decode()
@@ -49,7 +66,8 @@ for fam, f, w in [("Barlow", "barlow", 400), ("Barlow", "barlow", 500), ("Barlow
     faces.append(f'@font-face{{font-family:"{fam}";font-style:normal;font-weight:{w};font-display:swap;src:url(data:font/woff2;base64,{b}) format("woff2")}}')
 t, k = re.subn(r'<link rel="preconnect"[^>]*>\n<link rel="preconnect"[^>]*>\n<link href="https://fonts.googleapis.com[^>]*>', "<style>" + "".join(faces) + "</style>", t)
 assert k == 1, "font links not found"
-for a, b in [("/*ENGINE*/", eng), ("/*SIMPLE*/", sim), ("/*OPERATE*/", opm), ("/*XLEXPORT*/", xle), ("/*CADMODEL*/", cad), ("/*JSZIP*/", jsz), ("%LOGO%", logo), ("%VERSION%", VERSION),
+for a, b in [("/*APPCSS*/", (UI / "app.css").read_text(encoding="utf-8")), ("/*CONTENTCSS*/", (UI / "content.css").read_text(encoding="utf-8")), ("/*UI*/", ui), ("/*PIPING*/", pip + "\n" + tie), ("/*LAYOUT*/null", json.dumps(lay, separators=(",", ":"))),
+             ("/*XLTIE*/null", (R / "src" / "assets" / "excel_tie.json").read_text(encoding="utf-8")), ("/*DWGS*/null", json.dumps(dwgs)), ("%PLANT_MESH%", mesh), ("/*ENGINE*/", eng), ("/*SIMPLE*/", sim), ("/*OPERATE*/", opm), ("/*XLEXPORT*/", xle), ("/*CADMODEL*/", cad), ("/*JSZIP*/", jsz), ("%LOGO%", logo), ("%VERSION%", VERSION),
              ("%XL_TEMPLATE%", xlt), ("/*XL_MAP*/null", json.dumps(xlm)), ("/*PLANT3D*/", p3d), ("/*NOMEN*/null", json.dumps(nom, ensure_ascii=False))]:
     assert t.count(a) == 1, a
     t = t.replace(a, b)
@@ -83,7 +101,7 @@ w = t.replace("</head>", head, 1)
 man = {"name": "Heat Recovery", "short_name": "Heat Recovery",
        "description": "Gas plant heat recovery design tool: pinch analysis, retrofit options and economics.",
        "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any",
-       "background_color": "#efefeb", "theme_color": "#fed34c",
+       "background_color": "#dfe2e6", "theme_color": "#000000",
        "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
                  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
                  {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}

@@ -1,0 +1,24 @@
+/* ---------------- Excel tie-out: the app against the calculated cells of the workbook, on nine plants ---------------- */
+const XLTIE = /*XLTIE*/null;
+const TIE = { rows: [], done: 0, run: null, c: "all" };
+const tieReady = () => !!(XLTIE && window.TieOut);
+async function runTie(all) {
+  if (!tieReady()) return; const order = XLTIE.cases.map((_, i) => i).sort((a, b) => (XLTIE.cases[a][0] === 100 ? 0 : 1) - (XLTIE.cases[b][0] === 100 ? 0 : 1)), need = all ? order : order.slice(0, 1); if (TIE.run) { TIE.all = TIE.all || all; return; } TIE.all = all;
+  TIE.run = (async () => { for (const i of order) { if (!TIE.all && !need.includes(i)) break; if (TIE.rows[i]) continue; const [capacity, acidGasPct] = XLTIE.cases[i]; await new Promise(r => setTimeout(r, 15)); try { const mm = SF.compute({ capacity, acidGasPct }); TIE.rows[i] = TieOut.compare(XLTIE, i, TieOut.values(mm, OM, SF, CadModel, window.PipingModel, LAYOUT)); } catch (e) { TIE.rows[i] = [{ key: "err", grp: "App", lab: "This plant did not solve in the app", unit: "", ref: "", dp: 0, x: 0, y: null, d: null, ok: false }]; } TIE.done++; drawTie(); status(); } })();
+  await TIE.run; TIE.run = null; messages();
+}
+const tieSum = () => { const r = TIE.rows.filter(Boolean), n = r.reduce((a, x) => a + x.length, 0), bad = r.reduce((a, x) => a + x.filter(z => !z.ok).length, 0), worst = Math.max(0, ...r.flatMap(x => x.filter(z => z.ok).map(z => z.d || 0))); return { plants: r.length, n, bad, worst }; };
+function drawTie() {
+  if (!vis("tie")) return; const box = $("tie"); if (!tieReady()) { box.innerHTML = '<p class="po">The Excel values are not in this build.</p>'; return; }
+  const s = tieSum(), C = XLTIE.cases, sel_ = $("tie-c"); if (!sel_.options.length) sel_.innerHTML = `<option value="all">All nine plants</option>` + C.map((c, i) => `<option value="${i}">${c[0]} MMscf/d, ${fx(c[1], 1)} % acid gas</option>`).join(""); sel_.value = TIE.c;
+  $("tie-n").textContent = s.plants < C.length ? `Checking plant ${Math.min(C.length, s.plants + 1)} of ${C.length}` : `${fx(s.n, 0)} values compared, ${s.bad ? `${s.bad} different` : "all agree"}`;
+  if (TIE.c === "all") {
+    const grp = [...new Set(XLTIE.items.map(i => i[1]))]; const cell = (r, g) => { if (!r) return '<td class="n un">…</td>'; const z = r.filter(x => x.grp === g), k = z.filter(x => x.ok).length; return `<td class="n${k < z.length ? " lo" : ""}">${k} / ${z.length}</td>`; };
+    box.innerHTML = `<p class="po">The workbook was worked out from its own formulas in LibreOffice for nine plants. The app solves the same plants here, now, and compares cell by cell. A value agrees when it is within 0.01 %.</p><table class="gt"><thead><tr><th class="st">Values that agree</th>${C.map((c, i) => `<th class="n"><button type="button" class="linkbtn" data-tie="${i}">${c[0]}</button><small>MMscf/d</small></th>`).join("")}</tr></thead><tbody>${grp.map(g => `<tr><td class="st">${g}</td>${C.map((_, i) => cell(TIE.rows[i], g)).join("")}</tr>`).join("")}<tr class="t"><td class="st">All values</td>${C.map((_, i) => { const r = TIE.rows[i]; return r ? `<td class="n${r.every(x => x.ok) ? "" : " lo"}">${r.filter(x => x.ok).length} / ${r.length}</td>` : '<td class="n un">…</td>'; }).join("")}</tr></tbody></table><p class="hint" style="padding:0 10px 10px">Workbook read on ${esc(XLTIE.made)}. For any other case, File, Export Excel model writes your inputs into the workbook, and its Checks tab compares the results again.</p>`; return;
+  }
+  const r = TIE.rows[+TIE.c]; if (!r) { box.innerHTML = '<p class="po">Solving this plant.</p>'; return; } const only = $("tie-f").value === "bad", list = r.filter(x => !only || !x.ok); let g = "";
+  const f = (v, d) => v === null ? "–" : fx(v, Math.abs(v) >= 1000 && d > 1 ? 1 : d);
+  box.innerHTML = `<table class="gt"><thead><tr><th class="st">Value</th><th>Unit</th><th>Workbook cell</th><th class="n">Excel</th><th class="n">App</th><th class="n">Difference</th><th></th></tr></thead><tbody>${list.length ? list.map(x => `${x.grp !== g ? (g = x.grp, `<tr class="g"><td class="st" colspan="7">${g}</td></tr>`) : ""}<tr><td class="st">${esc(x.lab)}</td><td class="un">${esc(x.unit)}</td><td class="un">${esc(x.ref.replace("!", ", "))}</td><td class="n">${f(x.x, x.dp)}</td><td class="n">${f(x.y, x.dp)}</td><td class="n">${x.d === null ? "–" : x.d < 1e-7 ? "0" : fx(x.d * 100, 4) + " %"}</td><td>${statusIco(x.ok ? "ok" : "bad")}</td></tr>`).join("") : '<tr><td class="st" colspan="7">No differences.</td></tr>'}</tbody></table>`;
+}
+document.addEventListener("change", ev => { if (ev.target.id === "tie-c") { TIE.c = ev.target.value; drawTie(); $("tie").scrollTop = 0; } else if (ev.target.id === "tie-f") { if (TIE.c === "all") TIE.c = String(XLTIE.cases.findIndex(c => c[0] === 100)); drawTie(); } });
+document.addEventListener("click", ev => { const b = ev.target.closest("[data-tie]"); if (b) { TIE.c = b.dataset.tie; drawTie(); $("tie").scrollTop = 0; } });
