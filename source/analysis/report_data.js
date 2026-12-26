@@ -88,9 +88,27 @@ const oilH = 1 / (1 / U0("E-01").u - 1 / by.get("C2").h), resist = [["E-01", oil
 function U0(id) { return units("S2").find(x => x.id === id); }
 const flux = [140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200].map(t => [t, L.users[0].u * (t - 121)]);
 const bypassCases = rg.cases.filter(c => c.season === "winter").map(c => ({ f: c.f, clean: c.clean, ...Object.fromEntries(c.rows.map(r => [r.id, Math.max(0, r.bypass)])), "E-01": Math.max(0, c.loop.users[0].bypass), damper: Math.max(0, c.loop.whru.divert), flux: c.loop.maxFlux, fired: c.fired }));
+// S2 on a plant that already runs with the steam trim of S4: same method, 15 % less reboiler steam, S4 capital added.
+// The plant generator is wrapped for this one run so that the network, the loop and the coil are all sized again.
+const combo = (() => {
+  const gen = E.generateGasPlantStreams, cut = 1 - m.inp.s4CutPct / 100;
+  E.generateGasPlantStreams = b => gen({ ...b, steamRatio: b.steamRatio * cut });
+  let t; try { t = SF.compute({}); } finally { E.generateGasPlantStreams = gen; }
+  if (Math.abs(t.base.qh - m.S4.qh) > 1e-6) throw new Error("the trimmed plant is not the plant of S4");
+  const x = t.S2, winter = m.inp.inletPct / 100, dQh = m.base.qh - x.qh - (1 - winter) * x.q5rec, dQc = m.base.qc - x.qc - (1 - winter) * x.q5rec, capex = x.capex + m.S4.capex;
+  const d = { deltaQh: dQh, deltaQc: dQc, capex, utilization: m.utilization, econ: m.econIn, extraPowerKw: (x.pumpKw || 0) + (x.dpKw || 0) }, ec = E.optionEconomics(d);
+  return { qh: x.qh, qc: x.qc, capex, npv: ec.npv, irr: ec.irr, payback: ec.payback, co2: ec.co2Year1, low: E.optionEconomics({ ...d, priceFactor: 0.5, carbonFactor: 0.5 }).npv, noCarbon: E.optionEconomics({ ...d, carbonFactor: 0 }).npv,
+    Q: x.loop.Q, m3h: x.loop.m3h, exhaustOut: x.loop.exhaustOut, coilArea: x.coil.area, coilRows: x.coil.rows, ok: x.loop.ok && x.n.exchangers.every(u => u.type !== "recovery" || u.approachOk !== false) };
+})();
+// energy targets of three published problems, calculated with the same function as the plant
+const published = [...E.VERIFICATION_CASES.map(c => ({ id: c.id, units: c.units, dTmin: c.dTmin, streams: c.streams, expected: c.expected })),
+  { id: "tc3", units: "kW", dTmin: 20, streams: [["1", "hot", 150, 60, 2], ["2", "hot", 90, 60, 8], ["3", "cold", 20, 125, 2.5], ["4", "cold", 25, 100, 3]].map(([id, type, ts, tt, cp]) => ({ id, name: id, type, ts, tt, cp, h: 1 })), expected: { qhMin: 107.5, qcMin: 40, pinchHot: 90, pinchCold: 70 } }]
+  .map(c => { const t = E.problemTable(c.streams, c.dTmin), got = { qhMin: t.qhMin, qcMin: t.qcMin, pinchHot: t.pinchHot, pinchCold: t.pinchCold };
+    return { id: c.id, units: c.units, dTmin: c.dTmin, expected: c.expected, got, pass: Object.keys(got).every(k => Math.abs(got[k] - c.expected[k]) <= 1e-6 * Math.max(1, Math.abs(c.expected[k]))) }; });
+if (!published.every(c => c.pass)) throw new Error("a published target is not reproduced");
 const charts = { need, mix, scores, weights: W, cash, npvParts, tornado, carbonLines, sizes, capital, opex, resist, flux, bypassCases };
 
-const out = { robust,
+const out = { robust, combo, published,
   version: require("../desktop/package.json").version, base: { qh: m.base.qh, qc: m.base.qc, recovered: m.base.recovered }, inp: m.inp, inletPct: m.inp.inletPct,
   streams, procTargets: pt(m.targetsProc), allTargets: pt(m.targetsAll), s2Targets: pt(n.targets),
   pairs: pairsOf(n, m.streams), pairsS1: pairsOf(m.S1.n, m.proc), minDuty: SF.MIN_DUTY, limits: { dp: OM.DP_MAX, v: OM.V_MAX }, dpKw: o.dpKw, cad,

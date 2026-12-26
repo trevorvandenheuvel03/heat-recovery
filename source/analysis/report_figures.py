@@ -1,9 +1,7 @@
 """Charts for the CHE 482 interim report, drawn from analysis/report_data.json at the size they are printed.
 
-python3 analysis/report_figures.py <out_dir> <fonts_dir> [name ...]
+python3 analysis/report_figures.py <out_dir> <fonts_dir> [name ...]          fonts_dir holds Carlito, the free twin of Calibri
 """
-import dataclasses
-import datetime as dt
 import glob
 import json
 import pathlib
@@ -11,7 +9,6 @@ import sys
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 from matplotlib import font_manager as fm
 from matplotlib.lines import Line2D
@@ -21,7 +18,6 @@ HERE = pathlib.Path(__file__).resolve().parent
 OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 for f in glob.glob(str(pathlib.Path(sys.argv[2]) / "*.ttf")):
     fm.fontManager.addfont(f)
-fm.fontManager.ttflist = [dataclasses.replace(e, name="Barlow", weight=600) if e.name == "Barlow SemiBold" else e for e in fm.fontManager.ttflist]
 D = json.load(open(HERE / "report_data.json"))
 H = D["charts"]
 
@@ -30,7 +26,7 @@ RED, BLUE, GOLD, GREEN, PURPLE, ORANGE = "#d8432b", "#3a77b0", "#c99700", "#1f8f
 PALE_RED, PALE_BLUE = "#efb3a7", "#b4cbe1"
 OPT = {"S2": ORANGE, "S1": BLUE, "S4": GREEN}
 W = 6.5
-plt.rcParams.update({"font.family": ["Barlow", "Liberation Sans", "DejaVu Sans"], "font.size": 8, "axes.edgecolor": "#a9aaa6", "axes.linewidth": 0.6, "axes.labelcolor": INK, "axes.labelsize": 8,
+plt.rcParams.update({"font.family": ["Carlito", "Liberation Sans", "DejaVu Sans"], "font.size": 8.5, "axes.edgecolor": "#a9aaa6", "axes.linewidth": 0.6, "axes.labelcolor": INK, "axes.labelsize": 8,
                      "xtick.color": MUTE, "ytick.color": MUTE, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.major.size": 2.5, "ytick.major.size": 2.5,
                      "axes.spines.top": False, "axes.spines.right": False, "legend.fontsize": 7.5, "legend.frameon": False, "legend.handlelength": 1.3, "legend.columnspacing": 1.2, "legend.handletextpad": 0.5,
                      "lines.solid_capstyle": "round", "mathtext.default": "regular"})
@@ -513,28 +509,6 @@ def fig_cases():
     b.set_xlim(-1.2, 13.4); b.set_xticks([0, 4, 8, 12]); b.set_xlabel("NPV, $M"); grid(b, "x"); head(b, "(b) Plant and price cases")
     b.legend(handles=[Line2D([], [], marker=m, ls="", ms=5, color=OPT[k], label=k) for k, m in (("S2", "o"), ("S4", "D"), ("S1", "s"))], ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.19), handletextpad=0.2)
     save(fig, "fig_cases")
-
-
-# ------------------------------------------------------------------ plan
-@figure
-def fig_plan():
-    d = lambda m, x: dt.date(2027, m, x)
-    rows = [("Design", [("Aspen HYSYS model of the amine unit, TEG unit and compressors", d(1, 6), d(1, 29)), ("Data sheets of the existing exchangers E-02 and E-04", d(1, 6), d(1, 22)), ("S2 combined with S4, loop and coil resized", d(1, 18), d(1, 29)),
-                        ("Network refined with the stage-wise model", d(1, 25), d(2, 19)), ("Exchangers and oil loop rated in the simulation", d(2, 1), d(2, 19)), ("WHRU quote, turbine back-pressure limit, Class 4 estimate", d(2, 8), d(3, 5)), ("HAZOP-style review of the oil loop and WHRU", d(2, 22), d(3, 5))]),
-            ("Software", [("Testing against the simulation, then code freeze on March 12", d(2, 22), d(3, 12))]),
-            ("Reporting", [("Symposium poster", d(3, 1), d(3, 19)), ("Oral presentation", d(3, 15), d(3, 31)), ("Final report and user guide, due April 7", d(3, 15), d(4, 7))])]
-    fig, ax = plt.subplots(figsize=(W, 2.75)); y = 0; ticks = []
-    for (g, ts), c in zip(rows, (BLUE, GOLD, GREEN)):
-        for n, s, e in ts:
-            ax.barh(y, (e - s).days + 1, left=mdates.date2num(s), height=0.56, color=c); ticks.append((y, n)); y += 1
-        y += 0.35
-    ax.set_yticks([a for a, _ in ticks]); ax.set_yticklabels([b for _, b in ticks]); ax.invert_yaxis(); ax.tick_params(axis="y", length=0, colors=INK); ax.spines["left"].set_visible(False); ax.spines["bottom"].set_visible(False)
-    ax.set_xlim(mdates.date2num(d(1, 4)), mdates.date2num(d(4, 10))); ax.xaxis.set_major_locator(mdates.MonthLocator()); ax.set_xticks([mdates.date2num(d(m, 1)) for m in (2, 3, 4)], minor=False); ax.xaxis.tick_top(); ax.tick_params(axis="x", length=0)
-    ax.set_xticklabels([]); grid(ax, "x")
-    for m, a_, b_ in (("January", d(1, 4), d(2, 1)), ("February", d(2, 1), d(3, 1)), ("March", d(3, 1), d(4, 1)), ("April", d(4, 1), d(4, 10))):
-        ax.text((mdates.date2num(a_) + mdates.date2num(b_)) / 2, -0.75, m, ha="center", va="center", fontsize=7.5, color=MUTE)
-    ax.legend(handles=[swatch(c, g) for (g, _), c in zip(rows, (BLUE, GOLD, GREEN))], ncol=3, loc="upper left", bbox_to_anchor=(-0.01, 0.01))
-    save(fig, "fig_plan")
 
 
 only = sys.argv[3:]

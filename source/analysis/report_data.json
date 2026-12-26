@@ -97,6 +97,79 @@
    "rec": "S4"
   }
  ],
+ "combo": {
+  "qh": 165.4742183,
+  "qc": 13119.58847,
+  "capex": 3662459.962,
+  "npv": 8354518.686,
+  "irr": 0.363178236,
+  "payback": 2.901630754,
+  "co2": 10973.45676,
+  "low": 2097056.243,
+  "noCarbon": -309720.7531,
+  "Q": 5029.959761,
+  "m3h": 349.9102442,
+  "exhaustOut": 305.8022594,
+  "coilArea": 915.2457145,
+  "coilRows": 8,
+  "ok": true
+ },
+ "published": [
+  {
+   "id": "smith-4",
+   "units": "MW",
+   "dTmin": 10,
+   "expected": {
+    "qhMin": 7.5,
+    "qcMin": 10,
+    "pinchHot": 150,
+    "pinchCold": 140
+   },
+   "got": {
+    "qhMin": 7.5,
+    "qcMin": 10,
+    "pinchHot": 150,
+    "pinchCold": 140
+   },
+   "pass": true
+  },
+  {
+   "id": "kemp-4",
+   "units": "kW",
+   "dTmin": 10,
+   "expected": {
+    "qhMin": 20,
+    "qcMin": 60,
+    "pinchHot": 90,
+    "pinchCold": 80
+   },
+   "got": {
+    "qhMin": 20,
+    "qcMin": 60,
+    "pinchHot": 90,
+    "pinchCold": 80
+   },
+   "pass": true
+  },
+  {
+   "id": "tc3",
+   "units": "kW",
+   "dTmin": 20,
+   "expected": {
+    "qhMin": 107.5,
+    "qcMin": 40,
+    "pinchHot": 90,
+    "pinchCold": 70
+   },
+   "got": {
+    "qhMin": 107.5,
+    "qcMin": 40,
+    "pinchHot": 90,
+    "pinchCold": 70
+   },
+   "pass": true
+  }
+ ],
  "version": "1.14.0",
  "base": {
   "qh": 7466.48633,
