@@ -1,7 +1,7 @@
 Attribute VB_Name = "ModelMacros"
 Option Explicit
 
-' Heat Recovery Retrofit model: macros behind the buttons on Toggles and Dashboard.
+' Heat Recovery Retrofit model: macros behind the buttons.
 ' Every macro puts the live case, switches and overrides back the way it found them.
 
 Private Function Nm(ByVal n As String) As Range
@@ -31,25 +31,17 @@ Private Sub ClearOverrides()
     On Error Resume Next
     Nm("Ovr_Gas").ClearContents
     Nm("Ovr_Capex").ClearContents
-    Nm("MC_Gas").Value = 1
-    Nm("MC_Carbon").Value = 1
-    Nm("MC_Capex").Value = 1
-    Nm("MC_Util").ClearContents
+    Nm("Swp_On").Value = 0
+    Nm("Swp_Value").ClearContents
 End Sub
 
-Private Function Tri(ByVal a As Double, ByVal m As Double, ByVal b As Double) As Double
-    Dim u As Double, f As Double
-    If b <= a Then
-        Tri = m
-        Exit Function
-    End If
-    u = Rnd()
-    f = (m - a) / (b - a)
-    If u < f Then
-        Tri = a + Sqr(u * (b - a) * (m - a))
-    Else
-        Tri = b - Sqr((1 - u) * (b - a) * (b - m))
-    End If
+' Number of cases on Inputs: headings run to the right of Case_First until the first blank.
+Private Function CaseCount() As Long
+    Dim k As Long
+    Do While Len(CStr(Nm("Case_First").Offset(0, k).Value)) > 0 And k < 30
+        k = k + 1
+    Loop
+    CaseCount = k
 End Function
 
 ' ------------------------------------------------------------------ protection
@@ -69,7 +61,7 @@ End Sub
 
 Private Function BeginEdit() As Boolean
     On Error Resume Next
-    BeginEdit = ThisWorkbook.Worksheets("Toggles").ProtectContents
+    BeginEdit = ThisWorkbook.Worksheets("Inputs").ProtectContents
     If BeginEdit Then ProtectAll False
 End Function
 
@@ -81,7 +73,7 @@ Public Sub LockModel()
     ProtectAll False
     Nm("Model_Lock").Value = "Locked"
     ProtectAll True
-    MsgBox "Model locked. Formulas are protected; blue input cells stay editable. No password is set.", vbInformation, "Lock model"
+    MsgBox "Model locked. Formulas are protected; yellow input cells stay editable. No password is set.", vbInformation, "Lock model"
 End Sub
 
 Public Sub UnlockModel()
@@ -100,118 +92,125 @@ Public Sub GoCover()
     GoTab "Cover"
 End Sub
 
+Public Sub GoMap()
+    GoTab "Model Map"
+End Sub
+
 Public Sub GoDashboard()
     GoTab "Dashboard"
 End Sub
 
-Public Sub GoToggles()
-    GoTab "Toggles"
+Public Sub GoBenefit()
+    GoTab "With vs Without"
+End Sub
+
+Public Sub GoDCF()
+    ' Opens the DCF at the option picked on Inputs and unfolds it.
+    Dim r As Range
+    Set r = Nm("DCF_" & CStr(Nm("Sel_Option").Value))
+    r.Worksheet.Activate
+    On Error Resume Next
+    r.EntireRow.ShowDetail = True
+    ActiveWindow.ScrollRow = r.Row
+    r.Select
+End Sub
+
+Public Sub GoWaterfall()
+    GoTab "NPV Waterfall"
+End Sub
+
+Public Sub GoForecast()
+    GoTab "Forecast"
+End Sub
+
+Public Sub GoInputs()
+    GoTab "Inputs"
 End Sub
 
 Public Sub GoRollUp()
-    GoTab "Roll-Up"
+    GoTab "Options Summary"
 End Sub
 
 Public Sub GoChecks()
     GoTab "Checks"
 End Sub
 
-' ------------------------------------------------------------------ scenarios
+Public Sub GoDrawings()
+    GoTab "Drawings"
+End Sub
+
+Public Sub GoPiping()
+    GoTab "Piping"
+End Sub
+
+Public Sub GoSensitivity()
+    GoTab "Sensitivity"
+End Sub
+
+' ------------------------------------------------------------------ cases
 Public Sub RunScenarios()
-    Dim outRow As Range, keepCase As Variant, i As Long, j As Long, vals As Variant, relock As Boolean
-    Set outRow = Nm("Scn_Out")
+    ' Designs the plant for every case and copies the results under the case on Inputs.
+    Dim outp As Range, keepCase As Variant, i As Long, j As Long, src As Variant, relock As Boolean, nc As Long, msg As String
+    src = Array(%CASE_OUT%)
+    Set outp = Nm("Scn_Out")
+    nc = CaseCount()
     keepCase = Nm("Live_Case_Name").Value
     relock = BeginEdit()
     On Error GoTo Fail
     FastMode True
     ClearOverrides
-    For i = 1 To 7
-        Status "Running case " & i & " of 7"
+    For i = 1 To nc
+        Status "Designing the plant for case " & i & " of " & nc
         Nm("Live_Case_Name").Value = Nm("Case_First").Offset(0, i - 1).Value
         Application.Calculate
-        vals = Array(Nm("Case_First").Offset(0, i - 1).Value, Empty, Nm("Out_NPV_S1").Value, Nm("Out_NPV_S2").Value, Nm("Out_NPV_S4").Value, _
-            Nm("Out_IRR_S2").Value, Empty, Nm("Out_PB_S2").Value, Nm("Recommended").Value, Nm("Live_Gas").Value, Nm("Live_Carbon").Value, _
-            Nm("Live_Capex").Value, Format(Now, "yyyy-mm-dd hh:nn"))
-        For j = 0 To 12
-            If j <> 1 And j <> 6 Then outRow.Offset(i - 1, j).Value = vals(j)
+        For j = 0 To UBound(src)
+            outp.Offset(j, i - 1).Value = Nm(CStr(src(j))).Value
         Next j
+        Nm("Case_Key").Offset(-2, i - 1).Value = Format(Now, "yyyy-mm-dd hh:nn")
+        Nm("Case_Key").Offset(-1, i - 1).Value = Nm("Case_Key").Offset(0, i - 1).Value
     Next i
     Nm("Live_Case_Name").Value = keepCase
     FastMode False
+    Application.Calculate
     EndEdit relock
-    ThisWorkbook.Worksheets("Roll-Up").Activate
-    outRow.Select
-    MsgBox "Seven cases run. Results are on Roll-Up under Scenario outputs.", vbInformation, "Run scenarios"
+    ThisWorkbook.Worksheets("Inputs").Activate
+    MsgBox nc & " cases run. The results are under the cases on Inputs.", vbInformation, "Run all cases"
     Exit Sub
 Fail:
+    msg = Err.Description
     Nm("Live_Case_Name").Value = keepCase
     FastMode False
     EndEdit relock
-    MsgBox "Run scenarios stopped: " & Err.Description, vbExclamation, "Run scenarios"
+    MsgBox "Run all cases stopped: " & msg, vbExclamation, "Run all cases"
 End Sub
 
 ' ------------------------------------------------------------------ Monte Carlo
 Public Sub RunMonteCarlo()
-    Dim n As Long, i As Long, opt As String, seed As Double
-    Dim gl As Double, gm As Double, gh As Double, cl As Double, cm As Double, ch As Double
-    Dim kl As Double, km As Double, kh As Double, ul As Double, um As Double, uh As Double
-    Dim g As Double, c As Double, k As Double, u As Double
-    Dim res() As Variant, ws As Worksheet, relock As Boolean
-    n = CLng(Nm("MC_Runs").Value)
-    If n < 10 Then n = 10
-    If n > 2000 Then n = 2000
-    opt = CStr(Nm("Sel_Option").Value)
-    Set ws = ThisWorkbook.Worksheets("MC")
+    ' The 1,000 runs on Monte Carlo are live formulas. This macro replaces the random numbers behind them.
+    Const MCN As Long = 1000
+    Dim u() As Variant, i As Long, j As Long, relock As Boolean
+    ReDim u(1 To MCN, 1 To 4)
+    Randomize
+    For i = 1 To MCN
+        For j = 1 To 4
+            u(i, j) = Rnd()
+        Next j
+    Next i
     relock = BeginEdit()
-    ClearOverrides
-    Application.Calculate
-    gl = Nm("MC_gas_lo").Value: gm = Nm("MC_gas_ml").Value: gh = Nm("MC_gas_hi").Value
-    cl = Nm("MC_carbon_lo").Value: cm = Nm("MC_carbon_ml").Value: ch = Nm("MC_carbon_hi").Value
-    kl = Nm("MC_capex_lo").Value: km = Nm("MC_capex_ml").Value: kh = Nm("MC_capex_hi").Value
-    ul = Nm("MC_util_lo").Value: um = Nm("MC_util_ml").Value: uh = Nm("MC_util_hi").Value
-    seed = Nm("MC_Seed").Value
-    If seed <> 0 Then
-        Rnd -1
-        Randomize seed
-    Else
-        Randomize
-    End If
-    ReDim res(1 To n, 1 To 6)
     On Error GoTo Fail
     FastMode True
-    For i = 1 To n
-        g = Tri(gl, gm, gh)
-        c = Tri(cl, cm, ch)
-        k = Tri(kl, km, kh)
-        u = Tri(ul, um, uh)
-        Nm("MC_Gas").Value = g
-        Nm("MC_Carbon").Value = c
-        Nm("MC_Capex").Value = k
-        Nm("MC_Util").Value = u
-        Application.Calculate
-        res(i, 1) = i
-        res(i, 2) = g
-        res(i, 3) = c
-        res(i, 4) = k
-        res(i, 5) = u
-        res(i, 6) = Nm("Out_NPV_" & opt).Value
-        If i Mod 25 = 0 Then Status "Monte Carlo run " & i & " of " & n
-    Next i
     ClearOverrides
-    ws.Range("B7").Resize(2000, 6).ClearContents
-    ws.Range("B7").Resize(n, 6).Value = res
-    Nm("MC_Source").Value = "Excel"
-    Nm("MC_OptionRun").Value = opt
+    Nm("MC_Draws").Resize(MCN, 4).Value = u
     FastMode False
+    Application.Calculate
     EndEdit relock
-    ThisWorkbook.Worksheets("MC").Activate
-    MsgBox n & " runs of " & opt & " done. P10 / P50 / P90 are on MC.", vbInformation, "Run Monte Carlo"
+    ThisWorkbook.Worksheets("Monte Carlo").Activate
+    MsgBox "New set of 1,000 random draws. P10, P50 and P90 are on Monte Carlo.", vbInformation, "New Monte Carlo draw"
     Exit Sub
 Fail:
-    ClearOverrides
     FastMode False
     EndEdit relock
-    MsgBox "Monte Carlo stopped: " & Err.Description, vbExclamation, "Run Monte Carlo"
+    MsgBox "Monte Carlo stopped: " & Err.Description, vbExclamation, "New Monte Carlo draw"
 End Sub
 
 ' ------------------------------------------------------------------ operating cases
@@ -253,7 +252,7 @@ Public Sub RunOperatingCases()
     EndEdit relock
     ThisWorkbook.Worksheets("Operability").Activate
     outRow.Select
-    MsgBox "Twelve operating cases rated. Excel and app columns sit side by side on Operability.", vbInformation, "Run operating cases"
+    MsgBox "Twelve operating cases rated. Results are on Operability.", vbInformation, "Run operating cases"
     Exit Sub
 Fail:
     Nm("Op_Season").Value = keepS
@@ -284,9 +283,9 @@ Public Sub SolveBreakevens()
     Nm("BE_Out").Offset(1, 0).Value = capBE
     Application.ScreenUpdating = True
     EndEdit relock
-    ThisWorkbook.Worksheets("Roll-Up").Activate
+    ThisWorkbook.Worksheets("Sensitivity").Activate
     Nm("BE_Out").Select
-    MsgBox "Breakevens for " & opt & " written on Roll-Up.", vbInformation, "Solve breakevens"
+    MsgBox "Breakevens for " & opt & " written on Sensitivity.", vbInformation, "Solve breakevens"
     Exit Sub
 Fail:
     ClearOverrides
@@ -296,7 +295,7 @@ Fail:
 End Sub
 
 ' ------------------------------------------------------------------ reset and export
-Public Sub ResetToggles()
+Public Sub ResetInputs()
     Dim relock As Boolean
     relock = BeginEdit()
     Nm("Live_Case_Name").Value = Nm("Case_First").Value
@@ -306,7 +305,7 @@ Public Sub ResetToggles()
     Nm("In_Hurdle").Value = 0.12
     Nm("SwIn_Carbon").Value = "On"
     Nm("SwIn_Tax").Value = "On"
-    Nm("SwIn_Fouling").Formula = "%FOULING_FORMULA%"
+    Nm("SwIn_Fouling").Value = "%FOULING_DEFAULT%"
     Nm("SwIn_Pump").Value = "On"
     Nm("SwIn_MidYear").Value = "Off"
     Nm("Sel_Option").Value = "S2"
@@ -315,10 +314,12 @@ Public Sub ResetToggles()
     Nm("Op_Season").Value = "Winter"
     Nm("Op_Condition").Value = "Fouled"
     Nm("Trip_Mode").Value = "%TRIP_DEFAULT%"
+    Nm("Sel_Pipe").Value = "As drawn"
+    Nm("Sel_Loop").Value = "Design values"
     ClearOverrides
     Application.Calculate
     EndEdit relock
-    MsgBox "Back to the app case with default switches.", vbInformation, "Reset toggles"
+    MsgBox "Back to case 1 with default switches.", vbInformation, "Reset"
 End Sub
 
 Private Function FolderExists(ByVal p As String) As Boolean
@@ -348,28 +349,21 @@ Private Function LocalFolder() As String
 End Function
 
 Public Sub ExportPDF()
-    Dim folder As String, fileName As String, pick As Variant, keep As Object, relock As Boolean
-    folder = LocalFolder()
-    fileName = folder & Application.PathSeparator & "Heat Recovery Model " & Format(Now, "yyyy-mm-dd hhnn") & ".pdf"
-    pick = Application.GetSaveAsFilename(InitialFileName:=fileName, FileFilter:="PDF file (*.pdf), *.pdf", Title:="Export PDF pack")
-    If VarType(pick) = vbBoolean Then Exit Sub
-    fileName = CStr(pick)
-    If LCase(Left(fileName, 4)) = "http" Then fileName = LocalFolder() & Application.PathSeparator & Mid(fileName, InStrRev(fileName, "/") + 1)
-    If LCase(Right(fileName, 4)) <> ".pdf" Then fileName = fileName & ".pdf"
+    Dim fileName As String, keep As Object, relock As Boolean
+    fileName = AskFile("Heat Recovery Model " & Format(Now, "yyyy-mm-dd hhnn"), ".pdf", "PDF file (*.pdf), *.pdf", "Export PDF pack")
+    If Len(fileName) = 0 Then Exit Sub
     Set keep = ActiveSheet
     relock = BeginEdit()
     On Error GoTo Fail
     Application.ScreenUpdating = False
     ThisWorkbook.Activate
-    ThisWorkbook.Worksheets(Array("Cover", "Dashboard", "Roll-Up", "Sensitivity", "Nomenclature", "Checks")).Select
-    ActiveSheet.ExportAsFixedFormat Type:=xlTypePDF, Filename:=fileName, Quality:=xlQualityStandard, _
-        IncludeDocProperties:=True, IgnorePrintAreas:=False, OpenAfterPublish:=False
+    ThisWorkbook.Worksheets(Array("Cover", "Model Map", "Inputs", "Dashboard", "Options Summary", _
+        "Capital Cost", "DCF", "NPV Waterfall", "With vs Without", "Forecast", "Checks")).Select
+    fileName = SavePDF(ActiveSheet, fileName)
     keep.Select
     Application.ScreenUpdating = True
     EndEdit relock
-    If MsgBox("PDF pack saved:" & vbCrLf & fileName & vbCrLf & vbCrLf & "Open it now?", vbInformation + vbYesNo, "Export PDF pack") = vbYes Then
-        ThisWorkbook.FollowHyperlink fileName
-    End If
+    OfferToOpen "PDF pack saved", fileName
     Exit Sub
 Fail:
     Dim msg As String
@@ -403,9 +397,9 @@ Public Sub SolveHurdleCapital()
     Nm("BE_Out").Offset(2, 0).Value = capH
     Application.ScreenUpdating = True
     EndEdit relock
-    ThisWorkbook.Worksheets("Roll-Up").Activate
+    ThisWorkbook.Worksheets("Sensitivity").Activate
     Nm("BE_Out").Offset(2, 0).Select
-    MsgBox "Capital at which " & opt & " earns the " & Format(h, "0.0%") & " hurdle is on Roll-Up.", vbInformation, "Solve hurdle capital"
+    MsgBox "Capital at which " & opt & " earns the " & Format(h, "0.0%") & " hurdle is on Sensitivity.", vbInformation, "Solve hurdle capital"
     Exit Sub
 Fail:
     ClearOverrides
@@ -414,10 +408,11 @@ Fail:
     MsgBox "Solve hurdle capital stopped: " & Err.Description, vbExclamation, "Solve hurdle capital"
 End Sub
 
-' ------------------------------------------------------------------ output log
+' ------------------------------------------------------------------ snapshots
 Public Sub SnapshotOutputs()
-    Const LOGN As Long = 15
-    Dim lg As Range, i As Long, r As Long, j As Long, vals As Variant, relock As Boolean
+    ' Adds the live result to the snapshot table on Inputs. When the table is full the oldest line drops off.
+    Const LOGN As Long = %SNAPS%
+    Dim lg As Range, i As Long, r As Long, j As Long, vals As Variant, relock As Boolean, msg As String
     Set lg = Nm("Log_Out")
     relock = BeginEdit()
     On Error GoTo Fail
@@ -430,42 +425,43 @@ Public Sub SnapshotOutputs()
         End If
     Next i
     If r = -1 Then
-        lg.Resize(LOGN - 1, 13).Value = lg.Offset(1, 0).Resize(LOGN - 1, 13).Value
+        lg.Resize(LOGN - 1, 14).Value = lg.Offset(1, 0).Resize(LOGN - 1, 14).Value
         r = LOGN - 1
     End If
-    vals = Array(Nm("Live_Case_Name").Value, Empty, Nm("Out_NPV_S1").Value, Nm("Out_NPV_S2").Value, Nm("Out_NPV_S4").Value, _
-        Nm("Out_IRR_S2").Value, Empty, Nm("Out_PB_S2").Value, Nm("Recommended").Value, Nm("SwIn_CarbonPath").Value, _
-        Nm("Live_Delay").Value, Nm("SwIn_Dep").Value, Format(Now, "yyyy-mm-dd hh:nn"))
-    For j = 0 To 12
-        If j <> 1 And j <> 6 Then lg.Offset(r, j).Value = vals(j)
+    vals = Array(Nm("Live_Case_Name").Value, Empty, Nm("Sel_Option").Value, Nm("Live_Gas").Value, Nm("Live_Carbon").Value, Nm("Live_Capex").Value, Nm("Live_Size").Value, _
+        Nm("Show_Capital").Value, Nm("Show_NPV").Value, Nm("Show_IRR").Value, Nm("Show_PB").Value, Nm("Recommended").Value, Empty, Nm("Switch_Text").Value & "  " & Format(Now, "yyyy-mm-dd hh:nn"))
+    For j = 0 To 13
+        If j <> 1 And j <> 12 Then lg.Offset(r, j).Value = vals(j)
     Next j
     EndEdit relock
-    Status "Snapshot logged on Roll-Up"
+    Status "Snapshot added on Inputs"
     Exit Sub
 Fail:
+    msg = Err.Description
     EndEdit relock
-    MsgBox "Snapshot stopped: " & Err.Description, vbExclamation, "Snapshot outputs"
+    MsgBox "Snapshot stopped: " & msg, vbExclamation, "Snapshot"
 End Sub
 
 Public Sub ClearLog()
     Dim relock As Boolean
     relock = BeginEdit()
-    Nm("Log_Out").Resize(15, 13).ClearContents
+    Nm("Log_Out").Resize(%SNAPS%, 14).ClearContents
     EndEdit relock
 End Sub
 
 ' ------------------------------------------------------------------ case stepping
 Private Sub StepCase(ByVal d As Long)
-    Dim i As Long, k As Long, cur As String, relock As Boolean
+    Dim i As Long, k As Long, nc As Long, cur As String, relock As Boolean
     cur = CStr(Nm("Live_Case_Name").Value)
     k = 0
-    For i = 0 To 6
+    nc = CaseCount()
+    For i = 0 To nc - 1
         If CStr(Nm("Case_First").Offset(0, i).Value) = cur Then
             k = i
             Exit For
         End If
     Next i
-    k = (k + d + 7) Mod 7
+    k = (k + d + nc) Mod nc
     relock = BeginEdit()
     Nm("Live_Case_Name").Value = Nm("Case_First").Offset(0, k).Value
     Application.Calculate
@@ -481,13 +477,25 @@ Public Sub PrevCase()
     StepCase -1
 End Sub
 
+Public Sub NextOption()
+    ' Steps the option shown on the financial and sensitivity tabs: S1, S2, S4 and back to S1.
+    Dim relock As Boolean, k As Long
+    k = Nm("Sel_No").Value
+    relock = BeginEdit()
+    Nm("Sel_Option").Value = Choose((k Mod 3) + 1, "S1", "S2", "S4")
+    Application.Calculate
+    EndEdit relock
+    If ActiveSheet.Name = "DCF" Then GoDCF
+    Status "Option shown: " & Nm("Sel_Option").Value
+End Sub
+
 ' ------------------------------------------------------------------ outline and checks
 Private Sub ShowAllLevels(ByVal lvl As Long)
     Dim ws As Worksheet
     Application.ScreenUpdating = False
     On Error Resume Next
     For Each ws In ThisWorkbook.Worksheets
-        ws.Outline.ShowLevels RowLevels:=lvl
+        ws.Outline.ShowLevels RowLevels:=lvl, ColumnLevels:=lvl
     Next ws
     On Error GoTo 0
     Application.ScreenUpdating = True
@@ -522,4 +530,293 @@ Public Sub CheckModel()
     ws.Activate
     If firstBad > 0 Then ws.Cells(firstBad, 2).Select
     MsgBox n & " check(s) failing. The first one is selected on Checks.", vbExclamation, "Check model"
+End Sub
+
+' ------------------------------------------------------------------ files
+Private Function IsMac() As Boolean
+    IsMac = (Application.PathSeparator = "/")
+End Function
+
+Private Function MacOfficeFolder() As String
+    ' The folder Excel for Mac may always write to.
+    Dim p As String, k As Long
+    p = Environ("HOME")
+    k = InStr(p, "/Library/")
+    If k > 0 Then p = Left(p, k - 1)
+    MacOfficeFolder = p & "/Library/Group Containers/UBF8T346G9.Office/"
+End Function
+
+Private Function CanWrite(ByVal f As String) As Boolean
+    ' Excel for Mac asks for access to a folder the first time a macro writes there.
+    Dim n As Integer
+    On Error Resume Next
+    n = FreeFile
+    Open f For Output As #n
+    CanWrite = (Err.Number = 0)
+    Close #n
+End Function
+
+Private Function WithExt(ByVal f As String, ByVal ext As String) As String
+    Dim x As Variant
+    For Each x In Array(".xlsm", ".xlsx", ".xlsb", ".xls")
+        If LCase(Right(f, Len(x))) = x Then f = Left(f, Len(f) - Len(x))
+    Next x
+    If LCase(Right(f, Len(ext))) <> ext Then f = f & ext
+    WithExt = f
+End Function
+
+Private Function AskFile(ByVal baseName As String, ByVal ext As String, ByVal filt As String, ByVal ttl As String) As String
+    ' Asks where to save. On Windows it falls back to a local folder when the workbook sits in OneDrive or
+    ' SharePoint. Excel for Mac takes a file name only: no filter and no start folder.
+    Dim pick As Variant, f As String
+    If IsMac() Then
+        On Error Resume Next
+        pick = Application.GetSaveAsFilename(InitialFileName:=baseName & ext)
+        If Err.Number <> 0 Then pick = MacOfficeFolder() & baseName & ext
+        On Error GoTo 0
+        If VarType(pick) = vbBoolean Then Exit Function
+        f = WithExt(CStr(pick), ext)
+        If Not CanWrite(f) Then f = MacOfficeFolder() & Mid(f, InStrRev(f, "/") + 1)
+        AskFile = f
+        Exit Function
+    End If
+    pick = Application.GetSaveAsFilename(InitialFileName:=LocalFolder() & Application.PathSeparator & baseName & ext, FileFilter:=filt, Title:=ttl)
+    If VarType(pick) = vbBoolean Then Exit Function
+    f = CStr(pick)
+    If LCase(Left(f, 4)) = "http" Then f = LocalFolder() & Application.PathSeparator & Mid(f, InStrRev(f, "/") + 1)
+    AskFile = WithExt(f, ext)
+End Function
+
+Private Function SavePDF(ByVal sh As Object, ByVal f As String) As String
+    ' Writes the PDF and returns where it went. A Mac can refuse the chosen folder: then the Office folder is used.
+    If Not IsMac() Then
+        sh.ExportAsFixedFormat Type:=xlTypePDF, Filename:=f, Quality:=xlQualityStandard, IncludeDocProperties:=True, IgnorePrintAreas:=False, OpenAfterPublish:=False
+        SavePDF = f
+        Exit Function
+    End If
+    On Error Resume Next
+    sh.ExportAsFixedFormat Type:=xlTypePDF, Filename:=f, Quality:=xlQualityStandard, IncludeDocProperties:=True, IgnorePrintAreas:=False
+    If Err.Number <> 0 Then
+        Err.Clear
+        On Error GoTo 0
+        f = MacOfficeFolder() & Mid(f, InStrRev(f, "/") + 1)
+        sh.ExportAsFixedFormat Type:=xlTypePDF, Filename:=f, Quality:=xlQualityStandard, IncludeDocProperties:=True, IgnorePrintAreas:=False
+    End If
+    SavePDF = f
+End Function
+
+Private Sub OfferToOpen(ByVal what As String, ByVal f As String)
+    If IsMac() Then
+        MsgBox what & ": " & f, vbInformation, "Heat Recovery Model"
+    ElseIf MsgBox(what & ":" & vbCrLf & f & vbCrLf & vbCrLf & "Open it now?", vbInformation + vbYesNo, "Heat Recovery Model") = vbYes Then
+        ThisWorkbook.FollowHyperlink f
+    End If
+End Sub
+
+' ------------------------------------------------------------------ drawings
+Private Function SheetRow(ByVal k As Long) As Long
+    SheetRow = CLng(Val(CStr(Nm("Dwg_Rows").Offset(k - 1, 0).Value)))
+End Function
+
+Private Function SheetCount() As Long
+    Dim k As Long
+    Do While SheetRow(k + 1) > 0 And k < 60
+        k = k + 1
+    Loop
+    SheetCount = k
+End Function
+
+Private Function SheetShown() As Long
+    ' The sheet at the top of the window, or 0 above the first one.
+    Dim k As Long, topRow As Long
+    topRow = ActiveWindow.ScrollRow
+    For k = 1 To SheetCount()
+        If SheetRow(k) <= topRow + 2 Then SheetShown = k
+    Next k
+End Function
+
+Private Sub ShowSheet(ByVal k As Long)
+    Dim ws As Worksheet, n As Long
+    Set ws = ThisWorkbook.Worksheets("Drawings")
+    n = SheetCount()
+    If k < 1 Then k = 1
+    If k > n Then k = n
+    ws.Activate
+    ws.Cells(SheetRow(k), 2).Select
+    ActiveWindow.ScrollRow = SheetRow(k)
+    ActiveWindow.ScrollColumn = 1
+    Status "Drawing " & k & " of " & n & ": " & CStr(ws.Cells(SheetRow(k), 2).Value)
+End Sub
+
+Public Sub NextDrawing()
+    ThisWorkbook.Worksheets("Drawings").Activate
+    ShowSheet SheetShown() + 1
+End Sub
+
+Public Sub PrevDrawing()
+    ThisWorkbook.Worksheets("Drawings").Activate
+    ShowSheet SheetShown() - 1
+End Sub
+
+Public Sub ZoomDrawing()
+    ' First press: 200 % to read the small print. Second press: back to the whole sheet.
+    Dim k As Long
+    ThisWorkbook.Worksheets("Drawings").Activate
+    k = SheetShown()
+    If ActiveWindow.Zoom < 150 Then
+        ActiveWindow.Zoom = 200
+    Else
+        ActiveWindow.Zoom = 85
+    End If
+    If k > 0 Then ShowSheet k
+End Sub
+
+Public Sub PrintDrawing()
+    Dim ws As Worksheet, k As Long, r2 As Long, keep As String, fileName As String, relock As Boolean, msg As String
+    Set ws = ThisWorkbook.Worksheets("Drawings")
+    ws.Activate
+    k = SheetShown()
+    If k = 0 Then k = 1
+    If k < SheetCount() Then r2 = SheetRow(k + 1) - 2 Else r2 = SheetRow(k) + 48
+    fileName = AskFile(CStr(Nm("Dwg_Rows").Offset(k - 1, -6).Value) & " " & CStr(Nm("Dwg_Rows").Offset(k - 1, -5).Value), ".pdf", "PDF file (*.pdf), *.pdf", "Save this drawing as PDF")
+    If Len(fileName) = 0 Then Exit Sub
+    relock = BeginEdit()
+    keep = ws.PageSetup.PrintArea
+    On Error GoTo Fail
+    ws.PageSetup.PrintArea = "$A$" & SheetRow(k) & ":$H$" & r2
+    fileName = SavePDF(ws, fileName)
+    ws.PageSetup.PrintArea = keep
+    EndEdit relock
+    OfferToOpen "Drawing saved", fileName
+    Exit Sub
+Fail:
+    msg = Err.Description
+    On Error Resume Next
+    ws.PageSetup.PrintArea = keep
+    EndEdit relock
+    MsgBox "The drawing was not saved: " & msg, vbExclamation, "Print drawing"
+End Sub
+
+' ------------------------------------------------------------------ piping
+Public Sub SwitchPipeSizes()
+    Dim relock As Boolean
+    relock = BeginEdit()
+    If CStr(Nm("Sel_Pipe").Value) = "As drawn" Then
+        Nm("Sel_Pipe").Value = "Sized for live case"
+    Else
+        Nm("Sel_Pipe").Value = "As drawn"
+    End If
+    Application.Calculate
+    EndEdit relock
+    Status "Pipe and valve sizes: " & Nm("Sel_Pipe").Value & ". Layout checks failing: " & Nm("Layout_Fails").Value
+End Sub
+
+Public Sub SwitchLoopBasis()
+    Dim relock As Boolean
+    relock = BeginEdit()
+    If CStr(Nm("Sel_Loop").Value) = "Design values" Then
+        Nm("Sel_Loop").Value = "From the layout"
+    Else
+        Nm("Sel_Loop").Value = "Design values"
+    End If
+    Application.Calculate
+    EndEdit relock
+    Status "Loop values: " & Nm("Sel_Loop").Value & ". Pump rated for " & Nm("Loop_Dp").Value & " kPa"
+End Sub
+
+Private Function CsvNum(ByVal x As Double) As String
+    Dim t As String
+    t = Trim(Str(Round(x, 3)))
+    If Left(t, 1) = "." Then t = "0" & t
+    If Left(t, 2) = "-." Then t = "-0" & Mid(t, 2)
+    CsvNum = t
+End Function
+
+Public Sub ExportLineList()
+    Dim ws As Worksheet, fileName As String, r As Long, f As Integer, t As String, k As Long, no As String, msg As String, c As Variant
+    fileName = AskFile("HR line list", ".csv", "CSV file (*.csv), *.csv", "Export the line list")
+    If Len(fileName) = 0 Then Exit Sub
+    On Error GoTo Fail
+    Set ws = ThisWorkbook.Worksheets("Piping")
+    c = Array(4, 5, 6, 7, 16, 17, 19, 22, 23, 26, 27, 28, 29, 31)
+    f = FreeFile
+    Open fileName For Output As #f
+    Print #f, "Line,Service,NPS,Schedule,Bore mm,Length m,Flow kg/s,Density kg/m3,Velocity m/s,Loss kPa,Momentum Pa,Volume m3,Steel kg,Wall mm,Wall needed mm,Insulation mm" & vbCrLf;
+    r = Nm("Line_First").Row
+    Do While Mid(CStr(ws.Cells(r, 2).Value), 3, 2) = "-1"
+        t = CStr(ws.Cells(r, 2).Value)
+        no = Left(t, InStr(t, "  ") - 1)
+        t = no & ",""" & Mid(t, Len(no) + 3) & """"
+        For k = 0 To UBound(c)
+            If c(k) = 5 Then
+                t = t & "," & CStr(ws.Cells(r, 5).Value)
+            Else
+                t = t & "," & CsvNum(ws.Cells(r, c(k)).Value)
+            End If
+        Next k
+        Print #f, t & vbCrLf;
+        r = r + 1
+    Loop
+    Close #f
+    MsgBox "Line list saved: " & fileName, vbInformation, "Export line list"
+    Exit Sub
+Fail:
+    msg = Err.Description
+    On Error Resume Next
+    Close #f
+    MsgBox "The line list was not saved: " & msg, vbExclamation, "Export line list"
+End Sub
+
+' ------------------------------------------------------------------ sweep
+Public Sub RunSweep()
+    Dim n As Long, i As Long, j As Long, k As Long, m As Long, bad As Long, lo As Double, hi As Double, x As Double, relock As Boolean, src As Variant, col As Variant, v As Variant, outp As Range, msg As String
+    n = CLng(Val(CStr(Nm("Swp_N").Value)))
+    If n < 3 Then n = 3
+    If n > 15 Then n = 15
+    m = 0
+    For k = 1 To 30
+        If CStr(Nm("Swp_List").Offset(k - 1, 0).Value) = CStr(Nm("Swp_Driver").Value) Then m = k
+    Next k
+    If m = 0 Then
+        MsgBox "Pick the input to vary from the list first.", vbExclamation, "Run sweep"
+        Exit Sub
+    End If
+    lo = Nm("Swp_From").Value
+    hi = Nm("Swp_To").Value
+    src = Array(%SWEEP_SRC%)
+    col = Array(%SWEEP_COL%)
+    Set outp = Nm("Swp_Out")
+    relock = BeginEdit()
+    On Error GoTo Fail
+    FastMode True
+    ClearOverrides
+    outp.Resize(15, 14).ClearContents
+    Nm("Swp_On").Value = m
+    For i = 0 To n - 1
+        x = lo + (hi - lo) * i / (n - 1)
+        Status "Redesigning the plant, point " & (i + 1) & " of " & n
+        Nm("Swp_Value").Value = x
+        Application.Calculate
+        outp.Offset(i, 0).Value = x
+        For j = 0 To UBound(src)
+            v = Nm(CStr(src(j))).Value
+            If src(j) = "Out_Capex_S2" Or src(j) = "Out_NPV_S2" Then v = v / 1000000
+            outp.Offset(i, col(j)).Value = v
+        Next j
+        If Nm("Checks_Failing").Value > 0 Then bad = bad + 1
+    Next i
+    Nm("Swp_Stamp").Value = CStr(Nm("Swp_Driver").Value) & ", case " & CStr(Nm("Live_Case_Name").Value) & ", " & Format(Now, "yyyy-mm-dd hh:nn")
+    ClearOverrides
+    FastMode False
+    Application.Calculate
+    EndEdit relock
+    ThisWorkbook.Worksheets("Sensitivity").Activate
+    MsgBox n & " designs run, " & bad & " with a failing model check. The live case is back as it was.", vbInformation, "Run sweep"
+    Exit Sub
+Fail:
+    msg = Err.Description
+    ClearOverrides
+    FastMode False
+    EndEdit relock
+    MsgBox "The sweep stopped: " & msg, vbExclamation, "Run sweep"
 End Sub

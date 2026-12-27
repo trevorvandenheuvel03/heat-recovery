@@ -12,7 +12,7 @@ function create() {
   const b = loadBounds() || { width: 1440, height: 900 };
   win = new BrowserWindow({
     width: b.width, height: b.height, x: b.x, y: b.y, minWidth: 380, minHeight: 560,
-    title: "Heat Recovery", backgroundColor: "#efefeb", show: false, autoHideMenuBar: true,
+    title: "Heat Recovery", backgroundColor: "#dfe2e6", show: false, autoHideMenuBar: true,
     icon: path.join(__dirname, "build", "icon.png"),
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
@@ -50,7 +50,10 @@ ipcMain.handle("print-pdf", async (_e, o) => {
   const r = await dialog.showSaveDialog(win, { defaultPath: path.join(lastDir(), safe), filters: [{ name: "PDF", extensions: ["pdf"] }] });
   if (r.canceled || !r.filePath) return { saved: false };
   rememberDir(r.filePath);
-  const data = await win.webContents.printToPDF({ pageSize: "Letter", printBackground: true });
+  const bg = win.getBackgroundColor(); let data;
+  win.setBackgroundColor("#ffffff");   // the window colour is also the paper colour of the PDF
+  try { data = await win.webContents.printToPDF({ pageSize: "Letter", printBackground: true, preferCSSPageSize: true }); }
+  finally { win.setBackgroundColor(bg); }
   fs.writeFileSync(r.filePath, data);
   shell.openPath(r.filePath);
   return { saved: true, path: r.filePath };
@@ -70,7 +73,7 @@ ipcMain.handle("save-file", async (_e, { filename, data, encoding }) => {
 
 // ---- App help through the Anthropic API. The key never leaves the main process after it is saved.
 const AIF = () => path.join(app.getPath("userData"), "ai.json");
-const MODELS = ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"];
+const MODELS = ["claude-sonnet-5-6", "claude-haiku-5-5", "claude-opus-5-6"];
 function readAi() {
   try {
     const j = JSON.parse(fs.readFileSync(AIF(), "utf8"));

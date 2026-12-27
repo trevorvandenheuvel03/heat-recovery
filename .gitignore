@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+node_modules/
+source/desktop/dist/
+source/excel/out/
+source/cad/system/out/
+source/cad/system/libvisible.so

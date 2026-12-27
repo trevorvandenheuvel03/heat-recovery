@@ -1,0 +1,11 @@
+{
+  "name": "heat-recovery-cad-tools",
+  "private": true,
+  "type": "module",
+  "description": "Writes DWG files from DXF and reads them back with two other programs",
+  "dependencies": {
+    "@mlightcad/libredwg-web": "^0.10.0",
+    "@node-projects/acad-ts": "^3.10.0",
+    "dwgdxf": "^2.1.1"
+  }
+}

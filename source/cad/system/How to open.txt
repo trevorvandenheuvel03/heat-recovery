@@ -1,0 +1,55 @@
+S2 heat recovery system: CAD package
+CHE 482 Individual Project, University of Waterloo
+Drawn by T. van den Heuvel, 24 Dec 2026
+
+
+WHAT IS HERE
+
+HR Drawing Set A1.pdf   all 13 sheets, to print or send
+2D DWG                  the 13 sheets for AutoCAD
+2D DXF                  the same sheets for other CAD programs
+3D                      four models: the whole system, E-01, E-03 and the WHRU coil
+                        .step for SolidWorks, .dwg for AutoCAD
+3D DXF                  the 3D models once more, in case a program refuses a .dwg
+
+
+AUTOCAD (Windows or Mac)
+
+Sheets: open any file in "2D DWG". The Model tab holds the sheet at full size in millimetres.
+The A1 tab is the same sheet set up to plot on A1.
+
+3D: open a file in "3D" that ends in .dwg. Type VSCURRENT, choose Shaded, then turn the model with 3DORBIT.
+Each kind of equipment is on its own layer. Tubes, baffles and studs are blocks, so they can be counted.
+The parts are closed meshes; CONVTOSOLID turns a part into a solid.
+
+AutoCAD for Mac cannot import STEP files, so use the .dwg there. AutoCAD for Windows can: type IMPORT.
+
+
+SOLIDWORKS (Windows only)
+
+File > Open, set the file type to STEP, and pick a .step file. The parts come in with their names.
+Then File > Save As keeps it as a SolidWorks assembly (.sldasm).
+
+
+THE 13 SHEETS
+
+HR-PFD-01    Process flow diagram with stream table
+HR-PID-01    P&ID, hot-oil system
+HR-PID-02    P&ID, inlet gas preheater tie-in
+HR-PLT-01    Plot plan
+HR-GA-01     WHRU, ducts and stacks
+HR-GA-02     Reboiler, pumps and expansion tank
+HR-GA-03     Inlet gas preheater
+HR-ISO-01    Isometric views
+HR-LST-01    Equipment, line and valve lists, and the design checks
+HR-E01-GA    E-01 amine reboiler
+HR-E03-GA    E-03 inlet gas preheater
+HR-WHRU-GA   WHRU exhaust coil
+HR-TK01-GA   TK-01 expansion tank
+
+
+COORDINATES AND STATUS
+
+Millimetres. Plant grid E 100.000, N 100.000 is 0,0 in the files, and grade is 0.
+Preliminary, not for construction or fabrication.
+The positions of the existing equipment are assumed, because the plant is a representative one.

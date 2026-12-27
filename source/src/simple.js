@@ -23,8 +23,19 @@
   const COST = { k1: 4.8306, k2: -0.8509, k3: 0.3187, aMin: 10, aMax: 1000, cepciBase: 397, cepciNow: 800, fx: 1.37, fbm: 3.29 };
   const UTIL = { hot: { supply: 300, return: 250, h: 0.8 }, cold: { supply: 30, return: 40, h: 0.45 } };
   const BASE_MATCHES = [["H3", "C1"], ["H5", "C3"]];
+  // Stream pairs each option is built from, read off the interval table: hot stream, cold stream, through the hot oil, reason.
+  // Order matters: the match that needs the hottest part of a hot stream comes first.
+  const MATCHES = {
+    S1: [["H5", "C3", false, "Already in the plant"], ["H3", "C1", false, "Already in the plant"],
+      ["H2", "C2", false, "The only process gas hot enough for the 121 °C reboiler plus the approach"],
+      ["H2", "C5", false, "The hottest gas gives the smallest exchanger, and only one compressor line is tied in"]],
+    S2: [["H6", "C4", false, "Only the exhaust is hot enough for the 204 °C glycol reboiler; the oil is not"],
+      ["H6", "C2", true, "Largest duty; only the exhaust can cover it. Oil keeps amine out of the exhaust duct"],
+      ["H3", "C1", false, "Already in the plant"],
+      ["H1", "C5", false, "Raw gas on both sides, so a tube leak does not reach the sales gas"],
+      ["H5", "C3", false, "Already in the plant"]] }, MIN_DUTY = 250;
   const WEIGHTS = { npv: 30, co2: 20, capex: 15, payback: 10, units: 15, robust: 10 };
-  const DEFAULTS = { capacity: 100, acidGasPct: 2, utilPct: 90, inletHeater: true, dTmin: 10, gasPrice: 2.73, carbonPct: 100, discountPct: 10, s4CutPct: 15, stackT: 150, capexFactor: 1, life: 20, fouling: true, oilSupply: 165, units: "mscf" };
+  const DEFAULTS = { capacity: 100, acidGasPct: 2, utilPct: 90, inletHeater: true, dTmin: 10, gasPrice: 2.73, carbonPct: 100, discountPct: 10, s4CutPct: 15, stackT: 150, capexFactor: 1, life: 20, fouling: true, inletPct: 58, oilSupply: 165, units: "mscf" };
   const OPTION_INFO = {
     A: { name: "Do nothing", what: "Keep today's plant: 2 existing exchangers, fired heaters as they are." },
     S1: { name: "Process heat recovery", what: "Re-pipe process streams to each other (pinch network), no exhaust heat." },
@@ -52,37 +63,36 @@
     const dT = inp.dTmin;
 
     const fouling = inp.fouling !== false;
+    const inletShare = Math.min(1, Math.max(0, (finite(Number(inp.inletPct)) ? Number(inp.inletPct) : 58) / 100));
     const oilSupply = Math.min(230, Math.max(130, Number(inp.oilSupply) || 165));
     const OM = operate();
-    // Design area includes the TEMA fouling allowance when fouling is on: A = A_clean x (1 + U_clean x (R_hot + R_cold)).
-    const designArea = x => fouling && x.type === "recovery" ? x.area * (1 + x.u * (OM.foulR(x.hot) + OM.foulR(x.cold))) : x.area;
+    // Capital from the exchanger-by-exchanger design (operate.designNetwork): standard shells, fouled U, F-corrected
+    // LMTD, Turton cost with the pressure factor. An existing exchanger is credited with its installed area.
     const capexFor = (network, skip) => {
-      const baseArea = new Map(base.matches.filter(m => m.q > 0).map(m => [`${m.hot}|${m.cold}`, m.area]));
       let eq = 0, units = 0;
       const status = {};
       network.exchangers.filter(x => x.type === "recovery").forEach(x => {
-        x.areaDesign = designArea(x);
         if (skip && skip.has(x.id)) { status[x.id] = "New (hot-oil loop)"; return; }
-        const k = `${x.hot}|${x.cold}`;
-        if (baseArea.has(k)) {
-          const a = baseArea.get(k); const used = Math.min(a, x.areaDesign); baseArea.set(k, a - used);
-          const extra = x.areaDesign - used;
-          if (extra > Math.max(1, 0.05 * x.areaDesign)) { eq += E.exchangerInstalledCost(extra, COST).cost; units++; status[x.id] = "Existing, enlarged"; x.areaNew = extra; }
-          else { status[x.id] = "Existing"; x.areaNew = 0; }
-        } else { eq += E.exchangerInstalledCost(x.areaDesign, COST).cost; units++; status[x.id] = "New"; x.areaNew = x.areaDesign; }
+        status[x.id] = x.statusD;
+        if (x.costNew > 0) { eq += x.costNew; units++; }
       });
       return { capex: eq * 1.3 * 1.2, units, status, equipment: eq };
     };
     const network = (id, ss) => {
       const t = E.problemTable(ss, dT);
-      const n = E.synthesizeNetwork(ss, dT, { targets: t, utilities: UTIL, minRecoveryDuty: 250, keepPairs: BASE_MATCHES,
-        maxRelaxedDuty: Math.max(0, base.qh - t.qhMin) });
+      const n = OM.matchNetwork({ streams: ss, targets: t, dTmin: dT, list: MATCHES[id], minDuty: MIN_DUTY, existing: BASE_MATCHES, oilSupply, hotUtility: UTIL.hot, coldUtility: UTIL.cold });
+      OM.designNetwork({ network: n, streams: ss, base, dTmin: dT, fouling, cost: COST });
       const loop = id === "S2" ? OM.hotOilLoop({ exchangers: n.exchangers, streams: ss, dTmin: dT, supply: oilSupply, cost: COST, fouling }) : null;
+      if (loop) {
+        OM.designLoopUsers(loop, ss, fouling, COST);
+        loop.users.forEach(r => r.ids.forEach(xid => { const x = n.exchangers.find(k => k.id === xid); if (x) Object.assign(x, { viaLoop: true, design: r.design, areaDesign: r.areaInst, areaNew: r.areaInst, minApproach: Math.min(r.design.d1, r.design.d2), approachOk: Math.min(r.design.d1, r.design.d2) >= dT - 0.05, approachReq: dT }); }));
+      }
       const c = capexFor(n, loop ? new Set(loop.users.flatMap(r => r.ids)) : null);
       const loopCapex = loop ? loop.total * 1.3 * 1.2 : 0;
       const coil = loop ? OM.whruCoil(loop, gen.derived) : null;
       return { id, t, n, qh: n.qh + (loop ? loop.deficit : 0), qhNetwork: n.qh, qc: n.qc, capex: (c.capex + loopCapex) * cf, capexHx: c.capex * cf, capexLoop: loopCapex * cf, units: c.units + (loop ? 1 + loop.users.length : 0),
-        status: c.status, loop, coil, fouling, pumpKw: loop ? loop.pumpKw : 0 };
+        status: c.status, loop, coil, fouling, pumpKw: loop ? loop.pumpKw : 0,
+        dpKw: n.exchangers.filter(x => x.type === "recovery" && !x.viaLoop).reduce((a, x) => a + (x.dpKw = OM.gasDpPower(x, ss)) * (x.cold === "C5" ? inletShare : 1), 0) };
     };
     const S1 = network("S1", proc);
     const S2 = network("S2", streams);
@@ -92,7 +102,11 @@
     const S4 = { id: "S4", qh: b4.qh, qc: b4.qc, capex: 0.25e6 * Math.pow(inp.capacity / 100, 0.6) * cf, units: 0, base: b4, streams: gen4.streams };
 
     const evalOption = o => {
-      const d = { deltaQh: base.qh - o.qh, deltaQc: base.qc - o.qc, utilization, econ, extraPowerKw: o.pumpKw || 0 };
+      // The inlet heater only runs in the heating season: heat recovered into C5 earns savings for that share of the hours
+      // and goes back to the air coolers for the rest.
+      o.q5rec = o.n ? o.n.exchangers.filter(x => x.type === "recovery" && x.cold === "C5").reduce((a, x) => a + x.duty, 0) : 0;
+      o.dQh = base.qh - o.qh - (1 - inletShare) * o.q5rec; o.dQc = base.qc - o.qc - (1 - inletShare) * o.q5rec;
+      const d = { deltaQh: o.dQh, deltaQc: o.dQc, utilization, econ, extraPowerKw: (o.pumpKw || 0) + (o.dpKw || 0) };
       o.econ = E.optionEconomics({ ...d, capex: o.capex });
       o.low = E.optionEconomics({ ...d, capex: o.capex, priceFactor: 0.5, carbonFactor: 0.5 });
       o.noCarbon = E.optionEconomics({ ...d, capex: o.capex, carbonFactor: 0 });
@@ -100,7 +114,7 @@
       return o;
     };
     [S1, S2, S4].forEach(evalOption);
-    const A = { id: "A", qh: base.qh, qc: base.qc, capex: 0, units: 0,
+    const A = { id: "A", qh: base.qh, qc: base.qc, capex: 0, units: 0, dQh: 0, dQc: 0, q5rec: 0,
       econ: { npv: 0, irr: null, payback: null, co2Year1: 0, savingsYear1: 0, fuelYear1: 0 }, low: { npv: 0 }, noCarbon: { npv: 0 }, capex2NoCarbon: { npv: 0 } };
     const crit = [
       { key: "npv", weight: WEIGHTS.npv, higherIsBetter: true, value: o => o.econ.npv },
@@ -434,7 +448,7 @@
     return { refresh: recompute, compute: () => m };
   }
 
-  const api = { compute, mount, DEFAULTS, OPTION_INFO, BASIS, ECON, TIER, COST, UTIL, WEIGHTS, BASE_MATCHES };
+  const api = { compute, mount, DEFAULTS, OPTION_INFO, BASIS, ECON, TIER, COST, UTIL, WEIGHTS, BASE_MATCHES, MATCHES, MIN_DUTY };
   if (typeof module === "object" && module.exports) module.exports = api;
   root.SimpleFacility = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

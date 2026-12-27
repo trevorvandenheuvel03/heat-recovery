@@ -1,0 +1,738 @@
+{
+ "lines": [
+  {
+   "no": "HO-101",
+   "service": "Hot-oil supply, WHRU to E-01",
+   "frm": "WHRU",
+   "to": "E-01A/B",
+   "nps": 12,
+   "sch": "STD",
+   "cls": 150,
+   "L": 64.9,
+   "legs": 1,
+   "fit": [
+    4,
+    1,
+    0,
+    0,
+    0,
+    1
+   ],
+   "insul": 75
+  },
+  {
+   "no": "HO-102",
+   "service": "Hot-oil supply to E-01A and E-01B",
+   "frm": "HO-101",
+   "to": "E-01A/B",
+   "nps": 10,
+   "sch": "STD",
+   "cls": 150,
+   "L": 5.97,
+   "legs": 2,
+   "fit": [
+    2,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "insul": 75
+  },
+  {
+   "no": "HO-103",
+   "service": "Hot-oil return from E-01A and E-01B",
+   "frm": "E-01A/B",
+   "to": "HO-104",
+   "nps": 10,
+   "sch": "STD",
+   "cls": 150,
+   "L": 3.98,
+   "legs": 2,
+   "fit": [
+    2,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "insul": 75
+  },
+  {
+   "no": "HO-104",
+   "service": "Hot-oil return to pump suction",
+   "frm": "HO-103",
+   "to": "P-01A/B",
+   "nps": 12,
+   "sch": "STD",
+   "cls": 150,
+   "L": 5.7,
+   "legs": 1,
+   "fit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "insul": 75
+  },
+  {
+   "no": "HO-105A",
+   "service": "Suction to P-01A",
+   "frm": "HO-104",
+   "to": "P-01A",
+   "nps": 12,
+   "sch": "STD",
+   "cls": 150,
+   "L": 3.9,
+   "legs": 1,
+   "fit": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "insul": 75
+  },
+  {
+   "no": "HO-105B",
+   "service": "Suction to P-01B",
+   "frm": "HO-104",
+   "to": "P-01B",
+   "nps": 12,
+   "sch": "STD",
+   "cls": 150,
+   "L": 3.9,
+   "legs": 1,
+   "fit": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "insul": 75
+  },
+  {
+   "no": "HO-106",
+   "service": "Pump discharge to WHRU",
+   "frm": "P-01A/B",
+   "to": "WHRU",
+   "nps": 12,
+   "sch": "STD",
+   "cls": 150,
+   "L": 59.03,
+   "legs": 1,
+   "fit": [
+    6,
+    2,
+    1,
+    0,
+    0,
+    0
+   ],
+   "insul": 75
+  },
+  {
+   "no": "HO-107",
+   "service": "P-01A discharge to header",
+   "frm": "P-01A",
+   "to": "HO-106",
+   "nps": 12,
+   "sch": "STD",
+   "cls": 150,
+   "L": 1.62,
+   "legs": 1,
+   "fit": [
+    0,
+    1,
+    1,
+    0,
+    0,
+    1
+   ],
+   "insul": 75
+  },
+  {
+   "no": "HO-108",
+   "service": "E-01 bypass, TV-102 to return",
+   "frm": "TV-102",
+   "to": "HO-104",
+   "nps": 8,
+   "sch": "STD",
+   "cls": 150,
+   "L": 3.04,
+   "legs": 1,
+   "fit": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    1
+   ],
+   "insul": 75
+  },
+  {
+   "no": "HO-109",
+   "service": "Expansion line, TK-01 to pump suction",
+   "frm": "TK-01",
+   "to": "HO-104",
+   "nps": 4,
+   "sch": "STD",
+   "cls": 150,
+   "L": 20.57,
+   "legs": 1,
+   "fit": [
+    3,
+    1,
+    0,
+    0,
+    0,
+    1
+   ],
+   "insul": 0
+  },
+  {
+   "no": "AM-101",
+   "service": "Amine liquid, regenerator to E-01",
+   "frm": "Regenerator (TP-01)",
+   "to": "E-01A/B",
+   "nps": 6,
+   "sch": "STD",
+   "cls": 150,
+   "L": 9.14,
+   "legs": 1,
+   "fit": [
+    3,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "insul": 50
+  },
+  {
+   "no": "AM-102",
+   "service": "Amine liquid to E-01A and E-01B",
+   "frm": "AM-101",
+   "to": "E-01A/B",
+   "nps": 4,
+   "sch": "STD",
+   "cls": 150,
+   "L": 4.09,
+   "legs": 2,
+   "fit": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "insul": 50
+  },
+  {
+   "no": "AM-103",
+   "service": "Vapour and liquid, E-01A to regenerator",
+   "frm": "E-01A",
+   "to": "Regenerator (TP-02)",
+   "nps": 12,
+   "sch": "STD",
+   "cls": 150,
+   "L": 11.5,
+   "legs": 1,
+   "fit": [
+    3,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "insul": 50
+  },
+  {
+   "no": "AM-103a",
+   "service": "E-01A outlet S2",
+   "frm": "E-01A",
+   "to": "AM-103",
+   "nps": 8,
+   "sch": "STD",
+   "cls": 150,
+   "L": 0.62,
+   "legs": 1,
+   "fit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "insul": 50
+  },
+  {
+   "no": "AM-103b",
+   "service": "E-01A outlet S3",
+   "frm": "E-01A",
+   "to": "AM-103",
+   "nps": 8,
+   "sch": "STD",
+   "cls": 150,
+   "L": 0.62,
+   "legs": 1,
+   "fit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "insul": 50
+  },
+  {
+   "no": "AM-104",
+   "service": "Vapour and liquid, E-01B to regenerator",
+   "frm": "E-01B",
+   "to": "Regenerator (TP-03)",
+   "nps": 12,
+   "sch": "STD",
+   "cls": 150,
+   "L": 14.5,
+   "legs": 1,
+   "fit": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "insul": 50
+  },
+  {
+   "no": "AM-104a",
+   "service": "E-01B outlet S2",
+   "frm": "E-01B",
+   "to": "AM-104",
+   "nps": 8,
+   "sch": "STD",
+   "cls": 150,
+   "L": 0.62,
+   "legs": 1,
+   "fit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "insul": 50
+  },
+  {
+   "no": "AM-104b",
+   "service": "E-01B outlet S3",
+   "frm": "E-01B",
+   "to": "AM-104",
+   "nps": 8,
+   "sch": "STD",
+   "cls": 150,
+   "L": 0.62,
+   "legs": 1,
+   "fit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "insul": 50
+  },
+  {
+   "no": "NG-101",
+   "service": "Raw gas, inlet separator to E-03",
+   "frm": "Inlet separator (TP-04)",
+   "to": "E-03 shell",
+   "nps": 14,
+   "sch": "80",
+   "cls": 600,
+   "L": 15.51,
+   "legs": 1,
+   "fit": [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "insul": 50
+  },
+  {
+   "no": "NG-102",
+   "service": "Raw gas, E-03 to inlet gas heater",
+   "frm": "E-03 shell",
+   "to": "Inlet gas heater (TP-05)",
+   "nps": 14,
+   "sch": "80",
+   "cls": 600,
+   "L": 11.41,
+   "legs": 1,
+   "fit": [
+    4,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "insul": 50
+  },
+  {
+   "no": "NG-103",
+   "service": "Compressor discharge to E-03",
+   "frm": "Inlet compressor (TP-06)",
+   "to": "E-03 tubes",
+   "nps": 12,
+   "sch": "80",
+   "cls": 600,
+   "L": 36.16,
+   "legs": 1,
+   "fit": [
+    4,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "insul": 50
+  },
+  {
+   "no": "NG-104",
+   "service": "Gas from E-03 to AC-01",
+   "frm": "E-03 tubes",
+   "to": "AC-01 (TP-07)",
+   "nps": 12,
+   "sch": "80",
+   "cls": 600,
+   "L": 36.7,
+   "legs": 1,
+   "fit": [
+    5,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "insul": 50
+  },
+  {
+   "no": "NG-105",
+   "service": "E-03 bypass, TV-103",
+   "frm": "NG-103",
+   "to": "NG-104",
+   "nps": 6,
+   "sch": "80",
+   "cls": 600,
+   "L": 15.18,
+   "legs": 1,
+   "fit": [
+    4,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "insul": 50
+  }
+ ],
+ "circuit": [
+  {
+   "line": "HO-106",
+   "what": "Pump discharge to WHRU",
+   "nps": 12,
+   "fit": [
+    6,
+    2,
+    1,
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "line": "P-01 nozzle",
+   "what": "8 x 12 expander at the pump discharge",
+   "nps": 8,
+   "fit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "line": "HO-101",
+   "what": "WHRU to E-01 header",
+   "nps": 12,
+   "fit": [
+    4,
+    1,
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "line": "TV-102 body ends",
+   "what": "12 x 8 reducers at TV-102",
+   "nps": 8,
+   "fit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "line": "HO-102",
+   "what": "Header and drop to one shell",
+   "nps": 10,
+   "fit": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "line": "HO-103",
+   "what": "One shell to the return header",
+   "nps": 10,
+   "fit": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "line": "HO-104",
+   "what": "Return header to pump suction",
+   "nps": 12,
+   "fit": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    1
+   ]
+  },
+  {
+   "line": "HO-105",
+   "what": "Suction to the running pump",
+   "nps": 12,
+   "fit": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "levels": {
+  "rack": 7.2,
+  "supply": 4.2,
+  "discharge": 3.36,
+  "coil": 4.5,
+  "e01": 1.98,
+  "pump": 0.754,
+  "tank": 9.0,
+  "sump": 3.7,
+  "back": 4.7,
+  "stack": 20.0
+ },
+ "runs": {
+  "a101": {
+   "line": "HO-101",
+   "run": 40.0,
+   "growth": 98.39999999999999,
+   "need": 9.489181024816585,
+   "have": 18.493446814610245,
+   "legs": [
+    [
+     "riser",
+     3000.0
+    ],
+    [
+     "east-west leg",
+     15493.446814610244
+    ]
+   ],
+   "ok": true
+  },
+  "a106": {
+   "line": "HO-106",
+   "run": 36.4,
+   "growth": 89.544,
+   "need": 9.052101768914367,
+   "have": 9.514053185389756,
+   "legs": [
+    [
+     "riser",
+     3840.0
+    ],
+    [
+     "east-west leg",
+     5674.0531853897555
+    ]
+   ],
+   "ok": true
+  },
+  "n": {
+   "line": "Both, north of the anchor",
+   "run": 2.7,
+   "growth": 6.6419999999999995,
+   "need": 2.4653615485801246,
+   "have": 2.7,
+   "legs": [
+    [
+     "riser",
+     2700.0
+    ]
+   ],
+   "ok": true
+  },
+  "span": 8.0
+ },
+ "tank": {
+  "ID": 1500.0,
+  "TT": 3000.0,
+  "t": 9.5
+ },
+ "duct": [
+  {
+   "name": "EX-101, inlet turbine branch"
+  },
+  {
+   "name": "EX-102, sales turbine branch"
+  },
+  {
+   "name": "EX-103, common duct and diverter"
+  },
+  {
+   "name": "Coil inlet transition"
+  },
+  {
+   "name": "Outlet transition and stack base"
+  },
+  {
+   "name": "Main stack"
+  }
+ ],
+ "ductGeom": [
+  {
+   "name": "EX-101, inlet turbine branch",
+   "area": 1.9599999999999997,
+   "dh": 1.4,
+   "hot": true,
+   "share": 0.5,
+   "L": 20.9,
+   "k": 1.0
+  },
+  {
+   "name": "EX-102, sales turbine branch",
+   "area": 1.9599999999999997,
+   "dh": 1.4,
+   "hot": true,
+   "share": 0.5,
+   "L": 24.5,
+   "k": 1.85
+  },
+  {
+   "name": "EX-103, common duct and diverter",
+   "area": 4.0,
+   "dh": 2.0,
+   "hot": true,
+   "share": 1.0,
+   "L": 6.0,
+   "k": 0.5
+  },
+  {
+   "name": "Coil inlet transition",
+   "area": 4.0,
+   "dh": 2.0,
+   "hot": true,
+   "share": 1.0,
+   "L": 0,
+   "k": 0.3
+  },
+  {
+   "name": "Outlet transition and stack base",
+   "area": 3.8500000000000005,
+   "dh": 1.95,
+   "hot": false,
+   "share": 1.0,
+   "L": 1.7,
+   "k": 1.3
+  },
+  {
+   "name": "Main stack",
+   "area": 2.0106192982974678,
+   "dh": 1.6,
+   "hot": false,
+   "share": 1.0,
+   "L": 14.4,
+   "k": 1.0
+  }
+ ],
+ "kv": 630.0,
+ "kv3": 223.88966752290438,
+ "motor": 55,
+ "drawn": {
+  "e01": {
+   "sid": 31.0,
+   "nt": 728,
+   "shells": 2
+  },
+  "e03": {
+   "sid": 28.999999999999996,
+   "nt": 604,
+   "shells": 1
+  },
+  "coil": {
+   "nT": 27,
+   "rows": 10,
+   "L": 2816
+  },
+  "m3h": 411.7,
+  "duty": 5918
+ }
+}
