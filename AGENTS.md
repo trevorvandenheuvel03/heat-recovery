@@ -58,6 +58,7 @@ node source/tests/test_excel_tie.js         # app against the calculated workboo
 node source/tests/test_approach_sweep.js    # every exchanger keeps its approach over 960 plants
 python source/tests/test_workspace.py                                              # every document, selection, 3D tools, files, viewer, phone
 python source/tests/test_ai.py                                                     # Ask and Build with a stand-in for the API
+python source/tests/test_offline.py                                                # installed web version: no connection, bad answers from the site, updates
 python source/tests/stress_workbook.py "source/excel/Heat Recovery Model.xlsm"   # every switch and driver, needs LibreOffice
 python source/tests/check_excel_rules.py "source/excel/Heat Recovery Model.xlsm"  # limits that Excel enforces and LibreOffice does not
 python source/tests/check_vba.py source/excel/vba                                  # what the VBA compiler refuses

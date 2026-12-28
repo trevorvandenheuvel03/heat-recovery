@@ -10,11 +10,11 @@ Trevor van den Heuvel, University of Waterloo.
 
 | Version | Runs on | How to get it |
 |---|---|---|
-| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 2.0.0.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
+| Windows app | Windows 10 or 11 | Run `Heat Recovery Setup 2.0.1.exe`. It installs for your account only (no administrator rights), adds Start menu and desktop shortcuts, and opens `.hrproj` project files. The installer is not signed, so Windows may say it protected your PC: choose More info, then Run anyway. |
 | Phone and tablet app | iPhone, iPad, Android (also Mac and Chromebook) | Put the `web/` folder online once (steps below), open the address on the phone, then add it to the home screen. After the first visit it opens from its own icon, full screen, and works offline. |
 | Single file | Any computer with Edge or Chrome | Double-click `app/Heat Recovery.html`. Nothing to install. |
 
-All three are the same app (version 2.0.0) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build in the help and the designer, which are optional.
+All three are the same app (version 2.0.1) and none of them needs Claude or an internet connection. The internet is only used by Ask and Build in the help and the designer, which are optional.
 
 ## The workspace
 
@@ -105,7 +105,7 @@ Note: on a free GitHub account the repository and the site are public, so anyone
 | `vendor/` | JSZip 3.10.1 (MIT) for the Excel file and three.js r147 (MIT) for the 3D views, both inside the app. |
 | `reports/` | Submitted deliverables: kick-off deck, meeting minutes, Gantt chart, initial literature review, process-flow slides. |
 | `fonts/` | Barlow typefaces embedded so the app works offline. |
-| `tests/` | `test_locked_results.js` (the reported results have not moved), `test_excel_tie.js` (app against the workbook on nine plants), `test_heat_balance.js`, `test_approach_sweep.js`, `test_cad.js`; browser tests `test_workspace.py` (every document, selection, 3D tools, files, phone), `test_export.py` (recalculates exported workbooks) and `test_ai.py`; `test_macros.py`, `audit_workbook.py`, `audit_layout.py` and `stress_workbook.py` for the workbook. |
+| `tests/` | `test_locked_results.js` (the reported results have not moved), `test_excel_tie.js` (app against the workbook on nine plants), `test_heat_balance.js`, `test_approach_sweep.js`, `test_cad.js`; browser tests `test_workspace.py` (every document, selection, 3D tools, files, phone), `test_offline.py` (installed web version without a connection, and updates), `test_export.py` (recalculates exported workbooks) and `test_ai.py`; `test_macros.py`, `audit_workbook.py`, `audit_layout.py` and `stress_workbook.py` for the workbook. |
 
 ## Rebuilding
 

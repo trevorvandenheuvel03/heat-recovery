@@ -14,7 +14,7 @@ Skip that step with:  python build_app.py --no-excel   (the app then embeds the 
 import base64, hashlib, json, pathlib, re, sys
 from PIL import Image  # pip install pillow
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 R = pathlib.Path(__file__).parent
 import subprocess
 X = R / "excel" / "out"
